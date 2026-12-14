@@ -1,0 +1,587 @@
+-- Hear Me Out (Bromma): database schema.
+-- Run once in the Supabase SQL editor of a new project (region eu-north-1, Stockholm).
+-- Safe to read top to bottom: extensions, helpers, tables, indexes, views, functions, security, grants.
+--
+-- Rules this schema follows:
+-- * Row level security is enabled on every table.
+-- * anon and authenticated can only read the public views (and their own rows through the my_* views).
+-- * All writes go through server code, with the user's session or the secret key.
+-- * Email addresses live only in auth.users. No app table stores one.
+-- * Settings that might change (limits, windows, cycle rules) live in src/config/app.ts and are
+--   passed to the functions below as arguments, so the config file stays the single source.
+
+-- ---------------------------------------------------------------------------
+-- Extensions
+-- ---------------------------------------------------------------------------
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists pg_trgm with schema extensions;
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+
+-- Short public id for idea URLs (/i/[shortId]). 8 characters without look-alikes (no 0, 1, i, l, o).
+create or replace function public.gen_short_id()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $$
+declare
+  alphabet constant text := 'abcdefghjkmnpqrstuvwxyz23456789';
+  bytes bytea := extensions.gen_random_bytes(8);
+  result text := '';
+  i int;
+begin
+  for i in 0..7 loop
+    result := result || substr(alphabet, (get_byte(bytes, i) % length(alphabet)) + 1, 1);
+  end loop;
+  return result;
+end;
+$$;
+
+-- Keeps updated_at current on every update.
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------------
+
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  role text not null default 'youth' check (role in ('youth', 'moderator', 'admin')),
+  active boolean not null default true,
+  locale text not null default 'sv' check (locale in ('sv', 'en')),
+  theme text not null default 'light' check (theme in ('light', 'dark')),
+  age_confirmed_at timestamptz,
+  privacy_consent_version text,
+  privacy_consent_at timestamptz,
+  notify_consent_at timestamptz,
+  -- When the current 90-day session started (Supabase Free cannot time-box sessions, the app does it).
+  session_started_at timestamptz,
+  inactivity_notice_sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  last_active_at timestamptz
+);
+
+create table public.notification_prefs (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  own_status boolean not null default false,
+  voted_status boolean not null default false,
+  event_invites boolean not null default false,
+  unsubscribe_token uuid not null unique default gen_random_uuid(),
+  updated_at timestamptz not null default now()
+);
+
+-- Council questions, polls and info posts. Created before ideas because ideas can link to a question.
+create table public.posts (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('council_question', 'poll', 'info')),
+  source text not null,
+  title text not null,
+  title_en text,
+  body text,
+  body_en text,
+  answer_type text check (answer_type in ('choice', 'scale', 'text')),
+  options jsonb,
+  scale_low text,
+  scale_high text,
+  what_next text,
+  what_next_en text,
+  -- Estimated answer time in seconds ("ca N sek"). Empty means the default per answer type from config.
+  est_seconds int check (est_seconds > 0),
+  opens_at timestamptz,
+  closes_at timestamptz,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  status text not null default 'draft' check (status in ('draft', 'published', 'closed')),
+  -- Rows from supabase/seed.sql. Development builds label them "Exempelinnehåll".
+  is_seed boolean not null default false,
+  constraint poll_has_answer_type check (kind <> 'poll' or answer_type is not null)
+);
+
+create table public.ideas (
+  id uuid primary key default gen_random_uuid(),
+  short_id text not null unique default public.gen_short_id(),
+  author_id uuid references public.profiles (id) on delete set null,
+  -- Title 1 to 60 characters here; the 4 character minimum is checked in the app (config).
+  title text not null check (char_length(title) between 1 and 60),
+  description text check (char_length(description) <= 280),
+  -- Category and place keys are validated in the app against src/config/app.ts.
+  category text not null,
+  place text,
+  wants_to_help boolean not null default false,
+  prompt_id uuid references public.posts (id) on delete set null,
+  status text not null default 'new'
+    check (status in ('new', 'under_review', 'sent_to_council', 'accepted', 'not_now', 'planned', 'done')),
+  status_reason text,
+  status_reason_en text,
+  -- When the status last changed. The "Blev av" tag shows its month and year.
+  status_changed_at timestamptz,
+  visibility text not null default 'public' check (visibility in ('public', 'held', 'removed')),
+  held_rule text,
+  held_at timestamptz,
+  removed_reason text,
+  removed_note text,
+  reviewed_at timestamptz,
+  reviewed_by uuid references public.profiles (id) on delete set null,
+  council_reply text,
+  council_reply_en text,
+  council_reply_at timestamptz,
+  -- Short outcome text written when the idea is marked Klar (decision Q13).
+  outcome text,
+  outcome_en text,
+  merged_into uuid references public.ideas (id) on delete set null,
+  -- Normalised text over title and description for similarity search (pg_trgm).
+  search_text text generated always as (lower(title || ' ' || coalesce(description, ''))) stored,
+  created_at timestamptz not null default now(),
+  published_at timestamptz,
+  updated_at timestamptz not null default now(),
+  -- Rows from supabase/seed.sql. Development builds label them "Exempelinnehåll".
+  is_seed boolean not null default false,
+  constraint not_now_has_reason check (status <> 'not_now' or status_reason is not null),
+  constraint not_merged_into_self check (merged_into is distinct from id)
+);
+
+create table public.votes (
+  id bigserial primary key,
+  idea_id uuid not null references public.ideas (id) on delete cascade,
+  -- Set to null when the account is deleted: the vote keeps counting but is no longer linked to a person.
+  user_id uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (idea_id, user_id)
+);
+
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  idea_id uuid not null references public.ideas (id) on delete cascade,
+  user_id uuid references public.profiles (id) on delete set null,
+  reason text,
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  resolved_by uuid references public.profiles (id) on delete set null,
+  unique (idea_id, user_id)
+);
+
+create table public.merge_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  main_idea_id uuid not null references public.ideas (id) on delete cascade,
+  idea_ids uuid[] not null,
+  similarity real,
+  status text not null default 'suggested' check (status in ('suggested', 'confirmed', 'dismissed', 'undone')),
+  decided_by uuid references public.profiles (id) on delete set null,
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table public.idea_followers (
+  idea_id uuid not null references public.ideas (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  reason text not null check (reason in ('author', 'voter', 'merged')),
+  created_at timestamptz not null default now(),
+  primary key (idea_id, user_id)
+);
+
+create table public.cycles (
+  id uuid primary key default gen_random_uuid(),
+  month date not null unique,
+  closes_at timestamptz not null,
+  prepared_at timestamptz,
+  sent_at timestamptz,
+  sent_by uuid references public.profiles (id) on delete set null
+);
+
+create table public.cycle_entries (
+  cycle_id uuid not null references public.cycles (id) on delete cascade,
+  idea_id uuid not null references public.ideas (id) on delete cascade,
+  rank int not null,
+  votes_at_close int not null,
+  primary key (cycle_id, idea_id)
+);
+
+create table public.answers (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts (id) on delete cascade,
+  user_id uuid references public.profiles (id) on delete set null,
+  choice_index int check (choice_index >= 0),
+  scale_value int check (scale_value between 1 and 5),
+  text_answer text check (char_length(text_answer) <= 300),
+  matched_rule text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (post_id, user_id)
+);
+
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  -- Optional: events may exist without an idea (decision Q14).
+  idea_id uuid references public.ideas (id) on delete set null,
+  title text not null,
+  title_en text,
+  description text,
+  description_en text,
+  place text,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  cancelled_at timestamptz,
+  -- Rows from supabase/seed.sql. Development builds label them "Exempelinnehåll".
+  is_seed boolean not null default false
+);
+
+create table public.rsvps (
+  event_id uuid not null references public.events (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  answer text not null check (answer in ('yes', 'no')),
+  updated_at timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+create table public.invite_tokens (
+  token uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+
+create table public.email_outbox (
+  id bigserial primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null,
+  -- Never contains an email address. The address is looked up in auth.users when sending.
+  payload jsonb not null default '{}'::jsonb,
+  send_after timestamptz not null default now(),
+  attempts int not null default 0,
+  status text not null default 'queued' check (status in ('queued', 'sent', 'failed')),
+  sent_at timestamptz,
+  last_error text,
+  created_at timestamptz not null default now()
+);
+
+create table public.moderation_log (
+  id bigserial primary key,
+  actor_id uuid references public.profiles (id) on delete set null,
+  action text not null,
+  target_type text not null,
+  target_id uuid,
+  reason text,
+  -- Original text before an edit. Cleared after 30 days (retention job).
+  before_text text,
+  created_at timestamptz not null default now()
+);
+
+-- Rate limit events: key is an email hash or a salted IP hash, never a plain address. Rows live 1 hour.
+create table public.rate_limit_events (
+  id bigserial primary key,
+  kind text not null,
+  key text not null,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Indexes
+-- ---------------------------------------------------------------------------
+create index ideas_status_visibility_idx on public.ideas (status, visibility) where merged_into is null;
+create index ideas_author_idx on public.ideas (author_id);
+create index ideas_merged_into_idx on public.ideas (merged_into);
+create index ideas_review_queue_idx on public.ideas (created_at) where reviewed_at is null;
+create index ideas_search_trgm_idx on public.ideas using gin (search_text extensions.gin_trgm_ops);
+create index votes_idea_created_idx on public.votes (idea_id, created_at);
+create index votes_user_idx on public.votes (user_id);
+create index reports_open_idx on public.reports (idea_id) where resolved_at is null;
+create index followers_user_idx on public.idea_followers (user_id);
+create index answers_post_idx on public.answers (post_id);
+create index events_starts_idx on public.events (starts_at);
+create index outbox_queue_idx on public.email_outbox (send_after) where status = 'queued';
+create index modlog_created_idx on public.moderation_log (created_at);
+create index rate_limit_lookup_idx on public.rate_limit_events (kind, key, created_at);
+
+-- ---------------------------------------------------------------------------
+-- Triggers
+-- ---------------------------------------------------------------------------
+create trigger ideas_touch before update on public.ideas
+  for each row execute function public.touch_updated_at();
+create trigger posts_touch before update on public.posts
+  for each row execute function public.touch_updated_at();
+create trigger answers_touch before update on public.answers
+  for each row execute function public.touch_updated_at();
+create trigger rsvps_touch before update on public.rsvps
+  for each row execute function public.touch_updated_at();
+create trigger notification_prefs_touch before update on public.notification_prefs
+  for each row execute function public.touch_updated_at();
+
+-- A profile row for every new auth user. Role is always youth here; admins are set by hand (README).
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id) values (new.id) on conflict (id) do nothing;
+  insert into public.notification_prefs (user_id) values (new.id) on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- Views
+-- These views run with the rights of their owner (the default in Postgres), so they can read
+-- the tables while anon and authenticated cannot. They expose no author ids and no moderation fields.
+-- ---------------------------------------------------------------------------
+
+-- Ideas plus every idea merged into them (one level, merges always point at the main idea).
+create view public.idea_family with (security_barrier) as
+  select i.id as idea_id, i.id as member_id from public.ideas i
+  union all
+  select m.merged_into as idea_id, m.id as member_id from public.ideas m where m.merged_into is not null;
+
+-- Public ideas with total votes: distinct voters across the idea and the ideas merged into it.
+-- Votes of deleted accounts (user_id null) still count, once each.
+create view public.public_ideas with (security_barrier) as
+  select
+    i.id,
+    i.short_id,
+    i.title,
+    i.description,
+    i.category,
+    i.place,
+    i.wants_to_help,
+    i.prompt_id,
+    i.status,
+    i.status_reason,
+    i.status_reason_en,
+    i.council_reply,
+    i.council_reply_en,
+    i.council_reply_at,
+    i.outcome,
+    i.outcome_en,
+    i.status_changed_at,
+    i.created_at,
+    i.published_at,
+    i.is_seed,
+    (
+      select count(distinct coalesce(v.user_id::text, 'deleted-' || v.id))
+      from public.idea_family f
+      join public.votes v on v.idea_id = f.member_id
+      where f.idea_id = i.id
+    )::int as total_votes
+  from public.ideas i
+  where i.visibility = 'public' and i.merged_into is null;
+
+create view public.public_posts with (security_barrier) as
+  select
+    p.id, p.kind, p.source, p.title, p.title_en, p.body, p.body_en, p.answer_type, p.options,
+    p.scale_low, p.scale_high, p.what_next, p.what_next_en, p.est_seconds, p.opens_at, p.closes_at, p.status,
+    p.is_seed
+  from public.posts p
+  where p.status in ('published', 'closed') and (p.opens_at is null or p.opens_at <= now());
+
+create view public.public_events with (security_barrier) as
+  select
+    e.id, e.title, e.title_en, e.description, e.description_en, e.place, e.starts_at, e.ends_at,
+    i.short_id as idea_short_id, e.is_seed
+  from public.events e
+  left join public.ideas i on i.id = e.idea_id and i.visibility = 'public'
+  where e.cancelled_at is null;
+
+-- Aggregated poll results. Only for choice and scale polls; text answers are never public.
+-- Who may see results (after answering, or once closed) is checked in server code.
+create view public.public_poll_results with (security_barrier) as
+  select
+    a.post_id,
+    coalesce(a.choice_index, a.scale_value) as value,
+    count(*)::int as answers
+  from public.answers a
+  join public.posts p on p.id = a.post_id
+  where p.answer_type in ('choice', 'scale') and p.status in ('published', 'closed')
+  group by a.post_id, coalesce(a.choice_index, a.scale_value);
+
+-- The signed-in user's own ideas (Mina idéer), including held and removed ones.
+-- Shows the removal reason category to the author only, never the moderator note.
+create view public.my_ideas with (security_barrier) as
+  select
+    i.id, i.short_id, i.title, i.description, i.category, i.place, i.wants_to_help, i.status,
+    i.status_reason, i.status_reason_en, i.visibility, i.removed_reason, i.council_reply, i.council_reply_en,
+    i.merged_into, i.created_at
+  from public.ideas i
+  where i.author_id = auth.uid();
+
+create view public.my_votes with (security_barrier) as
+  select v.idea_id, v.created_at from public.votes v where v.user_id = auth.uid();
+
+create view public.my_answers with (security_barrier) as
+  select a.post_id, a.choice_index, a.scale_value, a.created_at from public.answers a where a.user_id = auth.uid();
+
+create view public.my_rsvps with (security_barrier) as
+  select r.event_id, r.answer, r.updated_at from public.rsvps r where r.user_id = auth.uid();
+
+-- ---------------------------------------------------------------------------
+-- Functions called from server code (settings are passed in from src/config/app.ts)
+-- ---------------------------------------------------------------------------
+
+-- Ranking for the current cycle (brief 5.2, 5.3, decisions Q15 to Q17).
+-- Competing ideas: public, not merged, status new. Counted votes: cast within the vote window.
+-- Ties: the idea that reached its count first ranks higher.
+create or replace function public.cycle_ranking(p_window interval, p_min_votes int)
+returns table (idea_id uuid, counted_votes int, reached_at timestamptz, eligible boolean, rank int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with counted as (
+    select
+      f.idea_id,
+      coalesce(v.user_id::text, 'deleted-' || v.id) as voter,
+      min(v.created_at) as first_vote_at
+    from public.idea_family f
+    join public.votes v on v.idea_id = f.member_id
+    where v.created_at >= now() - p_window
+    group by f.idea_id, coalesce(v.user_id::text, 'deleted-' || v.id)
+  ),
+  ordered as (
+    select
+      c.idea_id,
+      c.first_vote_at,
+      row_number() over (partition by c.idea_id order by c.first_vote_at) as n,
+      count(*) over (partition by c.idea_id) as total
+    from counted c
+  ),
+  totals as (
+    select o.idea_id, o.total::int as counted_votes, o.first_vote_at as reached_at
+    from ordered o
+    where o.n = o.total
+  ),
+  competing as (
+    select
+      i.id as idea_id,
+      coalesce(t.counted_votes, 0) as counted_votes,
+      coalesce(t.reached_at, i.published_at, i.created_at) as reached_at
+    from public.ideas i
+    left join totals t on t.idea_id = i.id
+    where i.visibility = 'public' and i.merged_into is null and i.status = 'new'
+  )
+  select
+    c.idea_id,
+    c.counted_votes,
+    c.reached_at,
+    c.counted_votes >= p_min_votes as eligible,
+    (row_number() over (order by (c.counted_votes >= p_min_votes) desc, c.counted_votes desc, c.reached_at asc))::int as rank
+  from competing c;
+$$;
+
+-- Records a rate-limited action if the limit allows it. Returns true when allowed.
+-- p_key must already be hashed by the caller (email hash or salted IP hash).
+create or replace function public.rate_limit_take(p_kind text, p_key text, p_window interval, p_max int)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  used int;
+begin
+  perform pg_advisory_xact_lock(hashtext(p_kind || ':' || p_key));
+  select count(*) into used
+  from public.rate_limit_events
+  where kind = p_kind and key = p_key and created_at > now() - p_window;
+  if used >= p_max then
+    return false;
+  end if;
+  insert into public.rate_limit_events (kind, key) values (p_kind, p_key);
+  return true;
+end;
+$$;
+
+-- Number of ideas a user posted in a window (for the per day and per week limits).
+create or replace function public.ideas_posted_since(p_user uuid, p_since timestamptz)
+returns int
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*)::int from public.ideas where author_id = p_user and created_at >= p_since;
+$$;
+
+-- Similar ideas inside Postgres (brief 5.9). Synonyms are applied to p_text by the server before calling.
+create or replace function public.similar_ideas(p_text text, p_threshold real, p_limit int, p_exclude uuid default null)
+returns table (idea_id uuid, similarity real)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select i.id, extensions.similarity(i.search_text, lower(p_text))
+  from public.ideas i
+  where i.visibility = 'public'
+    and i.merged_into is null
+    and (p_exclude is null or i.id <> p_exclude)
+    and extensions.similarity(i.search_text, lower(p_text)) >= p_threshold
+  order by 2 desc
+  limit p_limit;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Row level security
+-- Enabled on every table. Only profiles and notification_prefs have a policy (read own row).
+-- Everything else is reached through the views above or through server code with the secret key.
+-- ---------------------------------------------------------------------------
+alter table public.profiles enable row level security;
+alter table public.notification_prefs enable row level security;
+alter table public.posts enable row level security;
+alter table public.ideas enable row level security;
+alter table public.votes enable row level security;
+alter table public.reports enable row level security;
+alter table public.merge_suggestions enable row level security;
+alter table public.idea_followers enable row level security;
+alter table public.cycles enable row level security;
+alter table public.cycle_entries enable row level security;
+alter table public.answers enable row level security;
+alter table public.events enable row level security;
+alter table public.rsvps enable row level security;
+alter table public.invite_tokens enable row level security;
+alter table public.email_outbox enable row level security;
+alter table public.moderation_log enable row level security;
+alter table public.rate_limit_events enable row level security;
+
+create policy "read own profile" on public.profiles
+  for select to authenticated using (id = (select auth.uid()));
+create policy "read own notification prefs" on public.notification_prefs
+  for select to authenticated using (user_id = (select auth.uid()));
+
+-- ---------------------------------------------------------------------------
+-- Grants
+-- ---------------------------------------------------------------------------
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all functions in schema public from anon, authenticated, public;
+
+grant select on public.public_ideas, public.public_posts, public.public_events, public.public_poll_results
+  to anon, authenticated;
+grant select on public.my_ideas, public.my_votes, public.my_answers, public.my_rsvps to authenticated;
+grant select on public.profiles, public.notification_prefs to authenticated;
+
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

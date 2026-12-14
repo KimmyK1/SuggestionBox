@@ -1,0 +1,489 @@
+@import "tailwindcss";
+
+/*
+  Design tokens for Hear Me Out (Version A, colourful palette).
+  Light values live in @theme. Dark values swap the same variables
+  under :root[data-theme="dark"], so components never hardcode dark colours.
+  The default Tailwind palette is cleared so only these colours exist.
+*/
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme static {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Surfaces */
+  --color-page: #dce8e0;
+  --color-bg: #eaf3ee;
+  --color-surface: #ffffff;
+  --color-sheet: #fbfdfc;
+  --color-soft: #f3f8f5;
+  --color-fact: #f3f8f5;
+  --color-option-on: #f3f8f5;
+  --color-group: #f5faf7;
+  --color-input: #fafcfb;
+  --color-gen: #eef6f1;
+  --color-gen-line: #cfe3d6;
+  --color-mx: #ffffff;
+
+  /* Lines */
+  --color-line: #d6e4db;
+  --color-line-hover: #c4d5ca;
+  --color-line-strong: #d6e4db;
+
+  /* Header and navigation */
+  --color-header: #d9ede1;
+  --color-header-line: #c8e0d1;
+  --color-header-btn: rgba(255, 255, 255, 0.7);
+  --color-header-btn-line: #bfd9c8;
+  --color-header-btn-ink: #17402e;
+  --color-wordmark: #17402e;
+  /* Text colours marked "contrast" were adjusted from the design to pass WCAG AA (Q20 b, approved). */
+  --color-wordmark-sub: #3c7355; /* contrast, design #3f7a5a */
+  --color-nav: #ffffff;
+  --color-nav-off: #697970; /* contrast, design #8a9a91 */
+
+  /* Controls */
+  --color-seg-track: #d6e7dc;
+  --color-seg-off: #57685f; /* contrast, design uses muted #5f7268 */
+  --color-toggle-track: #eef3ef;
+  --color-toggle-on: #ffffff;
+  --color-switch-off: #c3d3c9;
+  --color-radio: #b8c7be;
+
+  /* Text */
+  --color-ink: #132a20;
+  --color-muted: #5f7268;
+  --color-body: #2b4236;
+  --color-placeholder: #5f7268;
+
+  /* Primary (pine) */
+  --color-primary: #17402e;
+  --color-primary-hover: #21573f;
+  --color-on-primary: #ffffff;
+  --color-mint: #e4f0e8;
+  --color-mint-text: #17402e;
+  --color-success-soft: #e1f1e7;
+  --color-success-line: #c6e2d0;
+
+  /* Amber (votes, highlights) */
+  --color-amber: #e37a26;
+  --color-amber-soft: #fcebdb;
+  --color-amber-text: #9b4c0e;
+  /* Tags on a white chip over coloured cards: same in both themes (dark design bug fixed, see token page). */
+  --color-amber-on-white: #9b4c0e;
+  /* Text on amber fills (nav badge, amber date badge). Design had white. contrast */
+  --color-on-amber: #2a1503;
+  --color-ink-on-white: #132a20;
+  --color-cycle-text: #8a4710;
+  --color-cycle-bold: #6b3300;
+
+  /* Question card (Ungdomsrådet undrar) */
+  --color-q-bg: #e37a26;
+  --color-q-text: #2a1503;
+  --color-q-label: #4c2400; /* contrast, design #6b3300 */
+  --color-q-body: #472706; /* contrast, design #5a3108 */
+
+  /* Indigo (youth council) */
+  --color-indigo: #3b54d4;
+  --color-indigo-soft: #eceffc;
+  --color-indigo-line: #d3daf7;
+  --color-indigo-tag: #3b54d4;
+  --color-indigo-on-white: #3b54d4;
+  --color-reply-text: #22306f;
+  --color-cut: #aeb9ee;
+
+  /* Red and swipe */
+  --color-red: #c2412d;
+  --color-swipe-skip: #b9442f;
+  --color-swipe-yes: #1f8a5b;
+
+  /* Bars, tags, misc */
+  --color-bar-track: #edf2ee;
+  --color-result-bar: #b9ccbf;
+  --color-tag-neutral: #eef1ef;
+  --color-grab: #d3ddd6;
+  --color-step-todo: #e4ece6;
+  --color-step-todo-text: #65796e; /* contrast, design #9aaaa1 */
+  --color-toast: #132a20;
+  --color-on-toast: #ffffff;
+  --color-scrim: rgba(15, 31, 23, 0.32);
+  --color-scrim-ob: rgba(15, 31, 23, 0.42);
+
+  /* Categories */
+  --color-cat-sport: #1e6b47;
+  --color-cat-kultur: #6a3a8a;
+  --color-cat-ute: #2b7363;
+  --color-cat-tech: #24345e;
+  --color-cat-social: #c24e28;
+  --color-cat-transport: #1d5c9e;
+  --color-cat-skola: #8a6812;
+  --color-cat-annat: #454b54;
+  /* Category text on tints (chips, rank badges). Same as the fill unless adjusted. */
+  --color-cat-sport-text: #1e6b47;
+  --color-cat-kultur-text: #6a3a8a;
+  --color-cat-ute-text: #2b7363;
+  --color-cat-tech-text: #24345e;
+  --color-cat-social-text: #b14725; /* contrast, design #c24e28 */
+  --color-cat-transport-text: #1d5c9e;
+  --color-cat-skola-text: #856511; /* contrast, design #8a6812 */
+  --color-cat-annat-text: #454b54;
+
+  /* Question sources (ungdomsrådet indigo, politiker navy: decision Q6) */
+  --color-src-kom: #17402e;
+  --color-src-fg: #e37a26;
+  --color-src-pol: #24345e;
+  --color-src-council: #3b54d4;
+  --color-src-kom-text: #17402e;
+  --color-src-fg-text: #ae5a16; /* contrast, design #e37a26 */
+  --color-src-pol-text: #24345e;
+  --color-src-council-text: #3b54d4;
+
+  /* Event date badges (rotate) */
+  --color-ev-0: #3b54d4;
+  --color-ev-1: #e37a26;
+  --color-ev-2: #24345e;
+  --color-ev-0-text: #ffffff;
+  --color-ev-1-text: var(--color-on-amber); /* contrast, design white */
+  --color-ev-2-text: #ffffff;
+  /* Month line under the day: 80% white as designed, full strength on amber (80% would fail). */
+  --color-ev-0-month: rgba(255, 255, 255, 0.8);
+  --color-ev-1-month: var(--color-on-amber);
+  --color-ev-2-month: rgba(255, 255, 255, 0.8);
+
+  /* Fonts */
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Type scale (size, line height, weight) */
+  --text-nav: 11px;
+  --text-nav--line-height: normal;
+  --text-nav--font-weight: 600;
+  --text-step: 11.5px;
+  --text-step--line-height: 1.2;
+  --text-step--font-weight: 600;
+  --text-meta: 12px;
+  --text-meta--line-height: normal;
+  --text-meta--font-weight: 600;
+  --text-note: 12.5px;
+  --text-note--line-height: 1.45;
+  --text-label: 13px;
+  --text-label--line-height: normal;
+  --text-label--font-weight: 700;
+  --text-chip: 13.5px;
+  --text-chip--line-height: normal;
+  --text-chip--font-weight: 600;
+  --text-sub: 14px;
+  --text-sub--line-height: 1.45;
+  --text-info: 14px;
+  --text-info--line-height: 1.5;
+  --text-sug: 14.5px;
+  --text-sug--line-height: 1.3;
+  --text-sug--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 1.45;
+  --text-para: 15px;
+  --text-para--line-height: 1.55;
+  --text-btn: 15px;
+  --text-btn--line-height: normal;
+  --text-btn--font-weight: 700;
+  --text-list-title: 15px;
+  --text-list-title--line-height: 1.3;
+  --text-list-title--font-weight: 700;
+  --text-input: 16px;
+  --text-input--line-height: 1.45;
+  --text-q-title: 17px;
+  --text-q-title--line-height: 1.3;
+  --text-q-title--font-weight: 700;
+  --text-scale: 18px;
+  --text-scale--line-height: normal;
+  --text-scale--font-weight: 800;
+  --text-date: 19px;
+  --text-date--line-height: 1;
+  --text-date--font-weight: 800;
+  --text-wordmark: 20px;
+  --text-wordmark--line-height: 1;
+  --text-wordmark--font-weight: 800;
+  --text-wordmark--letter-spacing: -0.02em;
+  --text-fact: 20px;
+  --text-fact--line-height: normal;
+  --text-fact--font-weight: 800;
+  --text-stamp: 21px;
+  --text-stamp--line-height: 1;
+  --text-stamp--font-weight: 800;
+  --text-stamp--letter-spacing: 0.09em;
+  --text-sheet-title: 22px;
+  --text-sheet-title--line-height: 1.15;
+  --text-sheet-title--font-weight: 800;
+  --text-sheet-title--letter-spacing: -0.01em;
+  --text-ob-title: 23px;
+  --text-ob-title--line-height: 1.15;
+  --text-ob-title--font-weight: 800;
+  --text-ob-title--letter-spacing: -0.015em;
+  --text-qs-title: 24px;
+  --text-qs-title--line-height: 1.2;
+  --text-qs-title--font-weight: 800;
+  --text-detail-title: 26px;
+  --text-detail-title--line-height: 1.15;
+  --text-detail-title--font-weight: 800;
+  --text-detail-title--letter-spacing: -0.015em;
+  --text-card-title: 27px;
+  --text-card-title--line-height: 1.16;
+  --text-card-title--font-weight: 700;
+  --text-card-title--letter-spacing: -0.015em;
+  --text-card-title-sm: 22px;
+  --text-card-title-sm--line-height: 1.16;
+  --text-card-title-sm--font-weight: 700;
+  --text-card-title-sm--letter-spacing: -0.015em;
+  --text-page-title: 28px;
+  --text-page-title--line-height: 1.1;
+  --text-page-title--font-weight: 800;
+  --text-page-title--letter-spacing: -0.02em;
+  --text-q-card-title: 30px;
+  --text-q-card-title--line-height: 1.16;
+  --text-q-card-title--font-weight: 700;
+  --text-vote: 42px;
+  --text-vote--line-height: 1;
+  --text-vote--font-weight: 800;
+  --text-vote--letter-spacing: -0.02em;
+
+  /* Radii */
+  --radius-card: 26px;
+  --radius-sheet: 28px;
+  --radius-ob: 28px;
+  --radius-hero: 22px;
+  --radius-qcard: 20px;
+  --radius-art: 20px;
+  --radius-list: 18px;
+  --radius-group: 18px;
+  --radius-btn: 16px;
+  --radius-box: 16px;
+  --radius-textarea: 16px;
+  --radius-plus: 15px;
+  --radius-input: 14px;
+  --radius-fact: 14px;
+  --radius-option: 14px;
+  --radius-seg: 13px;
+  --radius-date: 13px;
+  --radius-ib: 12px;
+  --radius-sm-btn: 12px;
+  --radius-seg-pill: 10px;
+  --radius-rank: 10px;
+
+  /* Shadows (light). Category shadows use --cc, set on the element. */
+  --shadow-card: 0 1px 2px rgba(19, 42, 32, 0.08), 0 14px 30px -10px color-mix(in srgb, var(--cc, #17402e) 55%, transparent);
+  --shadow-card-drag: 0 22px 40px -12px color-mix(in srgb, var(--cc, #17402e) 65%, transparent);
+  --shadow-q-card: 0 1px 2px rgba(19, 42, 32, 0.05), 0 10px 28px rgba(19, 42, 32, 0.07);
+  --shadow-q-card-drag: 0 2px 4px rgba(19, 42, 32, 0.06), 0 20px 44px rgba(19, 42, 32, 0.16);
+  --shadow-plus: 0 6px 14px -4px rgba(23, 64, 46, 0.45);
+  --shadow-ob: 0 30px 60px -24px rgba(15, 31, 23, 0.5);
+  --shadow-toggle: 0 1px 2px rgba(19, 42, 32, 0.08);
+  --shadow-stamp: 0 8px 18px -10px rgba(0, 0, 0, 0.4);
+  --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-art: 0 10px 20px -10px rgba(0, 0, 0, 0.4);
+  --shadow-bigplus: 0 8px 18px -8px rgba(23, 64, 46, 0.6);
+  --shadow-sheet: none;
+
+  /* Motion */
+  --ease-sheet: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --ease-seg: cubic-bezier(0.3, 1.2, 0.5, 1);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.45, 1);
+  --ease-fly: cubic-bezier(0.25, 0.6, 0.3, 1);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --ease-switch: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:root[data-theme="dark"] {
+  --color-page: #0d1712;
+  --color-bg: #0f1714;
+  --color-surface: #17221d;
+  --color-sheet: #1a2621;
+  --color-soft: #1b2822;
+  --color-fact: #1b2822;
+  --color-option-on: #1e3128;
+  --color-group: #141f1a;
+  --color-input: #131d18;
+  --color-gen: #141f1a;
+  --color-gen-line: rgba(255, 255, 255, 0.09);
+  --color-mx: #17221d;
+
+  --color-line: rgba(255, 255, 255, 0.09);
+  --color-line-hover: rgba(255, 255, 255, 0.18);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+
+  --color-header: #13201a;
+  --color-header-line: rgba(255, 255, 255, 0.09);
+  --color-header-btn: rgba(255, 255, 255, 0.05);
+  --color-header-btn-line: rgba(255, 255, 255, 0.09);
+  --color-header-btn-ink: #e6eee9;
+  --color-wordmark: #e6eee9;
+  --color-wordmark-sub: #7fb89a;
+  --color-nav: #13201a;
+  --color-nav-off: #7d8e85;
+
+  --color-seg-track: #1c2a23;
+  --color-seg-off: #93a59b;
+  --color-toggle-track: #1c2a23;
+  --color-toggle-on: #2a3b33;
+  --color-switch-off: #33443b;
+  --color-radio: rgba(255, 255, 255, 0.3);
+
+  --color-ink: #e6eee9;
+  --color-muted: #93a59b;
+  --color-body: #c6d3cb;
+  --color-placeholder: #6e8077;
+
+  --color-primary: #5dbe8c;
+  --color-primary-hover: #72cc9d;
+  --color-on-primary: #0c1a12;
+  --color-mint: #1e3128;
+  --color-mint-text: #86d6aa;
+  --color-success-soft: #182a21;
+  --color-success-line: rgba(93, 190, 140, 0.2);
+
+  --color-amber: #f0913a;
+  --color-amber-soft: rgba(240, 145, 58, 0.16);
+  --color-amber-text: #f5b57a;
+  --color-cycle-text: #f5b57a;
+  --color-cycle-bold: #ffd2a6;
+
+  --color-q-bg: #f0913a;
+
+  --color-indigo: #8495f2;
+  --color-indigo-soft: rgba(132, 149, 242, 0.14);
+  --color-indigo-line: rgba(132, 149, 242, 0.25);
+  --color-indigo-tag: #aeb9f7;
+  --color-indigo-on-white: #2f47c9;
+  --color-reply-text: #cdd4fa;
+  --color-cut: rgba(132, 149, 242, 0.35);
+
+  --color-red: #e66f5a;
+  --color-on-amber: #0c1a12; /* contrast, design white */
+
+  --color-bar-track: rgba(255, 255, 255, 0.08);
+  --color-result-bar: #3b5046;
+  --color-tag-neutral: rgba(255, 255, 255, 0.08);
+  --color-grab: rgba(255, 255, 255, 0.18);
+  --color-step-todo: rgba(255, 255, 255, 0.1);
+  --color-step-todo-text: #7c8e85; /* contrast, design #6f8178 */
+  --color-toast: #e6eee9;
+  --color-on-toast: #0f1714;
+  --color-scrim: rgba(0, 0, 0, 0.55);
+  --color-scrim-ob: rgba(0, 0, 0, 0.55);
+
+  /* Four dark fills darkened slightly so white text passes (contrast, decision: option B). */
+  --color-cat-sport: #298659; /* design #2a8a5c */
+  --color-cat-kultur: #8752b0;
+  --color-cat-ute: #2c8471; /* design #2f8c77 */
+  --color-cat-tech: #3e5596;
+  --color-cat-social: #c3552d; /* design #d2643c */
+  --color-cat-transport: #2f74c0;
+  --color-cat-skola: #937119; /* design #a47e1c */
+  --color-cat-annat: #5c636e;
+
+  --color-src-kom: #5dbe8c;
+  --color-src-fg: #f0913a;
+  --color-src-pol: #7b8fd9; /* decided Q6 */
+  --color-src-council: #8495f2;
+
+  --color-ev-0: #566bdf; /* contrast, design #5a6fe0 (owner, phase 1) */
+  --color-ev-0-month: #ffffff; /* contrast: 80% white would fail on this fill */
+  --color-ev-1: #e07f2e;
+  --color-ev-2: #3e5596;
+
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-card-drag: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 36px -14px rgba(0, 0, 0, 0.6);
+  --shadow-q-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-q-card-drag: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-plus: none;
+  --shadow-ob: none;
+  --shadow-toggle: none;
+  --shadow-stamp: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+  --shadow-bigplus: none;
+  --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    min-width: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(input, textarea, button, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-indigo);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-placeholder);
+  }
+}
+
+/* Theme switch: animate colours only while switching (class set for 0.4s). */
+:root.theme-anim,
+:root.theme-anim * {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease,
+    box-shadow 0.4s ease,
+    fill 0.4s ease !important;
+}
+
+/* Tints: color-mix of a colour (--cc) into the surface base (--color-mx). */
+@utility tint-7 {
+  background-color: color-mix(in srgb, var(--cc) 7%, var(--color-mx));
+  border-color: color-mix(in srgb, var(--cc) 22%, var(--color-mx));
+}
+@utility tint-8 {
+  background-color: color-mix(in srgb, var(--cc) 8%, var(--color-mx));
+  border-color: color-mix(in srgb, var(--cc) 22%, var(--color-mx));
+}
+@utility tint-9 {
+  background-color: color-mix(in srgb, var(--cc) 9%, var(--color-mx));
+  border-color: color-mix(in srgb, var(--cc) 20%, var(--color-mx));
+}
+@utility tint-14 {
+  background-color: color-mix(in srgb, var(--cc) 14%, var(--color-mx));
+}
+@utility chip-tint {
+  background-color: color-mix(in srgb, var(--cc) 7%, var(--color-mx));
+  border-color: color-mix(in srgb, var(--cc) 25%, var(--color-mx));
+}
+/* Text in tinted areas: the colour itself in light, mixed with white in dark. */
+@utility text-on-tint {
+  color: var(--cc-text, var(--cc));
+  :root[data-theme="dark"] & {
+    color: color-mix(in srgb, var(--cc) 50%, #fff);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

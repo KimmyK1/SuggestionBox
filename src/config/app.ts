@@ -1,0 +1,230 @@
+/**
+ * All settings that might change live here.
+ * Labels for keys below are in src/i18n/sv.json and en.json.
+ * Content pools that are data rather than UI text (generator suggestions,
+ * places, synonyms) are kept here with both languages side by side.
+ */
+
+export type Locale = "sv" | "en";
+export type Bilingual = { sv: string; en: string };
+
+export const locales: readonly Locale[] = ["sv", "en"] as const;
+export const defaultLocale: Locale = "sv";
+
+/* Categories: key, fill colour and text colour on tints (tokens in globals.css). */
+export const categories = [
+  { key: "sport", color: "var(--color-cat-sport)", text: "var(--color-cat-sport-text)" },
+  { key: "kultur", color: "var(--color-cat-kultur)", text: "var(--color-cat-kultur-text)" },
+  { key: "ute", color: "var(--color-cat-ute)", text: "var(--color-cat-ute-text)" },
+  { key: "tech", color: "var(--color-cat-tech)", text: "var(--color-cat-tech-text)" },
+  { key: "social", color: "var(--color-cat-social)", text: "var(--color-cat-social-text)" },
+  { key: "transport", color: "var(--color-cat-transport)", text: "var(--color-cat-transport-text)" },
+  { key: "skola", color: "var(--color-cat-skola)", text: "var(--color-cat-skola-text)" },
+  { key: "annat", color: "var(--color-cat-annat)", text: "var(--color-cat-annat-text)" },
+] as const;
+export type CategoryKey = (typeof categories)[number]["key"];
+
+/* Statuses (exact set from brief section 3). Stored values in the database. */
+export const statuses = [
+  "new",
+  "under_review",
+  "sent_to_council",
+  "accepted",
+  "planned",
+  "done",
+  "not_now",
+] as const;
+export type Status = (typeof statuses)[number];
+
+/*
+ * Status stepper (decision Q4): 5 steps.
+ * filled: how many steps are done (pine) for each status.
+ * The council step is shown as current (indigo) while an idea is with the council.
+ * Planned means Beslut is done and Klar is next.
+ * Not now fills up to Beslut, which is then labelled "Inte just nu".
+ */
+export const stepper = {
+  steps: ["posted", "review", "council", "decision", "done"] as const,
+  councilStep: 2,
+  filled: {
+    new: 1,
+    under_review: 2,
+    sent_to_council: 2,
+    accepted: 4,
+    planned: 4,
+    not_now: 4,
+    done: 5,
+  } satisfies Record<Status, number>,
+};
+
+/* Question and post sources. Colour tokens in globals.css (decision Q6). */
+export const sources = [
+  { key: "council", color: "var(--color-src-council)", text: "var(--color-src-council-text)" },
+  { key: "kom", color: "var(--color-src-kom)", text: "var(--color-src-kom-text)" },
+  { key: "fg", color: "var(--color-src-fg)", text: "var(--color-src-fg-text)" },
+  { key: "pol", color: "var(--color-src-pol)", text: "var(--color-src-pol-text)" },
+] as const;
+export type SourceKey = (typeof sources)[number]["key"];
+
+/* Optional place on an idea (decision Q1). Fixed list, no free text. "Hela Bromma" first (owner, phase 1). */
+export const places: readonly { key: string; name: Bilingual }[] = [
+  { key: "hela", name: { sv: "Hela Bromma", en: "All of Bromma" } },
+  { key: "brommaplan", name: { sv: "Brommaplan", en: "Brommaplan" } },
+  { key: "islandstorget", name: { sv: "Islandstorget", en: "Islandstorget" } },
+  { key: "mariehall", name: { sv: "Mariehälls fritidsgård", en: "Mariehäll youth centre" } },
+  { key: "sporthallen", name: { sv: "Sporthallen", en: "The sports hall" } },
+  { key: "parken", name: { sv: "Parken", en: "The park" } },
+];
+
+/* Event date badge colours rotate through these (fill and text). */
+export const eventColors = [
+  { color: "var(--color-ev-0)", text: "var(--color-ev-0-text)", month: "var(--color-ev-0-month)" },
+  { color: "var(--color-ev-1)", text: "var(--color-ev-1-text)", month: "var(--color-ev-1-month)" },
+  { color: "var(--color-ev-2)", text: "var(--color-ev-2-text)", month: "var(--color-ev-2-month)" },
+] as const;
+
+/* Monthly cycle (brief 5.2, 5.5 and decisions Q15 to Q17). */
+export const cycle = {
+  topN: 5,
+  minVotes: 10,
+  voteWindowMonths: 3,
+  timeZone: "Europe/Stockholm",
+  /** Tie for the last place: the idea that reached that vote count first wins. */
+  tieRule: "first_to_reach" as const,
+};
+
+/* Limits (brief 5.7). */
+export const limits = {
+  ideaTitleMin: 4,
+  ideaTitleMax: 60,
+  ideaDescriptionMax: 280,
+  ideasPerDay: 3,
+  ideasPerWeek: 10,
+  textAnswerMax: 300,
+  codeRequestsPerEmailPerHour: 5,
+  codeRequestsPerIpPerHour: 20,
+  reportsPerUserPerDay: 10,
+  /** Swipe deck: skipped ideas come back after this many days (stored in localStorage only). */
+  skipDays: 7,
+  /** "Skicka ny kod" becomes available after this many seconds. */
+  resendCodeAfterSeconds: 60,
+  codeLength: 6,
+  codeValidMinutes: 10,
+  sessionDays: 90,
+  /** Daily cap for app emails, leaves room for sign-in codes on the free email plan. */
+  emailDailyCap: 200,
+  /** At most one status digest per user per day. */
+  digestPerDay: 1,
+};
+
+/* Retention (brief section 9, defaults to confirm with the municipality). */
+export const retention = {
+  signInCodeMinutes: 10,
+  inactiveAccountMonths: 12,
+  inactiveNoticeDaysBefore: 14,
+  rsvpDaysAfterEvent: 90,
+  outboxDaysAfterSend: 30,
+  moderationBeforeTextDays: 30,
+  moderationLogMonths: 12,
+  rateLimitEventsHours: 1,
+  mergeUndoDays: 7,
+};
+
+/* Local hold rules (brief 5.8). Simple text matching on the server. */
+export const holdRules = {
+  enabled: true,
+  rules: ["phone", "email", "personnummer", "link"] as const,
+};
+export type HoldRule = (typeof holdRules.rules)[number];
+
+/* Reasons a moderator can pick when removing an idea (brief 5.8). Labels in i18n. */
+export const removeReasons = ["personal_details", "bullying", "hate", "not_bromma", "duplicate", "other"] as const;
+
+/* Reasons a youth can pick when reporting an idea (decision Q8). Labels in i18n. Owner to confirm. */
+export const reportReasons = ["personal_details", "mean", "not_an_idea", "other"] as const;
+
+/* Privacy text version. Bump when the consent text changes. */
+export const privacy = {
+  consentVersion: "2026-12-v1",
+  minAge: 13,
+  /**
+   * Filled in when the municipality confirms. Until then development builds
+   * show these as clearly marked config values.
+   */
+  organisation: "",
+  contact: "",
+};
+
+/* Feature switches. */
+export const features = {
+  reports: true,
+  duplicateHint: true,
+  emailUpdates: true,
+};
+
+/* Similarity search for duplicates (brief 5.9). Words in a group are treated as the same word. */
+export const synonyms: readonly string[][] = [
+  ["bowla", "bowling", "bowlingkväll"],
+  ["gaming", "gamingturnering", "spel", "tv-spel", "esport", "e-sport"],
+  ["fritidsgård", "fritidsgården", "fritis", "gården"],
+  ["film", "filmkväll", "bio", "utomhusbio"],
+];
+export const similarityThreshold = 0.35;
+
+/* Idea generator (brief 5.5): 5 generator categories, each mapped to a form category. */
+export const generatorCategories = ["sport", "kultur", "ute", "tech", "social"] as const satisfies readonly CategoryKey[];
+export const generatorSuggestionsShown = 3;
+export const generatorPools: Record<(typeof generatorCategories)[number], Bilingual[]> = {
+  sport: [
+    { sv: "Padelturnering för unga", en: "Youth padel tournament" },
+    { sv: "Gratis klättring en gång i månaden", en: "Free climbing once a month" },
+    { sv: "Kvällsfotboll i sporthallen", en: "Evening football in the sports hall" },
+    { sv: "Prova på boxning", en: "Try-out boxing sessions" },
+    { sv: "Skateworkshop med instruktör", en: "Skate workshop with an instructor" },
+    { sv: "Spontanidrott på söndagar", en: "Drop-in sports on Sundays" },
+  ],
+  kultur: [
+    { sv: "Öppen scen på fritidsgården", en: "Open mic at the youth centre" },
+    { sv: "Musikstudio som man kan boka", en: "A music studio you can book" },
+    { sv: "Graffitikurs med en riktig artist", en: "Graffiti class with a real artist" },
+    { sv: "Filmkväll där vi röstar fram filmen", en: "Movie night where we vote for the film" },
+    { sv: "Rap- och poesiworkshop", en: "Rap and poetry workshop" },
+    { sv: "Fotokurs med mobilen", en: "Phone photography course" },
+  ],
+  ute: [
+    { sv: "Grillplats i parken", en: "A barbecue spot in the park" },
+    { sv: "Belysning i skateparken", en: "Lights in the skate park" },
+    { sv: "Sittplatser med tak vid Brommaplan", en: "Covered seating at Brommaplan" },
+    { sv: "Loppis utomhus på våren", en: "Outdoor flea market in spring" },
+    { sv: "Discgolfbana", en: "A disc golf course" },
+    { sv: "Kvällsbad vid Mälaren på sommaren", en: "Evening swims by Lake Mälaren in summer" },
+  ],
+  tech: [
+    { sv: "Gamingturnering varje månad", en: "Monthly gaming tournament" },
+    { sv: "LAN-helg på fritidsgården", en: "LAN weekend at the youth centre" },
+    { sv: "Kodkväll för nybörjare", en: "Coding night for beginners" },
+    { sv: "VR-hörna att testa", en: "A VR corner to try out" },
+    { sv: "E-sportlag för Bromma", en: "An esports team for Bromma" },
+    { sv: "Fler laddplatser och bättre wifi", en: "More charging spots and better wifi" },
+  ],
+  social: [
+    { sv: "Fikakväll varje fredag", en: "Fika night every Friday" },
+    { sv: "Laga mat tillsammans", en: "Cooking together" },
+    { sv: "Brädspelskväll", en: "Board game night" },
+    { sv: "Hängrum med soffor efter skolan", en: "A chill room with sofas after school" },
+    { sv: "Utflykt till Gröna Lund", en: "A trip to Gröna Lund" },
+    { sv: "Kompisaktiviteter för nya i Bromma", en: "Meet-up activities for people new to Bromma" },
+  ],
+};
+
+/* Storage keys (localStorage and cookies). */
+export const storageKeys = {
+  onboarded: "hmo.onboarded",
+  theme: "hmo.theme",
+  locale: "hmo.locale",
+  skips: "hmo.skips",
+  localeCookie: "hmo_locale",
+};
+
+/* Estimated answer time per question type, in seconds, when a moderator leaves it empty. */
+export const defaultEstSeconds = { choice: 15, scale: 10, text: 60 } as const;
