@@ -20,7 +20,8 @@
   "next": "Nästa",
   "votes_one": "{n} röst",
   "votes_other": "{n} röster",
-  "votesWord": "röster",
+  "votesWord_one": "röst",
+  "votesWord_other": "röster",
   "inTop": "I topp 5",
   "needs_one": "{n} röst till för topp 5",
   "needs_other": "{n} röster till för topp 5",
@@ -37,6 +38,7 @@
   "cut": "Topp 5 går till ungdomsrådet",
   "minVotesNote": "Behöver minst {n} röster",
   "carry": "Röster räknas i upp till 3 månader.",
+  "boardEmpty": "Inga idéer samlar röster just nu.",
   "council": "Hos ungdomsrådet",
   "nav": {
     "vote": "Rösta",
@@ -48,9 +50,15 @@
   "settings": "Inställningar",
   "lang": "Språk",
   "langS": "Gäller hela appen.",
+  "languages": {
+    "sv": "Svenska",
+    "en": "English"
+  },
   "close": "Stäng",
   "back": "Tillbaka",
   "about": "Om idén",
+  "statusLabel": "Status",
+  "notNowWhy": "Varför inte just nu?",
   "place": "Plats",
   "posted": "Postad",
   "steps": {
@@ -99,6 +107,8 @@
   "addCal": "Lägg till i kalendern",
   "added": "Tillagt i kalendern",
   "calN": "Hamnar i mobilens egen kalender. Vi sparar inget.",
+  "evEmpty": "Inget är inplanerat just nu.",
+  "madeItEmpty": "Inget har hunnit bli av än.",
   "rsvpQ": "Kommer du?",
   "rsvpYes": "Ja",
   "rsvpNo": "Nej",
@@ -274,5 +284,31 @@
       "skolaDark": "Vit text på Skola-kort",
       "ev0Dark": "Vit text på blå datumbricka (månad)"
     }
-  }
+  },
+  "months": [
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "maj",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "okt",
+    "nov",
+    "dec"
+  ],
+  "weekdays": [
+    "Mån",
+    "Tis",
+    "Ons",
+    "Tor",
+    "Fre",
+    "Lör",
+    "Sön"
+  ],
+  "loadErrorTitle": "Något gick fel",
+  "loadError": "Vi kunde inte hämta innehållet just nu. Försök igen om en stund.",
+  "retry": "Försök igen"
 }

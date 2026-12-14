@@ -1,0 +1,214 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { GrabHandle, IconButton, NavBadge } from "@/components/ui/Badges";
+import { BackButton } from "@/components/ui/Button";
+import { Tag } from "@/components/ui/Tag";
+import { cn } from "@/components/ui/cn";
+import type { Tab } from "./YouthContext";
+
+/* App header: wordmark with "Bromma" under it, settings gear on the right. */
+export function AppHeader({ onSettings }: { onSettings: () => void }) {
+  const { t } = useI18n();
+  return (
+    <header className="flex flex-none items-center justify-between border-b border-header-line bg-header px-5 pt-[calc(6px+env(safe-area-inset-top))] pb-3.5">
+      <div className="text-[20px] leading-none font-extrabold tracking-[-0.02em] text-wordmark">
+        {t("app.name")}
+        <small className="mt-[3px] block text-[12px] leading-normal font-bold tracking-normal text-wordmark-sub">
+          {t("app.area")}
+        </small>
+      </div>
+      <IconButton aria-label={t("settings")} onClick={onSettings}>
+        <Icon name="gear" size={20} stroke={1.8} />
+      </IconButton>
+    </header>
+  );
+}
+
+type NavItem = { tab: Tab; icon: IconName; label: string; badge?: number };
+
+/* Bottom navigation: Rösta | Frågor | (+) | Events | Mina idéer. */
+export function BottomNav({
+  tab,
+  openQuestions,
+  onTab,
+  onAdd,
+}: {
+  tab: Tab;
+  openQuestions: number;
+  onTab: (tab: Tab) => void;
+  onAdd: () => void;
+}) {
+  const { t } = useI18n();
+  const items: NavItem[] = [
+    { tab: "vote", icon: "vote", label: t("nav.vote") },
+    { tab: "questions", icon: "q", label: t("nav.questions"), badge: openQuestions },
+    { tab: "events", icon: "ev", label: t("nav.events") },
+    { tab: "mine", icon: "mine", label: t("nav.mine") },
+  ];
+  const button = (item: NavItem) => {
+    const on = item.tab === tab;
+    return (
+      <button
+        key={item.tab}
+        type="button"
+        aria-current={on ? "page" : undefined}
+        onClick={() => onTab(item.tab)}
+        className={cn(
+          "flex min-h-11 min-w-[62px] cursor-pointer flex-col items-center gap-1 border-0 bg-transparent text-[11px] leading-normal font-semibold transition-colors duration-200",
+          on ? "text-primary" : "text-nav-off",
+        )}
+      >
+        <span className={cn("relative inline-flex", on && "-mx-3 -my-0.5 rounded-[10px] bg-mint px-3 py-0.5")}>
+          <Icon
+            name={item.icon}
+            className={cn("transition-transform duration-[250ms] ease-[cubic-bezier(.3,1.5,.5,1)]", on && "-translate-y-px")}
+          />
+          {item.badge ? <NavBadge count={item.badge} /> : null}
+        </span>
+        {item.label}
+      </button>
+    );
+  };
+  return (
+    <nav className="flex h-[calc(60px+max(24px,env(safe-area-inset-bottom)))] flex-none items-start justify-around border-t border-line bg-nav px-1.5 pt-2.5">
+      {items.slice(0, 2).map(button)}
+      <button
+        type="button"
+        aria-label={t("nav.add")}
+        onClick={onAdd}
+        className={cn(
+          "grid h-11 w-[50px] cursor-pointer place-items-center rounded-plus border-0 bg-primary text-on-primary shadow-plus",
+          "transition-[transform,background-color] duration-150 hover:bg-primary-hover active:scale-[0.92]",
+          "[&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-[cubic-bezier(.3,1.5,.5,1)] hover:[&_svg]:rotate-90",
+        )}
+      >
+        <Icon name="plus" size={22} stroke={2.2} />
+      </button>
+      {items.slice(2).map(button)}
+    </nav>
+  );
+}
+
+/* Toast above the navigation (.toast). */
+export function Toast({ message, on }: { message: string; on: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "pointer-events-none absolute bottom-[calc(98px+max(0px,env(safe-area-inset-bottom)-24px))] left-1/2 z-[9] max-w-[90%] overflow-hidden rounded-full bg-toast px-4 py-[9px] text-[13px] leading-normal font-semibold text-ellipsis whitespace-nowrap text-on-toast",
+        "transition-[transform,opacity] duration-300 ease-soft",
+        on ? "-translate-x-1/2 translate-y-0 opacity-100" : "-translate-x-1/2 translate-y-5 opacity-0",
+      )}
+    >
+      {message}
+    </div>
+  );
+}
+
+/* Bottom sheet with scrim (.scrim, .sheet). "full" is the full-height version. */
+export function Sheet({
+  open,
+  full,
+  onClose,
+  label,
+  children,
+}: {
+  open: boolean;
+  full?: boolean;
+  onClose: () => void;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className={cn(
+          "absolute inset-0 z-10 bg-scrim transition-opacity duration-300",
+          open ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-[11] flex flex-col rounded-t-sheet bg-sheet shadow-sheet outline-none",
+          "transition-transform duration-[380ms] ease-sheet",
+          full ? "top-0 pt-[env(safe-area-inset-top)]" : "max-h-[91%]",
+          open ? "translate-y-0" : "translate-y-full",
+        )}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
+
+/* Sheet top with grab handle and "Tillbaka" (.sh with .back). */
+export function SheetBack({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex-none px-5 pt-2.5 pb-1.5">
+      <GrabHandle />
+      <BackButton onClick={onClose} data-autofocus>
+        <Icon name="left" size={20} stroke={2.2} />
+        {t("back")}
+      </BackButton>
+    </div>
+  );
+}
+
+/* Sheet top with grab handle, title and close button (.sh with .shead). */
+export function SheetTitle({ title, onClose }: { title: string; onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex-none px-5 pt-2.5 pb-1.5">
+      <GrabHandle />
+      <div className="flex items-center justify-between gap-2.5">
+        <h2 className="text-sheet-title">{title}</h2>
+        <IconButton tone="sheet" aria-label={t("close")} onClick={onClose} data-autofocus>
+          <Icon name="x" size={18} stroke={2} />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+/* Scrolling sheet body (.sb2). */
+export function SheetBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("no-scrollbar overflow-y-auto px-5 pt-1 pb-[calc(30px+env(safe-area-inset-bottom))]", className)}>
+      {children}
+    </div>
+  );
+}
+
+/* Development builds label seed content (brief rule 6). Production builds never show it. */
+const showSample = process.env.NODE_ENV !== "production";
+
+export function SampleTag({ isSeed, onColour, className }: { isSeed: boolean; onColour?: boolean; className?: string }) {
+  const { t } = useI18n();
+  if (!showSample || !isSeed) return null;
+  return (
+    <Tag tone="neutral" onColour={onColour} className={className}>
+      {t("sample")}
+    </Tag>
+  );
+}
+
+/* Page title and subtitle on the Frågor, Events and Mina idéer tabs (h1.t, .sub). */
+export function PageTitle({ title, sub }: { title: string; sub: string }) {
+  return (
+    <>
+      <h1 className="mt-1 mb-1 text-page-title">{title}</h1>
+      <p className="mb-[18px] text-[14px] text-muted">{sub}</p>
+    </>
+  );
+}

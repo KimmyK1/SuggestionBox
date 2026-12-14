@@ -20,7 +20,8 @@
   "next": "Next",
   "votes_one": "{n} vote",
   "votes_other": "{n} votes",
-  "votesWord": "votes",
+  "votesWord_one": "vote",
+  "votesWord_other": "votes",
   "inTop": "In the top 5",
   "needs_one": "{n} more vote for the top 5",
   "needs_other": "{n} more votes for the top 5",
@@ -37,6 +38,7 @@
   "cut": "Top 5 go to the youth council",
   "minVotesNote": "Needs at least {n} votes",
   "carry": "Votes count for up to 3 months.",
+  "boardEmpty": "No ideas are collecting votes right now.",
   "council": "With youth council",
   "nav": {
     "vote": "Vote",
@@ -48,9 +50,15 @@
   "settings": "Settings",
   "lang": "Language",
   "langS": "Applies to the whole app.",
+  "languages": {
+    "sv": "Svenska",
+    "en": "English"
+  },
   "close": "Close",
   "back": "Back",
   "about": "About the idea",
+  "statusLabel": "Status",
+  "notNowWhy": "Why not right now?",
   "place": "Place",
   "posted": "Posted",
   "steps": {
@@ -99,6 +107,8 @@
   "addCal": "Add to calendar",
   "added": "Added to your calendar",
   "calN": "Goes into your phone's own calendar. We store nothing.",
+  "evEmpty": "Nothing is planned right now.",
+  "madeItEmpty": "Nothing has happened yet.",
   "rsvpQ": "Are you coming?",
   "rsvpYes": "Yes",
   "rsvpNo": "No",
@@ -274,5 +284,31 @@
       "skolaDark": "White text on School cards",
       "ev0Dark": "White text on the blue date badge (month)"
     }
-  }
+  },
+  "months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ],
+  "weekdays": [
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat",
+    "Sun"
+  ],
+  "loadErrorTitle": "Something went wrong",
+  "loadError": "We could not load the content right now. Try again in a moment.",
+  "retry": "Try again"
 }

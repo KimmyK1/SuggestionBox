@@ -82,13 +82,18 @@ export function CutLine({ children }: { children: ReactNode }) {
   );
 }
 
-/** Header icon button (header .ib), with the gear rotation on hover. */
-export function IconButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+/** Icon button (.ib), with the icon rotation on hover. "header" is the tinted header version, "sheet" the plain one in sheets. */
+export function IconButton({
+  className,
+  tone = "header",
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "header" | "sheet" }) {
   return (
     <button
       type="button"
       className={cn(
-        "grid h-10 w-10 cursor-pointer place-items-center rounded-ib border border-header-btn-line bg-header-btn text-header-btn-ink",
+        "grid h-10 w-10 flex-none cursor-pointer place-items-center rounded-ib border",
+        tone === "header" ? "border-header-btn-line bg-header-btn text-header-btn-ink" : "border-line bg-surface text-ink",
         "transition-[transform,background-color] duration-150 active:scale-[0.94]",
         "[&_svg]:transition-transform [&_svg]:duration-500 [&_svg]:ease-switch hover:[&_svg]:rotate-[40deg]",
         className,

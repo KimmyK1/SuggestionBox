@@ -1,0 +1,267 @@
+import "server-only";
+
+import {
+  categories,
+  cycle,
+  defaultEstSeconds,
+  sources,
+  statuses,
+  type CategoryKey,
+  type SourceKey,
+  type Status,
+} from "@/config/app";
+import { createAdminClient, createUserClient } from "@/server/db/client";
+import {
+  calendarDaysBetween,
+  stockholmParts,
+  type EventItem,
+  type IdeaItem,
+  type Question,
+  type Text,
+  type YouthData,
+} from "@/lib/youth";
+
+/*
+ * Read side of the youth app. Public content comes from the public views (read as the visitor),
+ * the cycle ranking from a database function that only the server may call.
+ */
+
+type IdeaRow = {
+  id: string;
+  short_id: string;
+  title: string;
+  description: string | null;
+  category: string;
+  place: string | null;
+  status: string;
+  status_reason: string | null;
+  status_reason_en: string | null;
+  council_reply: string | null;
+  council_reply_en: string | null;
+  outcome: string | null;
+  outcome_en: string | null;
+  status_changed_at: string | null;
+  created_at: string;
+  published_at: string | null;
+  total_votes: number;
+  is_seed: boolean;
+};
+
+type RankRow = { idea_id: string; counted_votes: number; eligible: boolean; rank: number };
+
+type PostRow = {
+  id: string;
+  kind: string;
+  source: string;
+  title: string;
+  title_en: string | null;
+  answer_type: "choice" | "scale" | "text" | null;
+  options: unknown;
+  scale_low: string | null;
+  scale_high: string | null;
+  what_next: string | null;
+  what_next_en: string | null;
+  est_seconds: number | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  status: string;
+  is_seed: boolean;
+};
+
+type EventRow = {
+  id: string;
+  title: string;
+  title_en: string | null;
+  description: string | null;
+  description_en: string | null;
+  place: string | null;
+  starts_at: string;
+  idea_short_id: string | null;
+  is_seed: boolean;
+};
+
+type ResultRow = { post_id: string; value: number; answers: number };
+
+const ideaColumns =
+  "id, short_id, title, description, category, place, status, status_reason, status_reason_en, council_reply, " +
+  "council_reply_en, outcome, outcome_en, status_changed_at, created_at, published_at, total_votes, is_seed";
+
+const categoryKeys = categories.map((c) => c.key) as readonly string[];
+const sourceKeys = sources.map((s) => s.key) as readonly string[];
+
+function text(sv: string | null, en: string | null): Text | null {
+  return sv ? { sv, en: en || null } : null;
+}
+
+function toIdea(row: IdeaRow, rank?: RankRow): IdeaItem {
+  return {
+    id: row.id,
+    shortId: row.short_id,
+    title: row.title,
+    description: row.description,
+    category: (categoryKeys.includes(row.category) ? row.category : "annat") as CategoryKey,
+    place: row.place,
+    status: ((statuses as readonly string[]).includes(row.status) ? row.status : "new") as Status,
+    statusReason: text(row.status_reason, row.status_reason_en),
+    councilReply: text(row.council_reply, row.council_reply_en),
+    outcome: text(row.outcome, row.outcome_en),
+    statusChangedAt: row.status_changed_at,
+    postedAt: row.published_at ?? row.created_at,
+    totalVotes: row.total_votes,
+    cycle: rank ? { counted: rank.counted_votes, rank: rank.rank, eligible: rank.eligible } : null,
+    isSeed: row.is_seed,
+  };
+}
+
+/** Options are stored as plain strings or as { sv, en } objects. */
+function toOptions(value: unknown): Text[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((o): Text[] => {
+    if (typeof o === "string") return [{ sv: o, en: null }];
+    if (o && typeof o === "object" && typeof (o as { sv?: unknown }).sv === "string") {
+      const { sv, en } = o as { sv: string; en?: unknown };
+      return [{ sv, en: typeof en === "string" && en ? en : null }];
+    }
+    return [];
+  });
+}
+
+function toQuestion(row: PostRow, now: Date, results: ResultRow[]): Question {
+  const closed = row.status === "closed" || (row.closes_at !== null && new Date(row.closes_at) <= now);
+  const options = toOptions(row.options);
+  let counts: number[] | null = null;
+  // Signed-out visitors see results only for closed polls (brief 5.10). Text answers are never public.
+  if (closed && (row.answer_type === "choice" || row.answer_type === "scale")) {
+    const size = row.answer_type === "scale" ? 5 : options.length;
+    const offset = row.answer_type === "scale" ? 1 : 0;
+    counts = Array.from({ length: size }, () => 0);
+    for (const r of results) {
+      if (r.post_id === row.id && r.value - offset >= 0 && r.value - offset < size) counts[r.value - offset] = r.answers;
+    }
+  }
+  return {
+    id: row.id,
+    kind: row.kind === "council_question" ? "council_question" : "poll",
+    source: (sourceKeys.includes(row.source) ? row.source : "kom") as SourceKey,
+    title: { sv: row.title, en: row.title_en || null },
+    answerType: row.answer_type,
+    options,
+    scaleLow: row.scale_low,
+    scaleHigh: row.scale_high,
+    whatNext: text(row.what_next, row.what_next_en),
+    estSeconds: row.est_seconds ?? (row.answer_type ? defaultEstSeconds[row.answer_type] : defaultEstSeconds.choice),
+    daysLeft: row.closes_at && !closed ? Math.max(0, calendarDaysBetween(now, row.closes_at)) : null,
+    closed,
+    results: counts,
+    isSeed: row.is_seed,
+  };
+}
+
+/** The current cycle closes when the next calendar month starts in Stockholm. */
+function cycleDaysLeft(now: Date): number {
+  const p = stockholmParts(now);
+  const today = Date.UTC(p.year, p.month, p.day);
+  const nextMonth = Date.UTC(p.year, p.month + 1, 1);
+  return Math.round((nextMonth - today) / 86_400_000);
+}
+
+function fail(what: string, error: { message: string } | null): never {
+  throw new Error(`Could not load ${what}: ${error?.message ?? "no data"}`);
+}
+
+/** Everything the youth tabs need, in one round of parallel queries. */
+export async function getYouthData(): Promise<YouthData> {
+  const now = new Date();
+  const db = await createUserClient();
+  const admin = createAdminClient();
+  const todayStart = stockholmParts(now);
+  // Events from the start of today (Stockholm) stay under "På gång" until the day is over.
+  const eventsFrom = new Date(now.getTime() - (Number(todayStart.hour) * 60 + Number(todayStart.minute)) * 60_000);
+
+  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes] = await Promise.all([
+    db.from("public_ideas").select(ideaColumns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
+    admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes }),
+    db
+      .from("public_posts")
+      .select(
+        "id, kind, source, title, title_en, answer_type, options, scale_low, scale_high, what_next, what_next_en, est_seconds, opens_at, closes_at, status, is_seed",
+      )
+      .in("kind", ["council_question", "poll"])
+      .order("opens_at", { ascending: false, nullsFirst: false })
+      .overrideTypes<PostRow[], { merge: false }>(),
+    db
+      .from("public_events")
+      .select("id, title, title_en, description, description_en, place, starts_at, idea_short_id, is_seed")
+      .gte("starts_at", eventsFrom.toISOString())
+      .order("starts_at", { ascending: true })
+      .overrideTypes<EventRow[], { merge: false }>(),
+    db.from("public_poll_results").select("post_id, value, answers").overrideTypes<ResultRow[], { merge: false }>(),
+  ]);
+
+  if (ideasRes.error || !ideasRes.data) fail("ideas", ideasRes.error);
+  if (rankRes.error || !rankRes.data) fail("ranking", rankRes.error);
+  if (postsRes.error || !postsRes.data) fail("questions", postsRes.error);
+  if (eventsRes.error || !eventsRes.data) fail("events", eventsRes.error);
+  if (resultsRes.error || !resultsRes.data) fail("results", resultsRes.error);
+
+  const rankById = new Map((rankRes.data as RankRow[]).map((r) => [r.idea_id, r]));
+  const rows = ideasRes.data;
+
+  const competing = rows
+    .filter((r) => r.status === "new" && rankById.has(r.id))
+    .map((r) => toIdea(r, rankById.get(r.id)))
+    .sort((a, b) => (a.cycle?.rank ?? 0) - (b.cycle?.rank ?? 0));
+
+  const eligible = competing.filter((i) => i.cycle?.eligible);
+  const cutoff = eligible.length >= cycle.topN ? eligible[cycle.topN - 1] : null;
+
+  const byChange = (a: IdeaItem, b: IdeaItem) =>
+    (b.statusChangedAt ?? b.postedAt).localeCompare(a.statusChangedAt ?? a.postedAt);
+
+  const questions = postsRes.data.map((p) => toQuestion(p, now, resultsRes.data));
+  const councilQuestion = questions.find((q) => q.kind === "council_question" && !q.closed) ?? null;
+  const polls = questions
+    .filter((q) => q.kind === "poll")
+    .sort((a, b) => (a.daysLeft ?? Number.MAX_SAFE_INTEGER) - (b.daysLeft ?? Number.MAX_SAFE_INTEGER));
+
+  const events: EventItem[] = eventsRes.data.map((e) => ({
+    id: e.id,
+    title: { sv: e.title, en: e.title_en || null },
+    description: text(e.description, e.description_en),
+    place: e.place,
+    startsAt: e.starts_at,
+    ideaShortId: e.idea_short_id,
+    isSeed: e.is_seed,
+  }));
+
+  return {
+    cycle: {
+      daysLeft: cycleDaysLeft(now),
+      topN: cycle.topN,
+      minVotes: cycle.minVotes,
+      leaderVotes: competing[0]?.cycle?.counted ?? 0,
+      cutoffVotes: cutoff?.cycle?.counted ?? null,
+    },
+    councilQuestion,
+    competing,
+    polls,
+    events,
+    madeIt: rows.filter((r) => r.status === "done").map((r) => toIdea(r)).sort(byChange),
+    notNow: rows.filter((r) => r.status === "not_now").map((r) => toIdea(r)).sort(byChange),
+  };
+}
+
+/** One public idea by its short id, for /i/[shortId]. Null when it does not exist or is not public. */
+export async function getIdeaByShortId(shortId: string): Promise<IdeaItem | null> {
+  const db = await createUserClient();
+  const { data, error } = await db.from("public_ideas").select(ideaColumns).eq("short_id", shortId).maybeSingle<IdeaRow>();
+  if (error) fail("idea", error);
+  if (!data) return null;
+  if (data.status !== "new") return toIdea(data);
+  const admin = createAdminClient();
+  const ranking = await admin
+    .rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes })
+    ;
+  if (ranking.error) fail("ranking", ranking.error);
+  return toIdea(data, (ranking.data as RankRow[] | null)?.find((r) => r.idea_id === data.id));
+}
