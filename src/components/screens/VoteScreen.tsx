@@ -1,12 +1,19 @@
 "use client";
 
+import { Fragment, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { CyclePill } from "@/components/ui/Badges";
+import { CutLine, CyclePill, RankBadge } from "@/components/ui/Badges";
+import { ProgressBar } from "@/components/ui/Bars";
 import { RichText } from "@/components/ui/RichText";
 import { Segmented } from "@/components/ui/Segmented";
+import { Tag } from "@/components/ui/Tag";
+import { SampleTag } from "@/components/youth/Chrome";
+import { SwipeDeck } from "@/components/youth/SwipeDeck";
+import { statusTone } from "@/components/youth/status";
 import { useYouth, type VoteMode } from "@/components/youth/YouthContext";
+import { categoryOf, type IdeaItem } from "@/lib/youth";
 
-/* Rösta tab: cycle pill and Swipa / Topplista. The swipe deck and the Topplista are not built yet (phase 2, step 2). */
+/* Rösta tab: cycle pill, Swipa / Topplista, then the swipe deck or the ranked list (brief 5.2, 5.3). */
 export function VoteScreen() {
   const { t, tp } = useI18n();
   const { data, voteMode, goTab } = useYouth();
@@ -25,6 +32,69 @@ export function VoteScreen() {
           { value: "board", label: t("board") },
         ]}
       />
+      {voteMode === "deck" ? <SwipeDeck /> : <Leaderboard />}
     </>
+  );
+}
+
+function Leaderboard() {
+  const { t } = useI18n();
+  const { data } = useYouth();
+  const eligible = data.competing.filter((i) => i.cycle?.eligible);
+  const waiting = data.competing.filter((i) => !i.cycle?.eligible);
+  const lead = Math.max(1, data.cycle.leaderVotes);
+  const cutAt = Math.min(data.cycle.topN, eligible.length);
+
+  if (data.competing.length === 0) {
+    return <p className="flex-1 animate-fade py-10 text-center text-[14px] text-muted">{t("boardEmpty")}</p>;
+  }
+
+  return (
+    <div className="animate-fade">
+      {eligible.map((idea, k) => (
+        <Fragment key={idea.id}>
+          {k === cutAt && <CutLine>{t("cut")}</CutLine>}
+          <BoardRow idea={idea} position={k + 1} top={k < data.cycle.topN} lead={lead} />
+        </Fragment>
+      ))}
+      {cutAt === eligible.length && waiting.length > 0 && <CutLine>{t("cut")}</CutLine>}
+      {waiting.length > 0 && (
+        <>
+          <p className="mb-2.5 text-label text-muted">{t("minVotesNote", { n: data.cycle.minVotes })}</p>
+          {waiting.map((idea, k) => (
+            <BoardRow key={idea.id} idea={idea} position={eligible.length + k + 1} lead={lead} />
+          ))}
+        </>
+      )}
+      <p className="mt-1 text-center text-note text-muted">{t("carry")}</p>
+    </div>
+  );
+}
+
+function BoardRow({ idea, position, top, lead }: { idea: IdeaItem; position: number; top?: boolean; lead: number }) {
+  const { t, tp } = useI18n();
+  const { openDetail } = useYouth();
+  const cat = categoryOf(idea.category);
+  const counted = idea.cycle?.counted ?? 0;
+  return (
+    <button
+      type="button"
+      onClick={() => openDetail(idea)}
+      style={{ "--cc": cat.color } as CSSProperties}
+      className="mb-2.5 flex w-full cursor-pointer items-start gap-3 rounded-list border border-line bg-surface px-4 py-3.5 text-left transition-[transform,border-color] duration-[120ms,200ms] hover:border-line-hover active:scale-[0.985]"
+    >
+      <RankBadge rank={position} color={cat.color} textColor={cat.text} top={top} />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-list-title">{idea.title}</h3>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <span className="text-[13px] leading-normal font-medium text-muted">{tp("votes", counted)}</span>
+          <span className="flex gap-1.5">
+            <SampleTag isSeed={idea.isSeed} />
+            {idea.status !== "new" && <Tag tone={statusTone[idea.status]}>{t(`status.${idea.status}`)}</Tag>}
+          </span>
+        </div>
+        <ProgressBar value={counted / lead} fill="var(--cc)" className={top ? "mt-2! mb-0!" : "mt-2! mb-0! [&>i]:opacity-45"} />
+      </div>
+    </button>
   );
 }

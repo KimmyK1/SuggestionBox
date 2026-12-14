@@ -19,7 +19,6 @@
   --color-surface: #ffffff;
   --color-sheet: #fbfdfc;
   --color-soft: #f3f8f5;
-  --color-fact: #f3f8f5;
   --color-option-on: #f3f8f5;
   --color-group: #f5faf7;
   --color-input: #fafcfb;
@@ -301,7 +300,6 @@
   --color-surface: #17221d;
   --color-sheet: #1a2621;
   --color-soft: #1b2822;
-  --color-fact: #1b2822;
   --color-option-on: #1e3128;
   --color-group: #141f1a;
   --color-input: #131d18;
@@ -584,14 +582,14 @@
     --tg: rgba(200, 58, 40, 0.28);
   }
   .deck-card[data-kind="question"][data-dir="r"] .deck-tint {
-    --tc: #2a1503;
-    --tb: rgba(255, 255, 255, 0.16);
-    --tg: rgba(30, 138, 90, 0.3);
+    --tc: #1f8a5b;
+    --tb: rgba(120, 230, 170, 0.1);
+    --tg: rgba(31, 138, 91, 0.13);
   }
   .deck-card[data-kind="question"][data-dir="l"] .deck-tint {
-    --tc: #2a1503;
-    --tb: rgba(42, 21, 3, 0.12);
-    --tg: rgba(185, 68, 47, 0.25);
+    --tc: #b9442f;
+    --tb: rgba(120, 120, 120, 0.08);
+    --tg: rgba(185, 68, 47, 0.1);
   }
 
   /* "✓ STÖD" and "✕ HOPPA" stamps. */
@@ -628,17 +626,18 @@
   .deck-stamp.pop {
     animation: stamp-pop 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
+}
 
-  /* Short screens: long titles drop from 27 to 22px and stop at 3 lines (decision Q18). */
-  @container (max-height: 360px) {
-    .deck-title {
-      font-size: 22px;
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      overflow: hidden;
-    }
+/* Short screens: long titles drop from 27 to 22px and stop at 3 lines (decision Q18).
+   Outside the layers so it wins over the title size utilities. */
+@container (max-height: 360px) {
+  .deck-title {
+    font-size: 22px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
 }
 

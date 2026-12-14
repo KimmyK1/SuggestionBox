@@ -21,7 +21,7 @@ import { contrast, mix } from "./contrast";
 
 /* Token names shown as swatches. Values are read live from the page, so both themes show their own value. */
 const colourTokens = [
-  "page", "bg", "surface", "sheet", "soft", "fact", "option-on", "group", "input", "gen", "gen-line", "mx",
+  "page", "bg", "surface", "sheet", "soft", "option-on", "group", "input", "gen", "gen-line", "mx",
   "line", "line-hover", "line-strong", "header", "header-line", "header-btn", "header-btn-line", "header-btn-ink",
   "wordmark", "wordmark-sub", "nav", "nav-off", "seg-track", "toggle-track", "toggle-on", "switch-off", "radio",
   "ink", "muted", "body", "placeholder", "primary", "primary-hover", "on-primary", "mint", "mint-text",

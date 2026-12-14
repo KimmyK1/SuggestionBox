@@ -1,17 +1,101 @@
 "use client";
 
-import type { IdeaItem } from "@/lib/youth";
-import { SheetBack, SheetBody } from "@/components/youth/Chrome";
+import type { CSSProperties } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { Fact, ReplyBox } from "@/components/ui/Boxes";
+import { VoteButton } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Stepper } from "@/components/ui/Stepper";
+import { Tag } from "@/components/ui/Tag";
+import { statusTone } from "@/components/youth/status";
+import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
 import { useYouth } from "@/components/youth/YouthContext";
+import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
 
-/* Idea detail sheet. Not built yet (phase 2, step 2): only the back button and the title. */
+/* Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button. */
 export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
-  const { closeSheet } = useYouth();
+  const { t, tp, locale, dict } = useI18n();
+  const { closeSheet, data, requireSignIn } = useYouth();
+  const cat = categoryOf(idea.category);
+  const place = placeName(idea.place, locale);
+  const reply = pick(idea.councilReply, locale);
+  const reason = pick(idea.statusReason, locale);
+  const competing = idea.cycle !== null && (idea.status === "new" || idea.status === "under_review");
+  const rank = competing && idea.cycle?.eligible ? idea.cycle.rank : null;
+
   return (
     <>
       <SheetBack onClose={closeSheet} />
       <SheetBody>
-        <h2 className="text-detail-title">{idea.title}</h2>
+        <div className="rounded-hero px-[18px] pt-[18px] pb-5 text-white" style={{ background: cat.color } as CSSProperties}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Tag tone="category" onColour>
+              {t(`categories.${idea.category}`)}
+            </Tag>
+            <span className="flex gap-1.5">
+              <SampleTag isSeed={idea.isSeed} onColour />
+              <Tag tone={statusTone[idea.status]} onColour={statusTone[idea.status] !== "default"}>
+                {t(`status.${idea.status}`)}
+              </Tag>
+            </span>
+          </div>
+          <h2 className="mt-3.5 mb-2 text-detail-title text-balance">{idea.title}</h2>
+          {place && (
+            <div className="flex items-center gap-1.5 text-[14px] leading-normal font-medium">
+              <Icon name="pin" size={16} />
+              {place}
+            </div>
+          )}
+        </div>
+
+        <div className="my-4 grid grid-cols-2 gap-2">
+          <Fact value={idea.totalVotes} label={rank ? `${t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} · #${rank}` : t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} />
+          <Fact value={shortDate(idea.postedAt, dict.months)} label={t("posted")} />
+        </div>
+
+        {idea.description && (
+          <>
+            <h3 className="mt-1 mb-2 text-label">{t("about")}</h3>
+            <p className="text-para text-(color:--color-body)">{idea.description}</p>
+          </>
+        )}
+
+        <h3 className="mt-[18px] mb-2 text-label">{t("statusLabel")}</h3>
+        <div className="mt-3">
+          <Stepper
+            status={idea.status}
+            notNowLabel={t("steps.notNow")}
+            labels={{
+              posted: t("steps.posted"),
+              review: t("steps.review"),
+              council: t("steps.council"),
+              decision: t("steps.decision"),
+              done: t("steps.done"),
+            }}
+          />
+        </div>
+
+        {idea.status === "not_now" && reason && (
+          <div className="mt-3.5 rounded-box border border-line bg-soft px-3.5 py-[13px] text-info">
+            <b className="mb-[3px] block text-[12px] leading-normal font-bold">{t("notNowWhy")}</b>
+            {reason}
+          </div>
+        )}
+
+        {reply ? (
+          <ReplyBox label={t("reply")}>{reply}</ReplyBox>
+        ) : (
+          idea.status !== "not_now" && <p className="mt-2 text-note text-muted">{t("noReply")}</p>
+        )}
+
+        {competing && (
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <span className="text-[13px] leading-normal font-medium text-muted">
+              {t("cycle", { days: tp("days", data.cycle.daysLeft) }).replace(/<\/?b>/g, "")}
+            </span>
+            <VoteButton onClick={requireSignIn}>{t("vote")}</VoteButton>
+          </div>
+        )}
       </SheetBody>
     </>
   );

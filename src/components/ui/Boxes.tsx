@@ -24,7 +24,7 @@ export function ReplyBox({ label, children, className }: { label: string; childr
 /** Fact box in the idea detail (.fact). */
 export function Fact({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="rounded-fact border border-line bg-fact px-3 py-2.5">
+    <div className="rounded-fact border border-line bg-soft px-3 py-2.5">
       <b className="block text-fact">{value}</b>
       <span className="text-[13px] leading-normal font-medium text-muted">{label}</span>
     </div>

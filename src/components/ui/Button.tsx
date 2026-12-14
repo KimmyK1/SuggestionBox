@@ -10,12 +10,12 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 border border-transparent text-btn cursor-pointer " +
+  "inline-flex items-center justify-center gap-2 border text-btn cursor-pointer " +
   "transition-[transform,background-color,box-shadow] duration-[120ms,200ms,200ms] active:scale-[0.97] " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover",
+  primary: "border-transparent bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "bg-surface border-line-strong text-ink",
 };
 

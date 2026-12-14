@@ -3,7 +3,7 @@
  * Safe to import from client and server code (no database access here).
  */
 
-import { cycle, type CategoryKey, type Locale, type SourceKey, type Status } from "@/config/app";
+import { categories, cycle, places, sources, type CategoryKey, type Locale, type SourceKey, type Status } from "@/config/app";
 
 /** User or moderator text with an optional English version. Swedish is shown when English is missing. */
 export type Text = { sv: string; en: string | null };
@@ -157,4 +157,23 @@ export function votesNeeded(idea: IdeaItem, info: CycleInfo): number {
   const toMinimum = info.minVotes - counted;
   const toCutoff = info.cutoffVotes === null ? 0 : info.cutoffVotes - counted + 1;
   return Math.max(1, toMinimum, toCutoff);
+}
+
+/* ---------------------------------------------------------------------------
+ * Config lookups
+ * ------------------------------------------------------------------------- */
+
+export function categoryOf(key: CategoryKey) {
+  return categories.find((c) => c.key === key) ?? categories[categories.length - 1];
+}
+
+export function sourceOf(key: SourceKey) {
+  return sources.find((s) => s.key === key) ?? sources[0];
+}
+
+/** Place name from the config list. Unknown keys show nothing. */
+export function placeName(key: string | null, locale: Locale): string | null {
+  if (!key) return null;
+  const place = places.find((p) => p.key === key);
+  return place ? place.name[locale] : null;
 }
