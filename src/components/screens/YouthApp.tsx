@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { IdeaItem, Question, YouthData } from "@/lib/youth";
 import type { Viewer } from "@/lib/auth";
@@ -31,6 +31,11 @@ import { CodeSheet } from "./CodeSheet";
 import { ConsentSheet } from "./ConsentSheet";
 import { PrivacySheet } from "./PrivacySheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
+import { NewIdeaSheet } from "./NewIdeaSheet";
+import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
+import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
+import { signedOutViewer } from "@/lib/auth";
+import { getMyIdeas } from "@/server/ideas/actions";
 
 /*
  * The youth app shell: header, the four tabs, bottom navigation, sheets, toast and onboarding.
@@ -40,21 +45,26 @@ import { DeleteAccountSheet } from "./DeleteAccountSheet";
 type SheetState =
   | { kind: "detail"; idea: IdeaItem; pushed: boolean }
   | { kind: "question"; question: Question }
-  | { kind: "settings" };
+  | { kind: "settings" }
+  /** n: a new sheet every time it opens, so the confirmation of the last post is gone. */
+  | { kind: "create"; n: number };
 
-/* Sheets that slide up over the open sheet (or over the tabs): the sign-in flow (brief 5.6) and the Settings pages. */
+/* Sheets that slide up over the open sheet (or over the tabs): the sign-in flow (brief 5.6), the Settings pages
+ * and the confirmation before deleting an own idea. */
 type TopState =
   | { kind: "signin"; email: string }
   | { kind: "code"; email: string }
   | { kind: "consent" }
   | { kind: "privacy" }
-  | { kind: "delete" };
+  | { kind: "delete" }
+  | { kind: "deleteIdea"; idea: MyIdea };
 
 const TOAST_MS = 2000;
 
 export function YouthApp({ data, viewer: initialViewer, children }: { data: YouthData; viewer: Viewer; children: ReactNode }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const router = useRouter();
   const [initial] = useState(() => locationFromPath(pathname) ?? { tab: "vote" as Tab, mode: "deck" as VoteMode });
   const [tab, setTab] = useState<Tab>(initial.tab);
   const [voteMode, setVoteMode] = useState<VoteMode>(initial.mode);
@@ -64,6 +74,12 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const [onboarded, setOnboarded] = useOnboarded();
   const [replay, setReplay] = useState(false);
   const [viewer, setViewer] = useState<Viewer>(initialViewer);
+  /* New idea draft: kept when the sheet closes or sign-in comes in between, cleared once posted (brief 5.5). */
+  const [draft, setDraft] = useState<IdeaDraft>(emptyDraft);
+  const createCount = useRef(0);
+  const [myIdeas, setMyIdeas] = useState<MyIdea[] | null>(null);
+  const [myIdeasFailed, setMyIdeasFailed] = useState(false);
+  const myIdeasLoading = useRef(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -82,6 +98,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const closeTop = useCallback(() => {
     if (topRef.current?.kind === "consent") {
       setViewer((v) => ({ ...v, needsConsent: false, maskedEmail: null }));
+      setMyIdeas(null); // the list belongs to the person who was signed in
       void cancelConsent();
     }
     pendingAction.current = null;
@@ -171,6 +188,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const finishSignIn = useCallback(
     (next: Viewer) => {
       setViewer(next);
+      setMyIdeas(null); // the list belongs to the person who was signed in
       viewerRef.current = next;
       if (next.needsConsent) {
         showTop({ kind: "consent" });
@@ -189,6 +207,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     void signOutAction().then((result) => {
       if (result.ok) {
         setViewer(result.viewer);
+        setMyIdeas(null); // the list belongs to the person who was signed in
         toast(t("auth.signedOutToast"));
       } else toast(t(`auth.errors.${result.error}`));
     });
@@ -197,11 +216,75 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const accountDeleted = useCallback(
     (next: Viewer) => {
       setViewer(next);
+      setMyIdeas(null); // the list belongs to the person who was signed in
       hideTop();
       hideSheet();
       toast(t("auth.deletedToast"));
     },
     [hideSheet, hideTop, t, toast],
+  );
+
+  /* Mina idéer: loaded once per sign-in, then kept up to date by posting and deleting. */
+  const loadMyIdeas = useCallback(() => {
+    if (myIdeasLoading.current) return;
+    myIdeasLoading.current = true;
+    setMyIdeasFailed(false);
+    void getMyIdeas()
+      .catch(() => ({ ok: false as const, error: "generic" as const }))
+      .then((result) => {
+        myIdeasLoading.current = false;
+        if (result.ok) setMyIdeas(result.ideas);
+        else setMyIdeasFailed(true);
+      });
+  }, []);
+
+  const openNewIdea = useCallback(
+    (promptId?: string | null) => {
+      whenSignedIn(() => {
+        // "Svara" links the draft to the question; "+" starts an idea that answers no question.
+        setDraft((d) => ({ ...d, promptId: promptId ?? null }));
+        createCount.current += 1;
+        showSheet({ kind: "create", n: createCount.current });
+      });
+    },
+    [showSheet, whenSignedIn],
+  );
+
+  /* After posting or deleting, the deck and Topplista are loaded again so they include (or drop) the idea. */
+  const ideaPosted = useCallback(
+    (idea: MyIdea) => {
+      setDraft(emptyDraft);
+      setMyIdeas((list) => (list ? [idea, ...list] : list));
+      router.refresh();
+    },
+    [router],
+  );
+
+  /* The session ended while the sheet was open: sign in again over the sheet, then post what was typed. */
+  const signInAgain = useCallback(
+    (retry: () => void) => {
+      setViewer(signedOutViewer);
+      setMyIdeas(null); // the list belongs to the person who was signed in
+      viewerRef.current = signedOutViewer;
+      whenSignedIn(retry);
+    },
+    [whenSignedIn],
+  );
+
+  const seeMine = useCallback(() => {
+    hideSheet({ restoreFocus: false });
+    goTab("mine");
+  }, [goTab, hideSheet]);
+
+  const deleteIdea = useCallback((idea: MyIdea) => showTop({ kind: "deleteIdea", idea }), [showTop]);
+  const ideaDeleted = useCallback(
+    (id: string) => {
+      setMyIdeas((list) => (list ? list.filter((i) => i.id !== id) : list));
+      hideTop({ restoreFocus: false });
+      toast(t("deletedIdeaToast"));
+      router.refresh();
+    },
+    [hideTop, router, t, toast],
   );
 
   const replayOnboarding = useCallback(() => {
@@ -266,6 +349,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         return t("privacyText.title");
       case "delete":
         return t("auth.deleteTitle");
+      case "create":
+        return t("newT");
+      case "deleteIdea":
+        return t("deleteIdeaTitle");
     }
   };
   const openQuestions = data.polls.filter((q) => !q.closed).length;
@@ -289,6 +376,11 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       toast,
       requireSignIn,
       whenSignedIn,
+      openNewIdea,
+      myIdeas,
+      myIdeasFailed,
+      loadMyIdeas,
+      deleteIdea,
       signOut,
       openPrivacy: () => showTop({ kind: "privacy" }),
       openDeleteAccount: () => showTop({ kind: "delete" }),
@@ -296,7 +388,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       deckSeen,
       setDeckSeen,
     }),
-    [data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, signOut, replayOnboarding, deckSeen],
+    [data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (
@@ -311,7 +403,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
               {tab === "events" && <EventsScreen />}
               {tab === "mine" && <MineScreen />}
             </main>
-            <BottomNav tab={tab} openQuestions={openQuestions} onTab={(next) => goTab(next)} onAdd={requireSignIn} />
+            <BottomNav tab={tab} openQuestions={openQuestions} onTab={(next) => goTab(next)} onAdd={() => openNewIdea(null)} />
           </div>
           <Toast message={toastState.message} on={toastState.on} />
           {sheet && (
@@ -326,6 +418,21 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
               {sheet.kind === "detail" && <IdeaDetailSheet idea={sheet.idea} />}
               {sheet.kind === "question" && <QuestionSheet question={sheet.question} />}
               {sheet.kind === "settings" && <SettingsSheet />}
+              {sheet.kind === "create" && (
+                <NewIdeaSheet
+                  key={sheet.n}
+                  draft={draft}
+                  onDraft={setDraft}
+                  question={
+                    draft.promptId && data.councilQuestion?.id === draft.promptId ? data.councilQuestion : null
+                  }
+                  onClose={closeSheet}
+                  onPosted={ideaPosted}
+                  onSeeMine={seeMine}
+                  onSignedOut={signInAgain}
+                  toast={toast}
+                />
+              )}
             </Sheet>
           )}
           {topSheet && (
@@ -352,6 +459,9 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                 {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={finishSignIn} />}
                 {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
                 {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
+                {topSheet.kind === "deleteIdea" && (
+                  <DeleteIdeaSheet idea={topSheet.idea} onClose={closeTop} onDeleted={ideaDeleted} />
+                )}
               </div>
             </Sheet>
           )}

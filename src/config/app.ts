@@ -133,7 +133,16 @@ export const retention = {
 /* Local hold rules (brief 5.8). Simple text matching on the server. */
 export const holdRules = {
   enabled: true,
-  rules: ["phone", "email", "personnummer", "link"] as const,
+  /** Checked in this order; the first match is the rule the moderator sees. */
+  rules: ["personnummer", "phone", "email", "link"] as const,
+  /** Phone numbers: digits after removing spaces, dashes and brackets (Swedish numbers with a leading 0). */
+  phoneDigitsMin: 8,
+  phoneDigitsMax: 10,
+  /** Links without http or www are caught when they end in one of these domain endings. */
+  linkTlds: [
+    "se", "nu", "com", "net", "org", "eu", "io", "co", "me", "gg", "tv", "app", "info", "biz", "xyz",
+    "ly", "to", "be", "link", "live", "online", "site", "shop", "dk", "no", "fi", "de", "uk",
+  ] as const,
 };
 export type HoldRule = (typeof holdRules.rules)[number];
 

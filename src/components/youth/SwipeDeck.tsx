@@ -38,7 +38,9 @@ function vibrate() {
 
 export function SwipeDeck() {
   const { t } = useI18n();
-  const { data, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, requireSignIn, goTab } = useYouth();
+  const { data, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, requireSignIn, openNewIdea, goTab } = useYouth();
+  /* "Svara" and a tap on the council card open the New idea sheet linked to the question (brief 5.5). */
+  const answer = useCallback(() => openNewIdea(data.councilQuestion?.id ?? null), [data.councilQuestion, openNewIdea]);
   const { skips, skip, clear } = useSkips();
 
   /* Skips made in earlier visits hide the card. Cards passed in this visit stay in the count. */
@@ -214,7 +216,7 @@ export function SwipeDeck() {
       e.currentTarget.style.transform = "";
       resetFx(false);
       if (current?.kind === "idea") openDetail(current.idea);
-      else requireSignIn();
+      else answer();
       return;
     }
     const decided = Math.abs(d.dx) > TH || (Math.abs(d.vx) > FLING_SPEED && Math.abs(d.dx) > FLING_MIN);
@@ -274,7 +276,7 @@ export function SwipeDeck() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
           onPointerCancel={onPointerEnd}
-          onAnswer={requireSignIn}
+          onAnswer={answer}
         />
       </div>
       <div className="flex flex-none gap-2.5">

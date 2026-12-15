@@ -26,7 +26,7 @@ import {
  * the cycle ranking from a database function that only the server may call.
  */
 
-type IdeaRow = {
+export type IdeaRow = {
   id: string;
   short_id: string;
   title: string;
@@ -82,7 +82,7 @@ type EventRow = {
 
 type ResultRow = { post_id: string; value: number; answers: number };
 
-const ideaColumns =
+export const ideaColumns =
   "id, short_id, title, description, category, place, status, status_reason, status_reason_en, council_reply, " +
   "council_reply_en, outcome, outcome_en, status_changed_at, created_at, published_at, total_votes, is_seed";
 
@@ -93,7 +93,7 @@ function text(sv: string | null, en: string | null): Text | null {
   return sv ? { sv, en: en || null } : null;
 }
 
-function toIdea(row: IdeaRow, rank?: RankRow): IdeaItem {
+export function toIdea(row: IdeaRow, rank?: RankRow): IdeaItem {
   return {
     id: row.id,
     shortId: row.short_id,

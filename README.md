@@ -21,7 +21,10 @@ Checks used after every phase:
 npm run typecheck
 npm run lint
 npm run build
+npm test
 ```
+
+`npm test` runs the unit tests (Vitest) for the server rules: the local hold rules and the validation of new ideas.
 
 Phase 1 runs without any environment variables. Database code throws a clear error only when it is called without them.
 
@@ -56,6 +59,10 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 2. Open the SQL editor and run `supabase/schema.sql`.
 3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
 4. Copy the URL and keys into `.env.local` (see above).
+
+### Posting ideas (phase 4)
+
+If you applied `schema.sql` before phase 4, run `supabase/updates/phase-4.sql` once in the SQL editor. It adds the posting log for the limits (3 ideas per day, 10 per week), the functions that post an idea and delete your own idea while it is Ny, and more columns in the Mina idéer view. It is safe to run again. New projects already have it.
 
 ### Sign-in with a 6-digit code (phase 3)
 

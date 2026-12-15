@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useState, type ComponentPropsWithRef, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Icon } from "./Icon";
 import { cn } from "./cn";
 
@@ -11,15 +11,15 @@ import { cn } from "./cn";
  */
 
 /** Field label (.lab). */
-export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+export function FieldLabel({ htmlFor, children, className }: { htmlFor: string; children: ReactNode; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-2 block text-label">
+    <label htmlFor={htmlFor} className={cn("mb-2 block text-label", className)}>
       {children}
     </label>
   );
 }
 
-export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+export function TextInput({ className, invalid, ...rest }: ComponentPropsWithRef<"input"> & { invalid?: boolean }) {
   return (
     <input
       aria-invalid={invalid || undefined}
@@ -30,6 +30,36 @@ export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<H
       )}
       {...rest}
     />
+  );
+}
+
+/** Multi-line field (design textarea): 112px high, radius 16, 16/1.45 text. */
+export function TextArea({
+  className,
+  invalid,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+  return (
+    <textarea
+      aria-invalid={invalid || undefined}
+      className={cn(
+        "block h-28 w-full resize-none rounded-textarea border bg-input px-3.5 py-[13px] text-[16px] leading-[1.45] text-ink transition-colors duration-200 placeholder:text-placeholder",
+        invalid ? "border-red" : "border-line focus:border-primary",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+/** Live character counter under a field (.small, right aligned). */
+export function Counter({ id, count, max }: { id?: string; count: number; max: number }) {
+  return (
+    <div className="flex justify-end">
+      <span id={id} className={cn("text-[13px] leading-normal font-medium", count > max ? "text-red" : "text-muted")}>
+        {count}/{max}
+      </span>
+    </div>
   );
 }
 

@@ -469,6 +469,11 @@
 @utility tint-14 {
   background-color: color-mix(in srgb, var(--cc) 14%, var(--color-mx));
 }
+/* Generator suggestion (.sug): 6% tint, 22% border. */
+@utility tint-6 {
+  background-color: color-mix(in srgb, var(--cc) 6%, var(--color-mx));
+  border-color: color-mix(in srgb, var(--cc) 22%, var(--color-mx));
+}
 @utility chip-tint {
   background-color: color-mix(in srgb, var(--cc) 7%, var(--color-mx));
   border-color: color-mix(in srgb, var(--cc) 25%, var(--color-mx));
@@ -499,6 +504,8 @@
   --animate-ob-fwd: ob-fwd 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-ob-back: ob-back 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-bump: bump 0.4s;
+  --animate-flash: flash 0.6s;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes fade {
     from {
@@ -521,6 +528,19 @@
   @keyframes bump {
     40% {
       transform: scale(1.12);
+    }
+  }
+  /* New idea: the title field flashes amber soft when "Använd" fills it (design textarea.flash). */
+  @keyframes flash {
+    30% {
+      background-color: var(--color-amber-soft);
+    }
+  }
+  /* Generator suggestions rise in (design .sug). */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
     }
   }
 }

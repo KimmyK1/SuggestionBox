@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { Viewer } from "@/lib/auth";
+import type { MyIdea } from "@/lib/ideas";
 import type { IdeaItem, Question, YouthData } from "@/lib/youth";
 
 export type Tab = "vote" | "questions" | "events" | "mine";
@@ -67,6 +68,17 @@ export type YouthContextValue = {
   requireSignIn: () => void;
   /** Runs the action now when signed in, or after sign-in (for the actions added in later phases). */
   whenSignedIn: (action: () => void) => void;
+  /**
+   * Opens the New idea sheet (brief 5.5), signing in first when needed.
+   * With a question id the idea answers that "Ungdomsrådet undrar…" question ("Svara").
+   */
+  openNewIdea: (promptId?: string | null) => void;
+  /** Mina idéer: null until loaded for the signed-in person. */
+  myIdeas: MyIdea[] | null;
+  myIdeasFailed: boolean;
+  loadMyIdeas: () => void;
+  /** Asks for confirmation, then deletes an own idea that is still Ny (decision Q24). */
+  deleteIdea: (idea: MyIdea) => void;
   signOut: () => void;
   openPrivacy: () => void;
   openDeleteAccount: () => void;
