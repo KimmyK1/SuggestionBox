@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { Viewer } from "@/lib/auth";
 import type { IdeaItem, Question, YouthData } from "@/lib/youth";
 
 export type Tab = "vote" | "questions" | "events" | "mine";
@@ -40,8 +41,10 @@ export function pathFor(tab: Tab, mode: VoteMode): string {
 
 export type YouthContextValue = {
   data: YouthData;
-  /** Sign-in arrives in phase 3. Until then every visitor is signed out. */
+  /** Signed in with a verified email and consent given (brief 5.6). */
   signedIn: boolean;
+  /** The signed-in account (masked email) for Settings. */
+  account: Viewer;
   tab: Tab;
   voteMode: VoteMode;
   goTab: (tab: Tab, mode?: VoteMode) => void;
@@ -57,8 +60,16 @@ export type YouthContextValue = {
   openSettings: () => void;
   closeSheet: () => void;
   toast: (message: string) => void;
-  /** Actions that need an account (vote, post, answer, RSVP). Phase 3 opens the sign-in sheet here. */
+  /**
+   * For buttons that need an account while signed out: opens the sign-in sheet.
+   * Afterwards the person is back where they were (the same sheet, or the tab).
+   */
   requireSignIn: () => void;
+  /** Runs the action now when signed in, or after sign-in (for the actions added in later phases). */
+  whenSignedIn: (action: () => void) => void;
+  signOut: () => void;
+  openPrivacy: () => void;
+  openDeleteAccount: () => void;
   replayOnboarding: () => void;
   /** Deck cards passed in this visit (kept while switching tabs, like the design). */
   deckSeen: readonly string[];

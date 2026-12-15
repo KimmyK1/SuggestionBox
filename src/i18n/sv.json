@@ -311,5 +311,69 @@
   ],
   "loadErrorTitle": "Något gick fel",
   "loadError": "Vi kunde inte hämta innehållet just nu. Försök igen om en stund.",
-  "retry": "Försök igen"
+  "retry": "Försök igen",
+  "mineEmptyTitle": "Du har inte postat några idéer än",
+  "mineEmpty": "Tryck på + för att skriva din första. Den hamnar här så att du kan följa den.",
+  "auth": {
+    "title": "Logga in",
+    "intro": "Med ett konto kan du rösta, posta idéer, svara på frågor och säga om du kommer. Vi skickar en kod till din e-post, du behöver inget lösenord.",
+    "emailLabel": "Din e-post",
+    "emailPh": "namn@exempel.se",
+    "sendCode": "Skicka kod",
+    "sending": "Skickar…",
+    "emailNever": "Din e-post visas aldrig för andra.",
+    "ageNote": "Du behöver vara 13 år eller äldre för att logga in.",
+    "codeTitle": "Skriv in koden",
+    "codeSentTo": "Vi har skickat en kod med {n} siffror till",
+    "codeValid": "Koden gäller i {min} minuter.",
+    "codeLabel": "Kod med {n} siffror",
+    "verify": "Logga in",
+    "verifying": "Kollar koden…",
+    "resend": "Skicka ny kod",
+    "resendIn": "Skicka ny kod om {n} s",
+    "resent": "En ny kod är skickad.",
+    "changeEmail": "Byt e-postadress",
+    "spamHint": "Hittar du inte mejlet? Kolla skräpposten.",
+    "ageCheck": "Jag är 13 år eller äldre",
+    "continue": "Fortsätt",
+    "signedInToast": "Du är inloggad.",
+    "signedOutToast": "Du är utloggad.",
+    "deletedToast": "Ditt konto är raderat.",
+    "signedIn": "Inloggad",
+    "notSignedIn": "Inte inloggad",
+    "notSignedInS": "Logga in för att rösta, posta och svara.",
+    "deleteTitle": "Radera konto",
+    "deleteIntro": "Om du raderar ditt konto händer det här:",
+    "deleteList": [
+      "Ditt konto och din e-postadress raderas.",
+      "Dina mejlval och dina svar om du kommer på events raderas.",
+      "Dina röster räknas fortfarande. Dina idéer och svar på frågor ligger kvar, men de är inte längre kopplade till dig.",
+      "Det går inte att ångra."
+    ],
+    "deleteConfirm": "Radera mitt konto",
+    "deleting": "Raderar…",
+    "cancel": "Avbryt",
+    "errors": {
+      "invalidEmail": "Skriv en e-postadress som fungerar, till exempel namn@exempel.se.",
+      "tooMany": "Du har bett om många koder. Vänta en stund och försök igen.",
+      "sendFailed": "Vi kunde inte skicka koden just nu. Försök igen om en stund.",
+      "badCode": "Koden stämmer inte eller har gått ut. Försök igen eller skicka en ny kod.",
+      "ageRequired": "Kryssa i rutan för att fortsätta. Är du under 13 kan du fortfarande titta runt i appen.",
+      "notConfigured": "Inloggningen är inte inställd än.",
+      "generic": "Något gick fel. Försök igen."
+    }
+  },
+  "privacyText": {
+    "title": "Så hanterar vi din e-post",
+    "intro": "Du loggar in med din e-post så att varje person bara kan rösta en gång och så att vi kan hålla appen trygg.",
+    "points": [
+      "Din e-post visas aldrig för andra ungdomar och aldrig bredvid dina idéer eller röster.",
+      "Personalen på fritidsgården som modererar ser inte din e-postadress.",
+      "Vi använder den bara för att logga in dig och, om du själv vill, för att skicka uppdateringar.",
+      "Personalen läser nya idéer och tar bort sådant som bryter mot reglerna, till exempel namn, telefonnummer, hot eller elaka saker.",
+      "Loggar du inte in på 12 månader raderas ditt konto automatiskt.",
+      "Du kan radera ditt konto när du vill under Inställningar."
+    ],
+    "responsible": "Ansvarig: {organisation}. Frågor: {contact}."
+  }
 }

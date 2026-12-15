@@ -109,18 +109,25 @@ export function Toast({ message, on }: { message: string; on: boolean }) {
   );
 }
 
-/* Bottom sheet with scrim (.scrim, .sheet). "full" is the full-height version. */
+/*
+ * Bottom sheet with scrim (.scrim, .sheet). "full" is the full-height version.
+ * layer "top" stacks over a base sheet (sign-in, Settings pages); the base sheet is "covered" (inert) meanwhile.
+ */
 export function Sheet({
   open,
   full,
   onClose,
   label,
+  layer = "base",
+  covered,
   children,
 }: {
   open: boolean;
   full?: boolean;
   onClose: () => void;
   label: string;
+  layer?: "base" | "top";
+  covered?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -129,7 +136,8 @@ export function Sheet({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "absolute inset-0 z-10 bg-scrim transition-opacity duration-300",
+          "absolute inset-0 bg-scrim transition-opacity duration-300",
+          layer === "top" ? "z-[12]" : "z-10",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -138,8 +146,12 @@ export function Sheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
+        data-layer={layer}
+        inert={covered}
         className={cn(
-          "absolute inset-x-0 bottom-0 z-[11] flex flex-col rounded-t-sheet bg-sheet shadow-(--shadow-sheet) outline-none",
+          "absolute inset-x-0 bottom-0 flex flex-col",
+          layer === "top" ? "z-[13]" : "z-[11]",
+          "rounded-t-sheet bg-sheet shadow-(--shadow-sheet) outline-none",
           "transition-transform duration-[380ms] ease-sheet",
           full ? "top-0 pt-[env(safe-area-inset-top)]" : "max-h-[91%]",
           open ? "translate-y-0" : "translate-y-full",

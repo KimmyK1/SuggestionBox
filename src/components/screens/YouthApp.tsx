@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { Viewer } from "@/lib/auth";
+import { cancelConsent, signOut as signOutAction } from "@/server/auth/actions";
 import { AppHeader, BottomNav, Sheet, Toast } from "@/components/youth/Chrome";
 import { useOnboarded } from "@/components/youth/stores";
+import { useSheetLayer } from "@/components/youth/useSheetLayer";
 import {
   YouthContext,
   locationFromPath,
@@ -23,6 +26,11 @@ import { EventsScreen } from "./EventsScreen";
 import { MineScreen } from "./MineScreen";
 import { IdeaDetailSheet } from "./IdeaDetailSheet";
 import { QuestionSheet } from "./QuestionSheet";
+import { SignInSheet } from "./SignInSheet";
+import { CodeSheet } from "./CodeSheet";
+import { ConsentSheet } from "./ConsentSheet";
+import { PrivacySheet } from "./PrivacySheet";
+import { DeleteAccountSheet } from "./DeleteAccountSheet";
 
 /*
  * The youth app shell: header, the four tabs, bottom navigation, sheets, toast and onboarding.
@@ -34,58 +42,58 @@ type SheetState =
   | { kind: "question"; question: Question }
   | { kind: "settings" };
 
-const SHEET_MS = 380;
+/* Sheets that slide up over the open sheet (or over the tabs): the sign-in flow (brief 5.6) and the Settings pages. */
+type TopState =
+  | { kind: "signin"; email: string }
+  | { kind: "code"; email: string }
+  | { kind: "consent" }
+  | { kind: "privacy" }
+  | { kind: "delete" };
+
 const TOAST_MS = 2000;
 
-export function YouthApp({ data, children }: { data: YouthData; children: ReactNode }) {
+export function YouthApp({ data, viewer: initialViewer, children }: { data: YouthData; viewer: Viewer; children: ReactNode }) {
   const { t } = useI18n();
   const pathname = usePathname();
   const [initial] = useState(() => locationFromPath(pathname) ?? { tab: "vote" as Tab, mode: "deck" as VoteMode });
   const [tab, setTab] = useState<Tab>(initial.tab);
   const [voteMode, setVoteMode] = useState<VoteMode>(initial.mode);
-  const [sheet, setSheet] = useState<SheetState | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [toastState, setToastState] = useState({ message: "", on: false });
   const [deckSeen, setDeckSeen] = useState<readonly string[]>([]);
   const [eventFocus, setEventFocus] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useOnboarded();
   const [replay, setReplay] = useState(false);
+  const [viewer, setViewer] = useState<Viewer>(initialViewer);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const sheetRef = useRef<SheetState | null>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const closeTimer = useRef(0);
   const toastTimer = useRef(0);
+  /* The action that waits for sign-in (later phases), run once signed in. */
+  const pendingAction = useRef<(() => void) | null>(null);
+
+  const base = useSheetLayer<SheetState>(rootRef, "base");
+  const top = useSheetLayer<TopState>(rootRef, "top");
+  const { show: showSheet, hide: hideSheet, ref: baseRef } = base;
+  const { show: showTop, hide: hideTop, ref: topRef } = top;
 
   const showOnboarding = !onboarded || replay;
 
-  const showSheet = useCallback((next: SheetState) => {
-    window.clearTimeout(closeTimer.current);
-    if (!sheetRef.current) returnFocus.current = document.activeElement as HTMLElement | null;
-    sheetRef.current = next;
-    setSheet(next);
-    setSheetOpen(false);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        setSheetOpen(true);
-        rootRef.current?.querySelector<HTMLElement>("[role=dialog] [data-autofocus]")?.focus({ preventScroll: true });
-      }),
-    );
-  }, []);
-
-  /* Slides the sheet out, then removes it. */
-  const hideSheet = useCallback(() => {
-    if (!sheetRef.current) return;
-    sheetRef.current = null;
-    setSheetOpen(false);
-    returnFocus.current?.focus({ preventScroll: true });
-    returnFocus.current = null;
-    closeTimer.current = window.setTimeout(() => setSheet(null), SHEET_MS);
-  }, []);
+  /* Closes the top sheet. Leaving the consent screen signs out (and deletes an account that never gave consent). */
+  const closeTop = useCallback(() => {
+    if (topRef.current?.kind === "consent") {
+      setViewer((v) => ({ ...v, needsConsent: false, maskedEmail: null }));
+      void cancelConsent();
+    }
+    pendingAction.current = null;
+    hideTop();
+  }, [hideTop, topRef]);
 
   const closeSheet = useCallback(() => {
-    const current = sheetRef.current;
+    if (topRef.current) {
+      closeTop();
+      return;
+    }
+    const current = baseRef.current;
     if (current?.kind === "detail") {
       if (current.pushed) {
         // The detail added a history entry. Going back closes it (see the popstate listener).
@@ -95,7 +103,7 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
       window.history.replaceState(null, "", pathFor(tab, voteMode));
     }
     hideSheet();
-  }, [hideSheet, tab, voteMode]);
+  }, [baseRef, closeTop, hideSheet, tab, topRef, voteMode]);
 
   const openDetail = useCallback(
     (idea: IdeaItem, options?: { fromUrl?: boolean }) => {
@@ -122,8 +130,7 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
     (eventId: string) => {
       // The detail's history entry (/i/...) becomes /events, so Back returns to where the detail was opened from.
       window.history.replaceState(null, "", pathFor("events", voteMode));
-      returnFocus.current = null;
-      hideSheet();
+      hideSheet({ restoreFocus: false });
       if (tab !== "events") mainRef.current?.scrollTo({ top: 0 });
       setTab("events");
       setEventFocus(eventId);
@@ -138,8 +145,64 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
     toastTimer.current = window.setTimeout(() => setToastState((s) => ({ ...s, on: false })), TOAST_MS);
   }, []);
 
-  /* Phase 3 opens the sign-in sheet here (brief 5.6). Until then there is no account to sign in with. */
-  const requireSignIn = useCallback(() => {}, []);
+  /*
+   * Sign-in gate (brief 5.6). Signed in: runs the action. Signed out: opens the sign-in sheet over whatever is open
+   * (or the consent screen if the code was entered but consent is missing). Closing it, or signing in, slides it away
+   * and focus goes back to the button that was pressed.
+   */
+  const viewerRef = useRef(viewer);
+  useEffect(() => {
+    viewerRef.current = viewer;
+  }, [viewer]);
+  const whenSignedIn = useCallback(
+    (action?: () => void) => {
+      const v = viewerRef.current;
+      if (v.signedIn) {
+        action?.();
+        return;
+      }
+      pendingAction.current = action ?? null;
+      showTop(v.needsConsent ? { kind: "consent" } : { kind: "signin", email: "" });
+    },
+    [showTop],
+  );
+  const requireSignIn = useCallback(() => whenSignedIn(), [whenSignedIn]);
+
+  const finishSignIn = useCallback(
+    (next: Viewer) => {
+      setViewer(next);
+      viewerRef.current = next;
+      if (next.needsConsent) {
+        showTop({ kind: "consent" });
+        return;
+      }
+      const action = pendingAction.current;
+      pendingAction.current = null;
+      hideTop();
+      toast(t("auth.signedInToast"));
+      action?.();
+    },
+    [hideTop, showTop, t, toast],
+  );
+
+  const signOut = useCallback(() => {
+    void signOutAction().then((result) => {
+      if (result.ok) {
+        setViewer(result.viewer);
+        toast(t("auth.signedOutToast"));
+      } else toast(t(`auth.errors.${result.error}`));
+    });
+  }, [t, toast]);
+
+  const accountDeleted = useCallback(
+    (next: Viewer) => {
+      setViewer(next);
+      hideTop();
+      hideSheet();
+      toast(t("auth.deletedToast"));
+    },
+    [hideSheet, hideTop, t, toast],
+  );
 
   const replayOnboarding = useCallback(() => {
     hideSheet();
@@ -154,11 +217,14 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
       if (loc) {
         setTab(loc.tab);
         setVoteMode(loc.mode);
-        if (sheetRef.current?.kind === "detail") hideSheet();
+        if (baseRef.current?.kind === "detail") {
+          if (topRef.current) closeTop();
+          hideSheet();
+        }
         return;
       }
       const shortId = path.startsWith("/i/") ? decodeURIComponent(path.slice(3)) : null;
-      if (shortId && !sheetRef.current) {
+      if (shortId && !baseRef.current) {
         const all = [...data.competing, ...data.madeIt, ...data.notNow];
         const idea = all.find((i) => i.shortId === shortId);
         if (idea) showSheet({ kind: "detail", idea, pushed: true });
@@ -166,32 +232,49 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [data, hideSheet, showSheet]);
+  }, [baseRef, closeTop, data, hideSheet, showSheet, topRef]);
 
-  /* Escape closes the open sheet (the onboarding overlay handles its own keys). */
+  /* Escape closes the topmost sheet (the onboarding overlay handles its own keys). */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && sheetRef.current && !showOnboarding) closeSheet();
+      if (e.key === "Escape" && (baseRef.current || topRef.current) && !showOnboarding) closeSheet();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeSheet, showOnboarding]);
+  }, [baseRef, closeSheet, showOnboarding, topRef]);
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(closeTimer.current);
-      window.clearTimeout(toastTimer.current);
-    },
-    [],
-  );
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-  const covered = Boolean(sheet) || showOnboarding;
+  const sheet = base.state;
+  const topSheet = top.state;
+  const covered = Boolean(sheet || topSheet) || showOnboarding;
+
+  const sheetLabel = (s: SheetState | TopState): string => {
+    switch (s.kind) {
+      case "detail":
+        return s.idea.title;
+      case "question":
+        return t("nav.questions");
+      case "settings":
+        return t("settings");
+      case "signin":
+        return t("auth.title");
+      case "code":
+        return t("auth.codeTitle");
+      case "consent":
+      case "privacy":
+        return t("privacyText.title");
+      case "delete":
+        return t("auth.deleteTitle");
+    }
+  };
   const openQuestions = data.polls.filter((q) => !q.closed).length;
 
   const value = useMemo<YouthContextValue>(
     () => ({
       data,
-      signedIn: false,
+      signedIn: viewer.signedIn,
+      account: viewer,
       tab,
       voteMode,
       goTab,
@@ -205,11 +288,15 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
       closeSheet,
       toast,
       requireSignIn,
+      whenSignedIn,
+      signOut,
+      openPrivacy: () => showTop({ kind: "privacy" }),
+      openDeleteAccount: () => showTop({ kind: "delete" }),
       replayOnboarding,
       deckSeen,
       setDeckSeen,
     }),
-    [data, tab, voteMode, goTab, covered, openDetail, showSheet, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, replayOnboarding, deckSeen],
+    [data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, signOut, replayOnboarding, deckSeen],
   );
 
   return (
@@ -229,14 +316,43 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
           <Toast message={toastState.message} on={toastState.on} />
           {sheet && (
             <Sheet
-              open={sheetOpen}
+              layer="base"
+              open={base.open}
+              covered={Boolean(topSheet)}
               full={sheet.kind !== "settings"}
               onClose={closeSheet}
-              label={sheet.kind === "settings" ? t("settings") : sheet.kind === "detail" ? sheet.idea.title : t("nav.questions")}
+              label={sheetLabel(sheet)}
             >
               {sheet.kind === "detail" && <IdeaDetailSheet idea={sheet.idea} />}
               {sheet.kind === "question" && <QuestionSheet question={sheet.question} />}
               {sheet.kind === "settings" && <SettingsSheet />}
+            </Sheet>
+          )}
+          {topSheet && (
+            <Sheet layer="top" open={top.open} onClose={closeTop} label={sheetLabel(topSheet)}>
+              {/* Steps change in place with a short fade, so the sheet never slides out and back in. */}
+              <div key={topSheet.kind} className="flex min-h-0 animate-fade flex-col">
+                {topSheet.kind === "signin" && (
+                  <SignInSheet
+                    initialEmail={topSheet.email}
+                    onClose={closeTop}
+                    onSent={(email) => showTop({ kind: "code", email })}
+                  />
+                )}
+                {topSheet.kind === "code" && (
+                  <CodeSheet
+                    key={topSheet.email}
+                    email={topSheet.email}
+                    onClose={closeTop}
+                    onChangeEmail={() => showTop({ kind: "signin", email: topSheet.email })}
+                    onVerified={finishSignIn}
+                    toast={toast}
+                  />
+                )}
+                {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={finishSignIn} />}
+                {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
+                {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
+              </div>
             </Sheet>
           )}
           {showOnboarding && (

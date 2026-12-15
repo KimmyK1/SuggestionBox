@@ -38,7 +38,7 @@ function vibrate() {
 
 export function SwipeDeck() {
   const { t } = useI18n();
-  const { data, signedIn, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, requireSignIn, goTab } = useYouth();
+  const { data, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, requireSignIn, goTab } = useYouth();
   const { skips, skip, clear } = useSkips();
 
   /* Skips made in earlier visits hide the card. Cards passed in this visit stay in the count. */
@@ -121,15 +121,18 @@ export function SwipeDeck() {
     }
   }, [resetFx]);
 
-  /** Signed out: a right swipe on an idea springs back and asks for sign-in (brief 5.2). */
-  const needsSignIn = (dir: number) => dir > 0 && current?.kind === "idea" && !signedIn;
+  /*
+   * A right swipe on an idea springs back: signed out it opens sign-in (brief 5.2).
+   * Signed in it also springs back until votes are saved in phase 5, so no vote is ever shown that was not stored.
+   */
+  const needsSignIn = (dir: number) => dir > 0 && current?.kind === "idea";
 
   const fly = useCallback(
     (dir: 1 | -1, speed: number, fromButton: boolean) => {
       const c = cardRef.current;
       if (!c || !current || busy.current) return;
       busy.current = true;
-      const blocked = dir > 0 && current.kind === "idea" && !signedIn;
+      const blocked = dir > 0 && current.kind === "idea";
 
       const go = () => {
         if (blocked) {
@@ -166,7 +169,7 @@ export function SwipeDeck() {
         later(go, 170);
       } else go();
     },
-    [current, signedIn, springBack, feedback, requireSignIn, skip, setDeckSeen, deckSeen, later],
+    [current, springBack, feedback, requireSignIn, skip, setDeckSeen, deckSeen, later],
   );
 
   /* Pointer handling on the top card. */

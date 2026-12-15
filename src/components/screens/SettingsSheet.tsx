@@ -2,16 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Switch, Toggle } from "@/components/ui/Toggle";
 import { SheetBody, SheetTitle } from "@/components/youth/Chrome";
 import { useTheme } from "@/components/youth/stores";
 import { useYouth } from "@/components/youth/YouthContext";
 import type { Locale } from "@/config/app";
+import { savePreferences } from "@/server/auth/actions";
 
 /*
- * Settings sheet (brief 5.13). Phase 2: language, dark mode and "Visa guide igen".
- * Notiser, Konto and Integritet are added with sign-in (phase 3) and email updates (phase 9).
+ * Settings sheet (brief 5.13): language, dark mode, "Visa guide igen", Konto and Integritet (phase 3, NEW).
+ * Notiser (email preferences) is added in phase 9. Language and theme are also saved on the account when signed in.
  */
 
 function Group({ children, className }: { children: ReactNode; className?: string }) {
@@ -35,8 +37,17 @@ const row = "flex items-center justify-between gap-3 px-4 py-3.5";
 
 export function SettingsSheet() {
   const { t, locale, setLocale } = useI18n();
-  const { closeSheet, replayOnboarding } = useYouth();
-  const [theme, setTheme] = useTheme();
+  const { closeSheet, replayOnboarding, signedIn, account, requireSignIn, signOut, openDeleteAccount, openPrivacy } = useYouth();
+  const [theme, setThemeLocal] = useTheme();
+  const changeLocale = (next: Locale) => {
+    setLocale(next);
+    if (signedIn) void savePreferences({ locale: next });
+  };
+  const setTheme = (next: "light" | "dark") => {
+    setThemeLocal(next);
+    if (signedIn) void savePreferences({ theme: next });
+  };
+  const linkRow = `${row} w-full cursor-pointer border-0 bg-transparent text-left text-ink`;
 
   return (
     <>
@@ -51,7 +62,7 @@ export function SettingsSheet() {
               <Toggle<Locale>
                 label={t("lang")}
                 value={locale}
-                onChange={setLocale}
+                onChange={changeLocale}
                 options={[
                   { value: "sv", label: t("languages.sv") },
                   { value: "en", label: t("languages.en") },
@@ -70,8 +81,41 @@ export function SettingsSheet() {
         </Group>
 
         <Group>
-          <button type="button" onClick={replayOnboarding} className={`${row} w-full cursor-pointer border-0 bg-transparent text-left text-ink`}>
+          <button type="button" onClick={replayOnboarding} className={linkRow}>
             <RowText title={t("replay")} sub={t("replayS")} />
+            <Icon name="chev" size={18} stroke={2.2} />
+          </button>
+        </Group>
+
+        <div className="mt-5 text-label">{t("account")}</div>
+        {signedIn ? (
+          <Group>
+            <div className={row}>
+              <RowText title={account.maskedEmail ?? ""} sub={t("auth.signedIn")} />
+            </div>
+            <button type="button" onClick={signOut} className={linkRow}>
+              <h4 className="text-[15px] leading-normal font-bold">{t("signOut")}</h4>
+              <Icon name="chev" size={18} stroke={2.2} />
+            </button>
+            <button type="button" onClick={openDeleteAccount} className={`${linkRow} text-red`}>
+              <h4 className="text-[15px] leading-normal font-bold">{t("deleteAccount")}</h4>
+              <Icon name="chev" size={18} stroke={2.2} />
+            </button>
+          </Group>
+        ) : (
+          <Group>
+            <div className={row}>
+              <RowText title={t("auth.notSignedIn")} sub={t("auth.notSignedInS")} />
+              <Button small onClick={requireSignIn}>
+                {t("signIn")}
+              </Button>
+            </div>
+          </Group>
+        )}
+
+        <Group>
+          <button type="button" onClick={openPrivacy} className={linkRow}>
+            <RowText title={t("privacy")} sub={t("privacyS")} />
             <Icon name="chev" size={18} stroke={2.2} />
           </button>
         </Group>

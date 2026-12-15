@@ -34,7 +34,7 @@ Put them in `.env.local` (never commit it) and in the Vercel project settings. P
 | `SUPABASE_URL` | phase 2 | Supabase dashboard, Project Settings, API: Project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | phase 2 | Same page: publishable key (or the legacy `anon` key as `SUPABASE_ANON_KEY`) |
 | `SUPABASE_SECRET_KEY` | phase 2 | Same page: secret key (or the legacy `service_role` key as `SUPABASE_SERVICE_ROLE_KEY`). Server only. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | phase 9 | Brevo, SMTP and API, SMTP tab |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | phase 9 (app emails only; sign-in codes use the SMTP settings in the Supabase dashboard) | Brevo, SMTP and API, SMTP tab. Use a separate SMTP key from the one in Supabase |
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | phase 9 | A sender address verified in Brevo |
 | `APP_URL` | phase 9 | The public address of the app, for example `https://example.vercel.app` |
 | `CRON_SECRET` | phase 9 | Any long random string. Also stored in Supabase Vault for the scheduled jobs. |
@@ -57,7 +57,53 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
 4. Copy the URL and keys into `.env.local` (see above).
 
-Sign-in email settings (custom SMTP through Brevo) are added in phase 3.
+### Sign-in with a 6-digit code (phase 3)
+
+Do these steps once in the Supabase dashboard before testing sign-in. Sign-in codes are sent through Brevo (custom SMTP, step 4), set up in phase 3: Supabase does not let you edit the email templates while it uses its own built-in sender. Menu names are from the dashboard in December 2026; if a name has moved, search the dashboard for the setting in bold.
+
+1. **SQL editor:** if you applied `schema.sql` before phase 3, run `supabase/updates/phase-3.sql` once (adds the function that looks up an account's id by email, so the code email can be in the right language). New projects already have it.
+2. **Authentication, Sign In / Providers, Email:**
+   - **Enable Email provider:** on.
+   - **Confirm email:** on (the code is the confirmation).
+   - **Secure email change:** on.
+   - **Email OTP Expiration:** `600` seconds (10 minutes, `limits.codeValidMinutes`).
+   - **Email OTP Length:** `6` (`limits.codeLength`). Some projects default to 8, so check it.
+   - Save.
+3. **Authentication, Sign In / Providers, User Signups:** **Allow new users to sign up** on. Leave **anonymous sign-ins** off.
+4. **Custom SMTP through Brevo** (free plan):
+   - In Brevo: verify a sender address (Senders, Domains and Dedicated IPs, Senders), then create an **SMTP key** (SMTP and API, SMTP tab). The SMTP key is not your Brevo password and not an API key.
+   - In Supabase, **Authentication, Emails, SMTP Settings**: enable custom SMTP. Host `smtp-relay.brevo.com`, port `587`, username = the SMTP login shown on Brevo's SMTP tab, password = the SMTP key, sender email = the verified sender, sender name `Hear Me Out`. Save.
+   - The key lives only in the Supabase dashboard. The app never sees it.
+5. **Authentication, Emails, Templates.** Two templates send a code. Replace both. New people get **Confirm signup**, people who already have an account get **Magic link or OTP**. Use the same subject and body in both:
+
+   Subject:
+   ```
+   {{ if eq (or .Data.locale "sv") "en" }}Your Hear Me Out code: {{ .Token }}{{ else }}Din kod till Hear Me Out: {{ .Token }}{{ end }}
+   ```
+   Body (message):
+   ```html
+   {{ if eq (or .Data.locale "sv") "en" }}
+   <h2>Your sign-in code</h2>
+   <p>Enter this code in Hear Me Out to sign in:</p>
+   <p style="font-size:28px;font-weight:800;letter-spacing:6px;font-family:monospace">{{ .Token }}</p>
+   <p>The code works for 10 minutes. If you did not ask for it, you can ignore this email.</p>
+   {{ else }}
+   <h2>Din inloggningskod</h2>
+   <p>Skriv in den här koden i Hear Me Out för att logga in:</p>
+   <p style="font-size:28px;font-weight:800;letter-spacing:6px;font-family:monospace">{{ .Token }}</p>
+   <p>Koden gäller i 10 minuter. Har du inte bett om den kan du strunta i det här mejlet.</p>
+   {{ end }}
+   ```
+   There is no link in the email on purpose (brief 5.6: links often open in another browser). `{{ .Data.locale }}` is the language stored on the account; the app sets it to the language the person uses when they ask for a code.
+6. **Authentication, Rate Limits:** leave the defaults. With custom SMTP, Supabase's limit for auth emails starts at **30 per hour for the whole project**; raise it there if many people sign in at once (for example a launch at the youth centre), but stay well under Brevo's 300 per day. The app has its own limits too (5 codes per email and 20 per network per hour, `limits` in `src/config/app.ts`).
+7. **Authentication, URL Configuration:** **Site URL** `http://localhost:3000` for now (the deployed address later). It is not used by the code email, but Supabase requires it.
+
+**Email limits for sign-in codes:**
+- Codes go out through Brevo, so any address can sign in (Supabase's built-in sender, which only reached the project's team members at 2 emails per hour, is no longer used).
+- Brevo's free plan allows **300 emails per day in total**, shared with the app emails added in phase 9 (see External services).
+- Supabase's own hourly cap for auth emails (step 6) applies on top. When either limit is reached, the app shows "Vi kunde inte skicka koden just nu. Försök igen om en stund." and the server log names the error code.
+
+**How sign-in works:** the app asks Supabase to email a code, checks the code on the server, and keeps the session in cookies. `src/proxy.ts` refreshes the session on each request and ends it 90 days after sign-in (`limits.sessionDays`). A person who enters the code but leaves the consent screen is signed out, and if they never gave consent their account (which holds only the email) is deleted at once.
 
 ### Create the first admin
 
@@ -77,7 +123,7 @@ Admins invite other moderators from `/moderator/admin` (phase 6). There is no se
 | Service | Used for | Plan |
 |---|---|---|
 | Supabase | Postgres database and sign-in (Stockholm region) | Free |
-| Brevo | Sign-in codes (through Supabase SMTP) and app emails | Free, 300 emails per day |
+| Brevo | Sign-in codes (through Supabase custom SMTP, since phase 3) and app emails (phase 9) | Free, 300 emails per day |
 | Vercel | Hosting | Hobby |
 
 Everything runs on free tiers. Known limits and how the app handles them:

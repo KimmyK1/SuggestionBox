@@ -311,5 +311,69 @@
   ],
   "loadErrorTitle": "Something went wrong",
   "loadError": "We could not load the content right now. Try again in a moment.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "mineEmptyTitle": "You have not posted any ideas yet",
+  "mineEmpty": "Tap + to write your first one. It shows up here so you can follow it.",
+  "auth": {
+    "title": "Sign in",
+    "intro": "With an account you can vote, post ideas, answer questions and say if you are coming. We send a code to your email, no password needed.",
+    "emailLabel": "Your email",
+    "emailPh": "name@example.com",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "emailNever": "Your email is never shown to others.",
+    "ageNote": "You need to be 13 or older to sign in.",
+    "codeTitle": "Enter the code",
+    "codeSentTo": "We sent a {n}-digit code to",
+    "codeValid": "The code works for {min} minutes.",
+    "codeLabel": "{n}-digit code",
+    "verify": "Sign in",
+    "verifying": "Checking the code…",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {n} s",
+    "resent": "A new code is on its way.",
+    "changeEmail": "Use a different email",
+    "spamHint": "Can't find the email? Check your spam folder.",
+    "ageCheck": "I am 13 or older",
+    "continue": "Continue",
+    "signedInToast": "You are signed in.",
+    "signedOutToast": "You are signed out.",
+    "deletedToast": "Your account is deleted.",
+    "signedIn": "Signed in",
+    "notSignedIn": "Not signed in",
+    "notSignedInS": "Sign in to vote, post and answer.",
+    "deleteTitle": "Delete account",
+    "deleteIntro": "If you delete your account, this happens:",
+    "deleteList": [
+      "Your account and your email address are deleted.",
+      "Your email choices and your answers about coming to events are deleted.",
+      "Your votes still count. Your ideas and answers to questions stay, but they are no longer linked to you.",
+      "This cannot be undone."
+    ],
+    "deleteConfirm": "Delete my account",
+    "deleting": "Deleting…",
+    "cancel": "Cancel",
+    "errors": {
+      "invalidEmail": "Enter an email address that works, for example name@example.com.",
+      "tooMany": "You have asked for a lot of codes. Wait a while and try again.",
+      "sendFailed": "We couldn't send the code right now. Try again in a while.",
+      "badCode": "The code is wrong or has expired. Try again or send a new code.",
+      "ageRequired": "Tick the box to continue. If you are under 13 you can still look around the app.",
+      "notConfigured": "Sign-in is not set up yet.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "privacyText": {
+    "title": "How we handle your email",
+    "intro": "You sign in with your email so each person can only vote once and so we can keep the app safe.",
+    "points": [
+      "Your email is never shown to other young people and never next to your ideas or votes.",
+      "The youth centre staff who moderate cannot see your email address.",
+      "We only use it to sign you in and, if you want, to send you updates.",
+      "Staff read new ideas and remove anything that breaks the rules, for example names, phone numbers, threats or mean content.",
+      "If you do not sign in for 12 months, your account is deleted automatically.",
+      "You can delete your account at any time in Settings."
+    ],
+    "responsible": "Responsible: {organisation}. Questions: {contact}."
+  }
 }

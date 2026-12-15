@@ -511,6 +511,19 @@ begin
 end;
 $$;
 
+-- The auth user id for an email address, or null. Server code (secret key) only: used before sending
+-- a sign-in code, to store the language the person uses now so the code email is in that language.
+-- Returns only the id; the address itself never leaves auth.users.
+create or replace function public.auth_user_id_by_email(p_email text)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select u.id from auth.users u where lower(u.email) = lower(p_email) limit 1;
+$;
+
 -- Number of ideas a user posted in a window (for the per day and per week limits).
 create or replace function public.ideas_posted_since(p_user uuid, p_since timestamptz)
 returns int
