@@ -194,7 +194,7 @@ export function TokensScreen() {
             {categories.map((c, i) => (
               <div key={c.key} className="flex flex-col gap-3">
                 <div
-                  className="flex h-[170px] flex-col rounded-card p-[22px] text-white shadow-card"
+                  className="flex h-[170px] flex-col rounded-card p-[22px] text-white shadow-(--shadow-card)"
                   style={{ "--cc": c.color, background: c.color } as CSSProperties}
                 >
                   <div className="flex items-center justify-between gap-2">

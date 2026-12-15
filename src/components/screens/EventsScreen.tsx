@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { eventColors } from "@/config/app";
 import { DateBadge } from "@/components/ui/Badges";
@@ -19,6 +19,8 @@ type View = "up" | "done";
 export function EventsScreen() {
   const { t } = useI18n();
   const [view, setView] = useState<View>("up");
+  const { eventFocus } = useYouth();
+  if (eventFocus && view !== "up") setView("up");
   return (
     <div className="animate-fade">
       <PageTitle title={t("nav.events")} sub={t("brSub")} />
@@ -56,13 +58,23 @@ function EventCard({ event: e, colour }: { event: EventItem; colour: (typeof eve
   const p = stockholmParts(e.startsAt);
   const when = `${dict.weekdays[p.weekday]} ${p.hour}:${p.minute}`;
   const note = pick(e.description, locale);
+  const { eventFocus, clearEventFocus, covered } = useYouth();
+  const ref = useRef<HTMLDivElement>(null);
+  // Opened through "Se eventet": once the closing sheet is gone (the tabs are inert until then),
+  // bring this card into view and move focus to it.
+  useEffect(() => {
+    if (eventFocus !== e.id || covered) return;
+    ref.current?.scrollIntoView({ block: "center" });
+    ref.current?.focus({ preventScroll: true });
+    clearEventFocus();
+  }, [eventFocus, e.id, covered, clearEventFocus]);
   return (
-    <div className="mb-2.5 rounded-list border border-line bg-surface px-4 py-3.5">
+    <div ref={ref} tabIndex={-1} aria-labelledby={`ev-${e.id}`} className="mb-2.5 rounded-list border border-line bg-surface px-4 py-3.5 outline-none">
       <div className="flex gap-3">
         <DateBadge day={p.day} month={dict.months[p.month]} color={colour.color} textColor={colour.text} monthColor={colour.month} />
         <div className="min-w-0 flex-1">
           <span className="text-[13px] leading-normal font-medium text-muted">{e.place ? `${when} · ${e.place}` : when}</span>
-          <h3 className="mt-0.5 mb-1.5 text-list-title">{pick(e.title, locale)}</h3>
+          <h3 id={`ev-${e.id}`} className="mt-0.5 mb-1.5 text-list-title">{pick(e.title, locale)}</h3>
           <div className="flex flex-wrap gap-1.5">
             {e.ideaShortId && <Tag tone="amber">{t("fromIdea")}</Tag>}
             <SampleTag isSeed={e.isSeed} />
@@ -139,7 +151,7 @@ function MadeIt() {
               onClick={() => openDetail(i)}
               className="mb-2.5 block w-full cursor-pointer rounded-list border border-line bg-surface px-4 py-3.5 text-left transition-[transform,border-color] duration-[120ms,200ms] hover:border-line-hover active:scale-[0.985]"
             >
-              <span className="flex gap-1.5">
+              <span className="block [&>*+*]:ml-1.5">
                 <Tag tone="neutral">{t("notNow")}</Tag>
                 <SampleTag isSeed={i.isSeed} />
               </span>
@@ -159,7 +171,7 @@ function MadeIt() {
 function WinCard({ idea, tag, outcome }: { idea: IdeaItem; tag: string; outcome: string | null }) {
   return (
     <div className="mb-2.5 rounded-list border border-success-line bg-success-soft px-4 py-3.5">
-      <span className="flex gap-1.5">
+      <span className="block [&>*+*]:ml-1.5">
         <span className="rounded-full bg-primary px-2.5 py-[5px] text-[12px] leading-normal font-bold whitespace-nowrap text-on-primary">{tag}</span>
         <SampleTag isSeed={idea.isSeed} />
       </span>

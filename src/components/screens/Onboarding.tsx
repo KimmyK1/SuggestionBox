@@ -43,7 +43,7 @@ function Art({ step }: { step: number }) {
           <Sk w="80%" h={9} color="rgba(255,255,255,.35)" />
         </div>
         <div
-          className="absolute top-2.5 left-[calc(50%-40px)] flex h-[120px] w-[118px] flex-col gap-[7px] rounded-[16px] p-3 shadow-art"
+          className="absolute top-2.5 left-[calc(50%-40px)] flex h-[120px] w-[118px] flex-col gap-[7px] rounded-[16px] p-3 shadow-(--shadow-art)"
           style={{ background: catColor("transport"), transform: "rotate(8deg) translateX(10px)" }}
         >
           <span className="absolute top-11 left-2.5 -rotate-[10deg] rounded-[7px] border-2 border-swipe-yes bg-white px-1.5 py-[3px] text-[11px] leading-normal font-extrabold tracking-[0.08em] text-swipe-yes">
@@ -82,7 +82,7 @@ function Art({ step }: { step: number }) {
   if (step === 3) {
     return (
       <div className="flex w-full items-center gap-3.5">
-        <span className="grid h-14 w-14 flex-none place-items-center rounded-[18px] bg-primary text-on-primary shadow-bigplus">
+        <span className="grid h-14 w-14 flex-none place-items-center rounded-[18px] bg-primary text-on-primary shadow-(--shadow-bigplus)">
           <Icon name="plus" size={28} stroke={2.4} />
         </span>
         <Mini className="flex-1">
@@ -155,8 +155,13 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     return () => cancelAnimationFrame(id);
   }, []);
 
+  // After a pointer choice, focus the card itself so no focus ring appears on the next step's
+  // first button; after a key press (or on open), focus that button as before.
+  const byPointer = useRef(false);
   useEffect(() => {
-    cardRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    const card = cardRef.current;
+    const target = byPointer.current ? card : card?.querySelector<HTMLElement>("button");
+    target?.focus({ preventScroll: true });
   }, [step]);
 
   const go = (next: number) => {
@@ -194,6 +199,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="ob-title"
+      onPointerDownCapture={() => {
+        byPointer.current = true;
+      }}
+      onKeyDownCapture={() => {
+        byPointer.current = false;
+      }}
       className={cn(
         "absolute inset-0 z-30 flex items-center justify-center bg-scrim-ob p-[18px] transition-opacity duration-300",
         shown ? "opacity-100" : "opacity-0",
@@ -201,8 +212,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     >
       <div
         ref={cardRef}
+        tabIndex={-1}
         className={cn(
-          "w-full max-w-[340px] rounded-ob border border-line bg-surface px-5 py-[18px] shadow-ob dark:bg-sheet",
+          "w-full max-w-[340px] outline-none rounded-ob border border-line bg-surface px-5 py-[18px] shadow-(--shadow-ob) dark:bg-sheet",
           "transition-transform duration-[420ms] ease-sheet",
           shown ? "transform-none" : "translate-y-3.5 scale-[0.97]",
         )}

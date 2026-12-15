@@ -78,7 +78,7 @@ export function QuestionSheet({ question: q }: { question: Question }) {
                 maxLength={300}
                 placeholder={t("qPh")}
                 aria-label={pick(q.title, locale)}
-                className="block min-h-[110px] w-full resize-none rounded-textarea border border-line bg-input px-4 py-3.5 text-[16px] leading-[1.45] text-ink"
+                className="h-[112px] w-full resize-none rounded-textarea border border-line bg-input px-3.5 py-[13px] text-[16px] leading-[1.45] text-ink"
               />
             )}
             <div className="my-3.5 flex items-start gap-2.5 text-[13px] leading-[1.4] font-medium text-muted">
@@ -88,6 +88,8 @@ export function QuestionSheet({ question: q }: { question: Question }) {
             <Button className="w-full" onClick={requireSignIn}>
               {t("send")}
             </Button>
+            {/* Error line (.err): space kept as in the design; sending errors fill it once answers are saved (phase 8). */}
+            <p role="alert" className="mt-2 min-h-[18px] text-[13px] font-semibold text-red" />
           </>
         )}
 

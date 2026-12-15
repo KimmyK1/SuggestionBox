@@ -262,7 +262,7 @@ export function SwipeDeck() {
   return (
     <>
       <div className="deck relative mb-4 min-h-[260px] flex-1">
-        {next && <DeckCard key={`u:${next.id}`} item={next} under innerRef={underRef} enter={deckSeen.length > 0} />}
+        {next && <DeckCard key={`u:${next.id}`} item={next} under innerRef={underRef} />}
         <DeckCard
           key={`c:${current.id}`}
           item={current}
@@ -290,18 +290,17 @@ export function SwipeDeck() {
 type CardProps = {
   item: DeckItem;
   under?: boolean;
-  enter?: boolean;
   innerRef: Ref<HTMLDivElement>;
   onAnswer?: () => void;
 } & Pick<HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
 
-function DeckCard({ item, under, enter, innerRef, onAnswer, ...pointer }: CardProps) {
+function DeckCard({ item, under, innerRef, onAnswer, ...pointer }: CardProps) {
   const { t, tp, locale } = useI18n();
   const { data } = useYouth();
   const base =
-    "deck-card absolute inset-0 flex flex-col rounded-card p-[22px] cursor-grab active:cursor-grabbing " +
+    "deck-card absolute inset-0 flex flex-col rounded-card border p-[22px] cursor-grab active:cursor-grabbing " +
     "transition-shadow duration-[250ms]";
-  const cls = `${base} ${under ? `deck-under${enter ? " deck-in" : ""}` : "shadow-card data-[lift]:shadow-card-drag"}`;
+  const cls = `${base} ${under ? "deck-under deck-in" : "shadow-(--shadow-card) data-[lift]:shadow-(--shadow-card-drag)"}`;
 
   if (item.kind === "question") {
     const q = item.question;
@@ -311,11 +310,11 @@ function DeckCard({ item, under, enter, innerRef, onAnswer, ...pointer }: CardPr
         ref={innerRef}
         data-kind="question"
         aria-hidden={under || undefined}
-        className={`${cls} bg-q-bg text-q-text`}
+        className={`${cls} border-q-bg bg-q-bg text-q-text`}
         {...pointer}
       >
         <span className="text-[13px] leading-normal font-bold text-q-label">{label}</span>
-        <h2 className="deck-title mt-4 mb-2 text-q-card-title text-balance">{pick(q.title, locale)}</h2>
+        <h2 className="deck-title mt-4 mb-2 shrink-0 text-q-card-title text-balance">{pick(q.title, locale)}</h2>
         <p className="text-[14px] leading-[1.45] text-q-body">{t("councilCardBody")}</p>
         <SampleTag isSeed={q.isSeed} onColour className="mt-3 self-start" />
         <div className="mt-auto">
@@ -339,7 +338,7 @@ function DeckCard({ item, under, enter, innerRef, onAnswer, ...pointer }: CardPr
       data-kind="idea"
       aria-hidden={under || undefined}
       style={{ "--cc": cat.color, background: "var(--cc)" } as CSSProperties}
-      className={`${cls} text-white`}
+      className={`${cls} border-transparent text-white`}
       {...pointer}
     >
       <div className="flex items-center justify-between gap-2">
@@ -348,7 +347,7 @@ function DeckCard({ item, under, enter, innerRef, onAnswer, ...pointer }: CardPr
         </Tag>
         {idea.cycle && <span className="text-[13px] leading-normal font-semibold">{t("rankM", { n: idea.cycle.rank })}</span>}
       </div>
-      <h2 className="deck-title mt-4 mb-2 text-card-title text-balance">{idea.title}</h2>
+      <h2 className="deck-title mt-4 mb-2 shrink-0 text-card-title text-balance">{idea.title}</h2>
       {place && (
         <div className="flex items-center gap-1.5 text-[14px] leading-normal font-medium">
           <Icon name="pin" size={16} />

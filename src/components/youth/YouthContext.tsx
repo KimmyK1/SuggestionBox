@@ -49,6 +49,11 @@ export type YouthContextValue = {
   covered: boolean;
   openDetail: (idea: IdeaItem, options?: { fromUrl?: boolean }) => void;
   openQuestion: (question: Question) => void;
+  /** Closes any sheet and shows this event in Events, På gång ("Se eventet" in the idea detail). */
+  openEvent: (eventId: string) => void;
+  /** The event that openEvent asked Events to scroll to, until the card has done it. */
+  eventFocus: string | null;
+  clearEventFocus: () => void;
   openSettings: () => void;
   closeSheet: () => void;
   toast: (message: string) => void;

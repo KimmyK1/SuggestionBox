@@ -24,7 +24,7 @@ export function Toggle<T extends string>({ options, value, onChange, label }: To
             onClick={() => onChange(o.value)}
             className={cn(
               "flex-1 cursor-pointer rounded-seg-pill border-0 p-[9px] text-chip font-bold transition-colors duration-200",
-              on ? "bg-toggle-on text-ink shadow-toggle" : "bg-transparent text-muted",
+              on ? "bg-toggle-on text-ink shadow-(--shadow-toggle)" : "bg-transparent text-muted",
             )}
           >
             {o.label}
@@ -51,7 +51,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: bo
     >
       <i
         className={cn(
-          "absolute top-[3px] left-[3px] h-[26px] w-[26px] rounded-full bg-white shadow-knob transition-transform duration-[320ms] ease-switch",
+          "absolute top-[3px] left-[3px] h-[26px] w-[26px] rounded-full bg-white shadow-(--shadow-knob) transition-transform duration-[320ms] ease-switch",
           on && "translate-x-5",
         )}
       />

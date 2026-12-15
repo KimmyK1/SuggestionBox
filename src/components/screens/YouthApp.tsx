@@ -47,6 +47,7 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
   const [sheetOpen, setSheetOpen] = useState(false);
   const [toastState, setToastState] = useState({ message: "", on: false });
   const [deckSeen, setDeckSeen] = useState<readonly string[]>([]);
+  const [eventFocus, setEventFocus] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useOnboarded();
   const [replay, setReplay] = useState(false);
 
@@ -117,6 +118,20 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
     [tab, voteMode],
   );
 
+  const openEvent = useCallback(
+    (eventId: string) => {
+      // The detail's history entry (/i/...) becomes /events, so Back returns to where the detail was opened from.
+      window.history.replaceState(null, "", pathFor("events", voteMode));
+      returnFocus.current = null;
+      hideSheet();
+      if (tab !== "events") mainRef.current?.scrollTo({ top: 0 });
+      setTab("events");
+      setEventFocus(eventId);
+    },
+    [hideSheet, tab, voteMode],
+  );
+  const clearEventFocus = useCallback(() => setEventFocus(null), []);
+
   const toast = useCallback((message: string) => {
     window.clearTimeout(toastTimer.current);
     setToastState({ message, on: true });
@@ -184,6 +199,9 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
       openDetail,
       openQuestion: (question) => showSheet({ kind: "question", question }),
       openSettings: () => showSheet({ kind: "settings" }),
+      openEvent,
+      eventFocus,
+      clearEventFocus,
       closeSheet,
       toast,
       requireSignIn,
@@ -191,7 +209,7 @@ export function YouthApp({ data, children }: { data: YouthData; children: ReactN
       deckSeen,
       setDeckSeen,
     }),
-    [data, tab, voteMode, goTab, covered, openDetail, showSheet, closeSheet, toast, requireSignIn, replayOnboarding, deckSeen],
+    [data, tab, voteMode, goTab, covered, openDetail, showSheet, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, replayOnboarding, deckSeen],
   );
 
   return (

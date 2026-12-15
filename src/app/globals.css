@@ -155,6 +155,10 @@
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
+  /* The design file sets most text with the `font:` shorthand, which resets line height to CSS `normal`
+     (about 1.2 for Figtree). Tailwind's leading-normal is 1.5, so it is remapped to match the design. */
+  --leading-normal: normal;
+
   /* Type scale (size, line height, weight) */
   --text-nav: 11px;
   --text-nav--line-height: normal;
@@ -539,6 +543,14 @@
     will-change: transform;
     touch-action: none;
     user-select: none;
+    /* Declared again here so var(--cc) resolves to this card's category colour, not on :root.
+       Same values as the tokens in @theme and the dark block. */
+    --shadow-card: 0 1px 2px rgba(19, 42, 32, 0.08), 0 14px 30px -10px color-mix(in srgb, var(--cc, #17402e) 55%, transparent);
+    --shadow-card-drag: 0 22px 40px -12px color-mix(in srgb, var(--cc, #17402e) 65%, transparent);
+  }
+  :root[data-theme="dark"] .deck-card {
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-card-drag: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 36px -14px rgba(0, 0, 0, 0.6);
   }
 
   /* The card underneath: smaller and lower, rises while the top card is dragged. */

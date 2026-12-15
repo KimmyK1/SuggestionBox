@@ -15,7 +15,9 @@ import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/you
 /* Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button. */
 export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
   const { t, tp, locale, dict } = useI18n();
-  const { closeSheet, data, requireSignIn } = useYouth();
+  const { closeSheet, data, requireSignIn, openEvent } = useYouth();
+  // Planerad ideas link to their upcoming event, when there is one (owner decision 2026-12-15).
+  const event = idea.status === "planned" ? data.events.find((e) => e.ideaShortId === idea.shortId) : undefined;
   const cat = categoryOf(idea.category);
   const place = placeName(idea.place, locale);
   const reply = pick(idea.councilReply, locale);
@@ -86,6 +88,17 @@ export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
           <ReplyBox label={t("reply")}>{reply}</ReplyBox>
         ) : (
           idea.status !== "not_now" && <p className="mt-2 text-note text-muted">{t("noReply")}</p>
+        )}
+
+        {event && (
+          <button
+            type="button"
+            onClick={() => openEvent(event.id)}
+            className="mt-3 flex cursor-pointer items-center gap-1 text-[13px] leading-normal font-semibold text-primary"
+          >
+            {t("seeEvent")}
+            <Icon name="chev" size={16} stroke={2.2} />
+          </button>
         )}
 
         {competing && (

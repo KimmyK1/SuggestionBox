@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { cn } from "./cn";
 
 /** Thin progress bar (.bar). Use onColour inside a coloured card. */
@@ -27,6 +30,18 @@ export function ProgressBar({
 
 /** Poll result row (.res). The user's own answer is marked with a check and the primary colour. */
 export function ResultBar({ label, value, share, mine }: { label: string; value: string; share: number; mine?: boolean }) {
+  // Starts at 0 and grows to its share two frames after mount (as in the design file).
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setGrown(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, []);
   return (
     <div className="mb-3">
       <div className="mb-1.5 flex justify-between text-[14px] leading-normal font-semibold">
@@ -39,7 +54,7 @@ export function ResultBar({ label, value, share, mine }: { label: string; value:
       <div className="h-2.5 overflow-hidden rounded-full bg-bar-track">
         <i
           className={cn("block h-full rounded-full transition-[width] duration-700 ease-soft", mine ? "bg-primary" : "bg-result-bar")}
-          style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
+          style={{ width: grown ? `${Math.max(0, Math.min(1, share)) * 100}%` : "0%" }}
         />
       </div>
     </div>

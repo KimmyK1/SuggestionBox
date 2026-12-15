@@ -80,7 +80,7 @@ export function BottomNav({
         aria-label={t("nav.add")}
         onClick={onAdd}
         className={cn(
-          "grid h-11 w-[50px] cursor-pointer place-items-center rounded-plus border-0 bg-primary text-on-primary shadow-plus",
+          "grid h-11 w-[50px] cursor-pointer place-items-center rounded-plus border-0 bg-primary text-on-primary shadow-(--shadow-plus)",
           "transition-[transform,background-color] duration-150 hover:bg-primary-hover active:scale-[0.92]",
           "[&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-[cubic-bezier(.3,1.5,.5,1)] hover:[&_svg]:rotate-90",
         )}
@@ -139,7 +139,7 @@ export function Sheet({
         aria-label={label}
         tabIndex={-1}
         className={cn(
-          "absolute inset-x-0 bottom-0 z-[11] flex flex-col rounded-t-sheet bg-sheet shadow-sheet outline-none",
+          "absolute inset-x-0 bottom-0 z-[11] flex flex-col rounded-t-sheet bg-sheet shadow-(--shadow-sheet) outline-none",
           "transition-transform duration-[380ms] ease-sheet",
           full ? "top-0 pt-[env(safe-area-inset-top)]" : "max-h-[91%]",
           open ? "translate-y-0" : "translate-y-full",
