@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type PointerEvent, type Ref } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent, type Ref } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -38,21 +38,29 @@ function vibrate() {
 
 export function SwipeDeck() {
   const { t } = useI18n();
-  const { data, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, requireSignIn, openNewIdea, goTab } = useYouth();
+  const { data, covered, voteMode, tab, deckSeen, setDeckSeen, openDetail, signedIn, whenSignedIn, openNewIdea, goTab, voted, live, setVote, toast } =
+    useYouth();
   /* "Svara" and a tap on the council card open the New idea sheet linked to the question (brief 5.5). */
   const answer = useCallback(() => openNewIdea(data.councilQuestion?.id ?? null), [data.councilQuestion, openNewIdea]);
   const { skips, skip, clear } = useSkips();
 
-  /* Skips made in earlier visits hide the card. Cards passed in this visit stay in the count. */
+  /* The card that is flying out after a vote stays in the deck until it is gone. */
+  const [flying, setFlying] = useState<string | null>(null);
+
+  /*
+   * Ideas skipped in earlier visits, and ideas the person has voted for, are left out (brief 5.2).
+   * Cards passed in this visit stay in the count.
+   */
   const items = useMemo<DeckItem[]>(() => {
     const list: DeckItem[] = [];
     if (data.councilQuestion) list.push({ kind: "question", id: `q:${data.councilQuestion.id}`, question: data.councilQuestion });
     for (const idea of data.competing) {
-      if (skips[idea.id] && !deckSeen.includes(idea.id)) continue;
-      list.push({ kind: "idea", id: idea.id, idea });
+      const passed = deckSeen.includes(idea.id) || flying === idea.id;
+      if (!passed && (skips[idea.id] || voted(idea.id))) continue;
+      list.push({ kind: "idea", id: idea.id, idea: live(idea) });
     }
     return list;
-  }, [data, skips, deckSeen]);
+  }, [data, skips, deckSeen, flying, voted, live]);
 
   const pos = items.findIndex((item) => !deckSeen.includes(item.id));
   const current = pos >= 0 ? items[pos] : null;
@@ -124,23 +132,42 @@ export function SwipeDeck() {
   }, [resetFx]);
 
   /*
-   * A right swipe on an idea springs back: signed out it opens sign-in (brief 5.2).
-   * Signed in it also springs back until votes are saved in phase 5, so no vote is ever shown that was not stored.
+   * Signed out, a right swipe or "Stöd idén" on an idea springs back and opens sign-in (brief 5.2).
+   * Once signed in, the vote is saved and the card flies out (flyRef, because the sign-in finishes later).
    */
-  const needsSignIn = (dir: number) => dir > 0 && current?.kind === "idea";
+  const needsSignIn = (dir: number) => dir > 0 && current?.kind === "idea" && !signedIn;
+  const flyRef = useRef<(dir: 1 | -1, speed: number, fromButton: boolean, signedInNow?: boolean) => void>(() => {});
+  const currentRef = useRef(current);
+  useEffect(() => {
+    currentRef.current = current;
+  });
+
+  const voteAfterSignIn = useCallback(
+    (idea: IdeaItem) => {
+      whenSignedIn(() => {
+        // Still the card on top: fly it out with the vote. Otherwise only save the vote.
+        if (currentRef.current?.id === idea.id) flyRef.current(1, 0, true, true);
+        else {
+          toast(t("backed", { t: idea.title }));
+          void setVote(idea, true);
+        }
+      });
+    },
+    [setVote, t, toast, whenSignedIn],
+  );
 
   const fly = useCallback(
-    (dir: 1 | -1, speed: number, fromButton: boolean) => {
+    (dir: 1 | -1, speed: number, fromButton: boolean, signedInNow = signedIn) => {
       const c = cardRef.current;
       if (!c || !current || busy.current) return;
       busy.current = true;
-      const blocked = dir > 0 && current.kind === "idea";
+      const blocked = dir > 0 && current.kind === "idea" && !signedInNow;
 
       const go = () => {
         if (blocked) {
           springBack();
           busy.current = false;
-          requireSignIn();
+          voteAfterSignIn(current.idea);
           return;
         }
         feedback(dir * TH * 1.2, false);
@@ -155,11 +182,17 @@ export function SwipeDeck() {
           u.style.transform = "none";
           u.style.opacity = "1";
         }
-        // Votes are saved from phase 5. Signed out, a right swipe never reaches this point.
         if (dir < 0 && current.kind === "idea") skip(current.idea.id);
+        if (dir > 0 && current.kind === "idea") {
+          // Saved in the background. The toast comes at once, like the design; a failure replaces it with a message.
+          setFlying(current.id);
+          toast(t("backed", { t: current.idea.title }));
+          void setVote(current.idea, true);
+        }
         later(() => {
           busy.current = false;
           setDeckSeen([...deckSeen, current.id]);
+          setFlying(null);
         }, dur * 1000);
       };
 
@@ -171,8 +204,11 @@ export function SwipeDeck() {
         later(go, 170);
       } else go();
     },
-    [current, springBack, feedback, requireSignIn, skip, setDeckSeen, deckSeen, later],
+    [current, signedIn, springBack, feedback, voteAfterSignIn, skip, setVote, toast, t, setDeckSeen, deckSeen, later],
   );
+  useEffect(() => {
+    flyRef.current = fly;
+  }, [fly]);
 
   /* Pointer handling on the top card. */
   const drag = useRef({ down: false, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0, lx: 0, lt: 0, vx: 0, mx: 0 });
@@ -223,7 +259,7 @@ export function SwipeDeck() {
     if (decided && !needsSignIn(d.dx)) fly(d.dx > 0 ? 1 : -1, d.vx, false);
     else {
       springBack();
-      if (decided) requireSignIn();
+      if (decided && current?.kind === "idea") voteAfterSignIn(current.idea);
     }
   };
 

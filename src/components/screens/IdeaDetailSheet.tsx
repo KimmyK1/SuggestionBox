@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Fact, ReplyBox } from "@/components/ui/Boxes";
 import { VoteButton } from "@/components/ui/Button";
@@ -13,9 +13,27 @@ import { useYouth } from "@/components/youth/YouthContext";
 import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
 
 /* Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button. */
-export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
+export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
   const { t, tp, locale, dict } = useI18n();
-  const { closeSheet, data, requireSignIn, openEvent } = useYouth();
+  const { closeSheet, data, openEvent, signedIn, whenSignedIn, voted, live, setVote } = useYouth();
+  // The newest loaded version of the idea (votes and rank change while the sheet is open), plus the own vote.
+  const loaded = [...data.competing, ...data.madeIt, ...data.notNow].find((i) => i.id === opened.id);
+  const idea = live(loaded ?? opened);
+  const isVoted = voted(idea.id);
+  /* The vote number bumps when the person votes or takes the vote back (design .num.bump). */
+  const [bumps, setBumps] = useState(0);
+  const toggleVote = () => {
+    // Signed out the button always means "vote": after sign-in an earlier vote simply stays.
+    if (!signedIn) {
+      whenSignedIn(() => {
+        setBumps((n) => n + 1);
+        void setVote(idea, true);
+      });
+      return;
+    }
+    setBumps((n) => n + 1);
+    void setVote(idea, !isVoted);
+  };
   // Planerad ideas link to their upcoming event, when there is one (owner decision 2026-12-15).
   const event = idea.status === "planned" ? data.events.find((e) => e.ideaShortId === idea.shortId) : undefined;
   const cat = categoryOf(idea.category);
@@ -51,7 +69,13 @@ export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
         </div>
 
         <div className="my-4 grid grid-cols-2 gap-2">
-          <Fact value={idea.totalVotes} label={rank ? `${t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} · #${rank}` : t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} />
+          <Fact
+            value={
+              <span key={bumps} className={bumps > 0 ? "inline-block animate-vote-bump" : undefined}>
+                {idea.totalVotes}
+              </span>
+            }
+            label={rank ? `${t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} · #${rank}` : t(idea.totalVotes === 1 ? "votesWord_one" : "votesWord_other")} />
           <Fact value={shortDate(idea.postedAt, dict.months)} label={t("posted")} />
         </div>
 
@@ -106,7 +130,9 @@ export function IdeaDetailSheet({ idea }: { idea: IdeaItem }) {
             <span className="text-[13px] leading-normal font-medium text-muted">
               {t("cycle", { days: tp("days", data.cycle.daysLeft) }).replace(/<\/?b>/g, "")}
             </span>
-            <VoteButton onClick={requireSignIn}>{t("vote")}</VoteButton>
+            <VoteButton on={isVoted} onClick={toggleVote}>
+              {isVoted ? t("voted") : t("vote")}
+            </VoteButton>
           </div>
         )}
       </SheetBody>

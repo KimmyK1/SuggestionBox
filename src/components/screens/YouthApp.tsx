@@ -36,6 +36,8 @@ import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
 import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
 import { signedOutViewer } from "@/lib/auth";
 import { getMyIdeas } from "@/server/ideas/actions";
+import { castVote, removeVote } from "@/server/votes/actions";
+import { hasVoted, pendingOverrides, withOwnVote, type VoteOverrides, type VoteResult } from "@/lib/votes";
 
 /*
  * The youth app shell: header, the four tabs, bottom navigation, sheets, toast and onboarding.
@@ -60,6 +62,8 @@ type TopState =
   | { kind: "deleteIdea"; idea: MyIdea };
 
 const TOAST_MS = 2000;
+/* After a vote the deck and Topplista are loaded again, once the person stops voting for a moment. */
+const REFRESH_AFTER_VOTE_MS = 1200;
 
 export function YouthApp({ data, viewer: initialViewer, children }: { data: YouthData; viewer: Viewer; children: ReactNode }) {
   const { t } = useI18n();
@@ -80,6 +84,16 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const [myIdeas, setMyIdeas] = useState<MyIdea[] | null>(null);
   const [myIdeasFailed, setMyIdeasFailed] = useState(false);
   const myIdeasLoading = useRef(false);
+
+  /*
+   * Votes (brief 5.2, 5.4). The loaded data says which ideas the person has voted for; votes changed in this visit
+   * are shown at once and kept until loaded data agrees with them.
+   */
+  const serverVoted = useMemo<ReadonlySet<string>>(() => new Set(data.votedIds), [data.votedIds]);
+  const [votes, setVotes] = useState<{ base: ReadonlySet<string>; over: VoteOverrides }>({ base: serverVoted, over: {} });
+  if (votes.base !== serverVoted) setVotes({ base: serverVoted, over: pendingOverrides(serverVoted, votes.over) });
+  const voteOverrides = votes.base === serverVoted ? votes.over : pendingOverrides(serverVoted, votes.over);
+  const refreshTimer = useRef(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -198,9 +212,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       pendingAction.current = null;
       hideTop();
       toast(t("auth.signedInToast"));
+      router.refresh(); // the deck and the vote buttons depend on who is signed in
       action?.();
     },
-    [hideTop, showTop, t, toast],
+    [hideTop, router, showTop, t, toast],
   );
 
   const signOut = useCallback(() => {
@@ -208,10 +223,12 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       if (result.ok) {
         setViewer(result.viewer);
         setMyIdeas(null); // the list belongs to the person who was signed in
+        setVotes((v) => ({ ...v, over: {} }));
         toast(t("auth.signedOutToast"));
+        router.refresh();
       } else toast(t(`auth.errors.${result.error}`));
     });
-  }, [t, toast]);
+  }, [router, t, toast]);
 
   const accountDeleted = useCallback(
     (next: Viewer) => {
@@ -219,9 +236,11 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       setMyIdeas(null); // the list belongs to the person who was signed in
       hideTop();
       hideSheet();
+      setVotes((v) => ({ ...v, over: {} }));
       toast(t("auth.deletedToast"));
+      router.refresh();
     },
-    [hideSheet, hideTop, t, toast],
+    [hideSheet, hideTop, router, t, toast],
   );
 
   /* Mina idéer: loaded once per sign-in, then kept up to date by posting and deleting. */
@@ -270,6 +289,42 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     },
     [whenSignedIn],
   );
+
+  /*
+   * Saves a vote or takes it back for a signed-in person, showing it at once. On failure the change is undone
+   * with a message; if the session has ended, sign-in opens and the vote is saved afterwards.
+   */
+  const setVoteRef = useRef<(idea: IdeaItem, on: boolean) => Promise<boolean>>(async () => false);
+  const setVote = useCallback(
+    async (idea: IdeaItem, on: boolean): Promise<boolean> => {
+      setVotes((v) => ({ ...v, over: { ...v.over, [idea.id]: on } }));
+      const result: VoteResult = await (on ? castVote : removeVote)({ ideaId: idea.id }).catch(
+        () => ({ ok: false, error: "generic" }) as const,
+      );
+      if (result.ok) {
+        window.clearTimeout(refreshTimer.current);
+        refreshTimer.current = window.setTimeout(() => router.refresh(), REFRESH_AFTER_VOTE_MS);
+        return true;
+      }
+      setVotes((v) => {
+        const over = { ...v.over };
+        delete over[idea.id];
+        return { ...v, over };
+      });
+      if (result.error === "signedOut") signInAgain(() => void setVoteRef.current(idea, on));
+      else {
+        toast(t(`voteErrors.${result.error}`));
+        if (result.error === "closed") router.refresh();
+      }
+      return false;
+    },
+    [router, signInAgain, t, toast],
+  );
+  useEffect(() => {
+    setVoteRef.current = setVote;
+  }, [setVote]);
+  const voted = useCallback((id: string) => hasVoted(id, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
+  const live = useCallback((idea: IdeaItem) => withOwnVote(idea, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
 
   const seeMine = useCallback(() => {
     hideSheet({ restoreFocus: false });
@@ -327,6 +382,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   }, [baseRef, closeSheet, showOnboarding, topRef]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  useEffect(() => () => window.clearTimeout(refreshTimer.current), []);
 
   const sheet = base.state;
   const topSheet = top.state;
@@ -387,8 +443,11 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       replayOnboarding,
       deckSeen,
       setDeckSeen,
+      voted,
+      live,
+      setVote,
     }),
-    [data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, deleteIdea, signOut, replayOnboarding, deckSeen],
+    [voted, live, setVote, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (

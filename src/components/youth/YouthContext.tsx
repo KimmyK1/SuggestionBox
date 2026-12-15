@@ -86,6 +86,15 @@ export type YouthContextValue = {
   /** Deck cards passed in this visit (kept while switching tabs, like the design). */
   deckSeen: readonly string[];
   setDeckSeen: (seen: readonly string[]) => void;
+  /** Whether the signed-in person has voted for the idea, including votes changed in this visit. */
+  voted: (ideaId: string) => boolean;
+  /** The idea with its vote numbers moved by the person's own vote until the data is loaded again. */
+  live: (idea: IdeaItem) => IdeaItem;
+  /**
+   * Saves (on) or takes back (off) the signed-in person's vote, shown at once. Resolves to false when it failed
+   * (the change is undone and a message shown). Call only when signed in; use whenSignedIn around it.
+   */
+  setVote: (idea: IdeaItem, on: boolean) => Promise<boolean>;
 };
 
 export const YouthContext = createContext<YouthContextValue | null>(null);

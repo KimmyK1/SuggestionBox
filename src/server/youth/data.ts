@@ -13,6 +13,7 @@ import {
 import { createAdminClient, createUserClient } from "@/server/db/client";
 import {
   calendarDaysBetween,
+  cycleDaysLeft,
   stockholmParts,
   type EventItem,
   type IdeaItem,
@@ -157,14 +158,6 @@ function toQuestion(row: PostRow, now: Date, results: ResultRow[]): Question {
   };
 }
 
-/** The current cycle closes when the next calendar month starts in Stockholm. */
-function cycleDaysLeft(now: Date): number {
-  const p = stockholmParts(now);
-  const today = Date.UTC(p.year, p.month, p.day);
-  const nextMonth = Date.UTC(p.year, p.month + 1, 1);
-  return Math.round((nextMonth - today) / 86_400_000);
-}
-
 function fail(what: string, error: { message: string } | null): never {
   throw new Error(`Could not load ${what}: ${error?.message ?? "no data"}`);
 }
@@ -178,7 +171,7 @@ export async function getYouthData(): Promise<YouthData> {
   // Events from the start of today (Stockholm) stay under "På gång" until the day is over.
   const eventsFrom = new Date(now.getTime() - (Number(todayStart.hour) * 60 + Number(todayStart.minute)) * 60_000);
 
-  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes] = await Promise.all([
+  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds] = await Promise.all([
     db.from("public_ideas").select(ideaColumns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
     admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes }),
     db
@@ -196,6 +189,7 @@ export async function getYouthData(): Promise<YouthData> {
       .order("starts_at", { ascending: true })
       .overrideTypes<EventRow[], { merge: false }>(),
     db.from("public_poll_results").select("post_id, value, answers").overrideTypes<ResultRow[], { merge: false }>(),
+    getMyVoteIds(),
   ]);
 
   if (ideasRes.error || !ideasRes.data) fail("ideas", ideasRes.error);
@@ -246,9 +240,28 @@ export async function getYouthData(): Promise<YouthData> {
     competing,
     polls,
     events,
+    votedIds,
     madeIt: rows.filter((r) => r.status === "done").map((r) => toIdea(r)).sort(byChange),
     notNow: rows.filter((r) => r.status === "not_now").map((r) => toIdea(r)).sort(byChange),
   };
+}
+
+/**
+ * Ids of the ideas the signed-in person has voted for (the deck skips them, the detail shows "Röstat").
+ * Signed out the view returns nothing. A failure only means no vote is marked, so it does not break the page.
+ */
+export async function getMyVoteIds(): Promise<string[]> {
+  try {
+    const db = await createUserClient();
+    const { data, error } = await db.from("my_votes").select("idea_id").overrideTypes<{ idea_id: string }[], { merge: false }>();
+    if (error || !data) {
+      console.warn(`[votes] could not load my votes: ${error?.message ?? "no data"}`);
+      return [];
+    }
+    return data.map((v) => v.idea_id);
+  } catch {
+    return [];
+  }
 }
 
 /** One public idea by its short id, for /i/[shortId]. Null when it does not exist or is not public. */
@@ -259,9 +272,7 @@ export async function getIdeaByShortId(shortId: string): Promise<IdeaItem | null
   if (!data) return null;
   if (data.status !== "new") return toIdea(data);
   const admin = createAdminClient();
-  const ranking = await admin
-    .rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes })
-    ;
+  const ranking = await admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes });
   if (ranking.error) fail("ranking", ranking.error);
   return toIdea(data, (ranking.data as RankRow[] | null)?.find((r) => r.idea_id === data.id));
 }

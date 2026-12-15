@@ -39,9 +39,11 @@ export function VoteScreen() {
 
 function Leaderboard() {
   const { t } = useI18n();
-  const { data } = useYouth();
-  const eligible = data.competing.filter((i) => i.cycle?.eligible);
-  const waiting = data.competing.filter((i) => !i.cycle?.eligible);
+  const { data, live } = useYouth();
+  // Counted votes in the current cycle (Q16), with the person's own new vote shown before the list reloads.
+  const competing = data.competing.map(live);
+  const eligible = competing.filter((i) => i.cycle?.eligible);
+  const waiting = competing.filter((i) => !i.cycle?.eligible);
   const lead = Math.max(1, data.cycle.leaderVotes);
   const cutAt = Math.min(data.cycle.topN, eligible.length);
 

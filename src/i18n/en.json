@@ -103,6 +103,12 @@
     "notConfigured": "Posting is not set up yet.",
     "generic": "Something went wrong. Try again."
   },
+  "voteErrors": {
+    "closed": "This idea is no longer open for votes.",
+    "notAllowed": "This account cannot vote.",
+    "notConfigured": "Voting is not set up yet.",
+    "generic": "Your vote was not saved. Try again."
+  },
   "removedReason": "Reason: {reason}",
   "deleteIdea": "Delete",
   "deleteIdeaTitle": "Delete the idea?",

@@ -103,6 +103,12 @@
     "notConfigured": "Postning är inte inställd än.",
     "generic": "Något gick fel. Försök igen."
   },
+  "voteErrors": {
+    "closed": "Den här idén går inte att rösta på längre.",
+    "notAllowed": "Det här kontot kan inte rösta.",
+    "notConfigured": "Röstning är inte inställd än.",
+    "generic": "Rösten sparades inte. Försök igen."
+  },
   "removedReason": "Anledning: {reason}",
   "deleteIdea": "Ta bort",
   "deleteIdeaTitle": "Ta bort idén?",

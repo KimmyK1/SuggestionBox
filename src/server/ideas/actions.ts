@@ -1,6 +1,5 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { limits, removeReasons } from "@/config/app";
 import {
@@ -12,7 +11,7 @@ import {
 } from "@/lib/ideas";
 import { createAdminClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
-import { currentUser, hasConsent } from "@/server/auth/viewer";
+import { currentUser, youthAccount } from "@/server/auth/viewer";
 import { ideaColumns, toIdea, type IdeaRow } from "@/server/youth/data";
 import { findHoldRule } from "./holdRules";
 import { parseIdea } from "./validate";
@@ -21,29 +20,6 @@ import { parseIdea } from "./validate";
  * Posting ideas (brief 5.5, 5.7, 5.8), Mina idéer (5.12) and deleting an own idea while it is Ny (Q24).
  * Every action verifies the user with the auth server and validates its input. Nothing here throws to the client.
  */
-
-type ProfileRow = {
-  role: string;
-  active: boolean;
-  age_confirmed_at: string | null;
-  privacy_consent_version: string | null;
-  privacy_consent_at: string | null;
-};
-
-/** The verified youth account for this request, or why there is none. */
-async function youthAccount(): Promise<{ ok: true; userId: string; client: SupabaseClient } | { ok: false; error: "signedOut" | "notAllowed" }> {
-  const current = await currentUser();
-  if (!current) return { ok: false, error: "signedOut" };
-  const { data: profile } = await createAdminClient()
-    .from("profiles")
-    .select("role, active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
-    .eq("id", current.user.id)
-    .maybeSingle<ProfileRow>();
-  if (!profile || !profile.active || !hasConsent(profile)) return { ok: false, error: "signedOut" };
-  // Staff do not post ideas (brief section 4).
-  if (profile.role !== "youth") return { ok: false, error: "notAllowed" };
-  return { ok: true, userId: current.user.id, client: current.supabase };
-}
 
 type MyIdeaRow = IdeaRow & { visibility: string; removed_reason: string | null };
 

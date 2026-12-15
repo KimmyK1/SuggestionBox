@@ -82,6 +82,8 @@ export type YouthData = {
   councilQuestion: Question | null;
   /** Ideas competing in the current cycle, in rank order (eligible first). */
   competing: IdeaItem[];
+  /** Ideas the signed-in person has voted for (empty when signed out). */
+  votedIds: string[];
   polls: Question[];
   events: EventItem[];
   madeIt: IdeaItem[];
@@ -120,6 +122,17 @@ export function stockholmParts(iso: string | Date): DateParts {
     hour: parts.hour,
     minute: parts.minute,
   };
+}
+
+/**
+ * Days until the current cycle closes, for the amber pill. A cycle is a calendar month in Stockholm and closes
+ * when the next month starts there (midnight on the 1st), so on the last day of a month this is 1.
+ */
+export function cycleDaysLeft(now: Date): number {
+  const p = stockholmParts(now);
+  const today = Date.UTC(p.year, p.month, p.day);
+  const nextMonth = Date.UTC(p.year, p.month + 1, 1);
+  return Math.round((nextMonth - today) / 86_400_000);
 }
 
 /** Whole calendar days in Stockholm from one moment to another (0 when it is the same day). */

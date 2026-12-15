@@ -59,6 +59,13 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 2. Open the SQL editor and run `supabase/schema.sql`.
 3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
 4. Copy the URL and keys into `.env.local` (see above).
+5. Turn on the scheduled jobs (see "Scheduled jobs" below).
+
+### Voting and the monthly cycle (phase 5)
+
+If you applied `schema.sql` before phase 5, run `supabase/updates/phase-5.sql` once in the SQL editor. It adds the functions that save and take back a vote, ranks the cycle at any moment, prepares the top 5 when a cycle closes, and lets signed-out visitors read the (empty) list of their own votes. It is safe to run again. New projects already have it. Then turn on the scheduled job (below).
+
+To check the ranking and the cycle without waiting a month, run `supabase/checks/phase-5.sql` in the SQL editor. It votes with test accounts in the year 2030, closes test cycles, shows one PASS or FAIL row per check and then undoes everything.
 
 ### Posting ideas (phase 4)
 
@@ -142,9 +149,14 @@ Everything runs on free tiers. Known limits and how the app handles them:
 
 ## Scheduled jobs
 
-Scheduled jobs run inside Supabase with pg_cron (free), not Vercel Cron (Hobby runs cron at most once a day). They are added in later phases in `supabase/cron.sql`:
+Scheduled jobs run inside Supabase with pg_cron (free), not Vercel Cron (Hobby runs cron at most once a day). They live in `supabase/cron.sql`. To turn them on:
 
-- monthly cycle close and top 5 preparation (phase 5 and 9)
+1. In the Supabase dashboard open Database, Extensions, search for **pg_cron** and turn it on.
+2. Run `supabase/cron.sql` in the SQL editor. Run it again whenever the file changes (it replaces jobs with the same name).
+
+The jobs:
+
+- **Monthly cycle** (`hmo-cycle`, every hour at minute 7, phase 5): a cycle is a calendar month in Stockholm and closes at midnight on the 1st. The job ranks the closed month on the votes cast before midnight, stores the top 5 eligible ideas (at least 10 votes, ties to the idea that reached its count first) and sets them to Under granskning, which takes them out of Swipa and Topplista. It also opens the new month. Months before the job first ran are never closed. Staff review and send the top 5 in phase 9. If the values in `src/config/app.ts` (`cycle`) change, change them in `cron.sql` too and run it again.
 - email outbox sending, through a protected app route (phase 9)
 - retention cleanup and inactive accounts (phase 12)
 

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { privacy } from "@/config/app";
 import { maskEmail, signedOutViewer, type Viewer } from "@/lib/auth";
 import { createAdminClient, createUserClient } from "@/server/db/client";
@@ -51,4 +52,27 @@ export async function currentUser() {
   const supabase = await createUserClient();
   const { data } = await supabase.auth.getUser();
   return data.user ? { supabase, user: data.user } : null;
+}
+
+type AccountRow = {
+  role: string;
+  active: boolean;
+  age_confirmed_at: string | null;
+  privacy_consent_version: string | null;
+  privacy_consent_at: string | null;
+};
+
+/** The verified youth account for this request, or why there is none. */
+export async function youthAccount(): Promise<{ ok: true; userId: string; client: SupabaseClient } | { ok: false; error: "signedOut" | "notAllowed" }> {
+  const current = await currentUser();
+  if (!current) return { ok: false, error: "signedOut" };
+  const { data: profile } = await createAdminClient()
+    .from("profiles")
+    .select("role, active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
+    .eq("id", current.user.id)
+    .maybeSingle<AccountRow>();
+  if (!profile || !profile.active || !hasConsent(profile)) return { ok: false, error: "signedOut" };
+  // Staff do not post ideas or vote (brief section 4).
+  if (profile.role !== "youth") return { ok: false, error: "notAllowed" };
+  return { ok: true, userId: current.user.id, client: current.supabase };
 }
