@@ -77,6 +77,10 @@ export type YouthContextValue = {
   myIdeas: MyIdea[] | null;
   myIdeasFailed: boolean;
   loadMyIdeas: () => void;
+  /** "Anmäl idén" (decision Q8): signs in first when needed, then opens the report sheet. */
+  openReport: (idea: IdeaItem) => void;
+  /** Whether the signed-in person has reported the idea in this visit. */
+  reported: (ideaId: string) => boolean;
   /** Asks for confirmation, then deletes an own idea that is still Ny (decision Q24). */
   deleteIdea: (idea: MyIdea) => void;
   signOut: () => void;

@@ -33,6 +33,7 @@ import { PrivacySheet } from "./PrivacySheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { NewIdeaSheet } from "./NewIdeaSheet";
 import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
+import { ReportSheet } from "./ReportSheet";
 import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
 import { signedOutViewer } from "@/lib/auth";
 import { getMyIdeas } from "@/server/ideas/actions";
@@ -59,7 +60,8 @@ type TopState =
   | { kind: "consent" }
   | { kind: "privacy" }
   | { kind: "delete" }
-  | { kind: "deleteIdea"; idea: MyIdea };
+  | { kind: "deleteIdea"; idea: MyIdea }
+  | { kind: "report"; idea: IdeaItem };
 
 const TOAST_MS = 2000;
 /* After a vote the deck and Topplista are loaded again, once the person stops voting for a moment. */
@@ -332,6 +334,22 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   }, [goTab, hideSheet]);
 
   const deleteIdea = useCallback((idea: MyIdea) => showTop({ kind: "deleteIdea", idea }), [showTop]);
+
+  /* Reports sent in this visit, so the detail shows "Du har anmält idén" at once (one report per idea, Q8). */
+  const [reportedIds, setReportedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const reported = useCallback((id: string) => reportedIds.has(id), [reportedIds]);
+  const openReport = useCallback(
+    (idea: IdeaItem) => whenSignedIn(() => showTop({ kind: "report", idea })),
+    [showTop, whenSignedIn],
+  );
+  const ideaReported = useCallback(
+    (id: string, message: string | null) => {
+      setReportedIds((prev) => new Set(prev).add(id));
+      hideTop();
+      if (message) toast(message);
+    },
+    [hideTop, toast],
+  );
   const ideaDeleted = useCallback(
     (id: string) => {
       setMyIdeas((list) => (list ? list.filter((i) => i.id !== id) : list));
@@ -409,6 +427,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         return t("newT");
       case "deleteIdea":
         return t("deleteIdeaTitle");
+      case "report":
+        return t("report.title");
     }
   };
   const openQuestions = data.polls.filter((q) => !q.closed).length;
@@ -436,6 +456,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       myIdeas,
       myIdeasFailed,
       loadMyIdeas,
+      openReport,
+      reported,
       deleteIdea,
       signOut,
       openPrivacy: () => showTop({ kind: "privacy" }),
@@ -447,7 +469,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       live,
       setVote,
     }),
-    [voted, live, setVote, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, deleteIdea, signOut, replayOnboarding, deckSeen],
+    [voted, live, setVote, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (
@@ -518,6 +540,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                 {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={finishSignIn} />}
                 {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
                 {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
+                {topSheet.kind === "report" && <ReportSheet idea={topSheet.idea} onClose={closeTop} onDone={ideaReported} />}
                 {topSheet.kind === "deleteIdea" && (
                   <DeleteIdeaSheet idea={topSheet.idea} onClose={closeTop} onDeleted={ideaDeleted} />
                 )}

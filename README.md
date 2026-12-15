@@ -61,6 +61,44 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
 
+### Moderator area (phase 6)
+
+If you applied `schema.sql` before phase 6, run `supabase/updates/phase-6.sql` once in the SQL editor, then run `supabase/cron.sql` again (it adds the moderation log job). It adds staff names, the report function, the moderator functions (each one checks the account and writes the moderation log in the same transaction) and the staff list for the admin page. It is safe to run again. New projects already have it.
+
+To check it, run `supabase/checks/phase-6.sql` in the SQL editor. It makes test accounts and ideas, runs every moderator function (also as a youth account and as a deactivated moderator), shows one PASS or FAIL row per check and then undoes everything.
+
+Dashboard settings for moderators (once):
+
+1. **Authentication, Sign In / Providers, Email:** the Email provider is already on (phase 3), and it also allows password sign-in. Set **Minimum password length** to `12` (`moderator.passwordMin`) if the setting is there.
+2. **Authentication, Multi-Factor** (or **Sign In / Providers, Multi-Factor**): **TOTP (App Authenticator)** on. It is on by default and free.
+3. **Authentication, URL Configuration, Redirect URLs:** add `http://localhost:3000/moderator/valkommen` and, once deployed, `https://<your app>/moderator/valkommen`. The invite link only works for addresses on this list.
+4. **Authentication, Emails, Templates, Invite user:** replace the template. The link takes the person to the welcome page, where they press Fortsätt, choose a password and set up two-step verification. The token is only used when they press Fortsätt, so a link checker in an email program cannot use it up.
+
+   Subject:
+   ```
+   {{ if eq (or .Data.locale "sv") "en" }}You are invited to moderate Hear Me Out{{ else }}Du är inbjuden som moderator i Hear Me Out{{ end }}
+   ```
+   Body (message):
+   ```html
+   {{ if eq (or .Data.locale "sv") "en" }}
+   <h2>Welcome to Hear Me Out</h2>
+   <p>You are invited to the moderator area. Open the link, choose a password and set up two-step verification with an authenticator app on your phone.</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">Accept the invitation</a></p>
+   <p>The link works once and only for a short time. If it has stopped working, ask the person who invited you for a new invitation. If you did not expect this email, you can ignore it.</p>
+   {{ else }}
+   <h2>Välkommen till Hear Me Out</h2>
+   <p>Du är inbjuden till moderatorytan. Öppna länken, välj ett lösenord och ställ in tvåstegsverifiering med en autentiseringsapp i mobilen.</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">Ta emot inbjudan</a></p>
+   <p>Länken fungerar en gång och bara en kort stund. Har den slutat fungera, be den som bjöd in dig om en ny inbjudan. Om du inte väntade dig det här mejlet kan du strunta i det.</p>
+   {{ end }}
+   ```
+   `{{ .Data.locale }}` is the admin's language when the invite was sent. Supabase uses the **Email OTP Expiration** setting (600 seconds since phase 3, shared with the youth sign-in codes) for invite links too, so an invite link stops working after 10 minutes. If the link expired before it was used, press **Skicka ny inbjudan** next to the person on `/moderator/admin` (shown for moderators who have not used their link). The new email uses the person's language from the first invite, and the old link stops working. Once a link has been used, the person signs in on `/moderator/login` and sets up two-step verification there.
+5. Invitations go through Brevo like the sign-in codes and count against the same limits.
+
+**How moderator sign-in works:** `/moderator/login` asks for email and password, then a 6-digit code from an authenticator app (Supabase Auth MFA). The first time, the page shows a QR code to set up the app. A moderator session ends 12 hours after the password sign-in (`moderator.sessionHours`). Youth and staff use the same sign-in cookies, so signing in as a moderator in a browser signs out a youth account there, and the other way round.
+
+**Not done yet in phase 6:** there is no "forgot password" and no way for an admin to reset someone's two-step verification (planned for phase 9). Until then: deactivate the account, delete the user in Authentication, Users, and invite the person again.
+
 ### Voting and the monthly cycle (phase 5)
 
 If you applied `schema.sql` before phase 5, run `supabase/updates/phase-5.sql` once in the SQL editor. It adds the functions that save and take back a vote, ranks the cycle at any moment, prepares the top 5 when a cycle closes, and lets signed-out visitors read the (empty) list of their own votes. It is safe to run again. New projects already have it. Then turn on the scheduled job (below).
@@ -121,16 +159,27 @@ Do these steps once in the Supabase dashboard before testing sign-in. Sign-in co
 
 ### Create the first admin
 
-1. In the Supabase dashboard, open Authentication, Users, and add a user with your email and a password.
-2. Run this in the SQL editor (replace the address):
+Run `phase-6.sql` first. One account is either a youth account or a staff account, never both, so use an address that has never signed in to the youth app (for example a work address, or your address with `+admin` before the @ if your email service supports it).
+
+1. In the Supabase dashboard, open **Authentication, Users, Add user, Create new user**. Enter the address and a password of at least 12 characters, and tick **Auto Confirm User**.
+2. Run this in the SQL editor (replace the address and the name). It only changes an account that was never used in the youth app:
 
 ```sql
 update public.profiles
-set role = 'admin'
-where id = (select id from auth.users where email = 'you@example.org');
+set role = 'admin', display_name = 'Ditt namn', active = true
+where id = (select id from auth.users where lower(email) = lower('admin@example.org'))
+  and age_confirmed_at is null
+  and privacy_consent_at is null;
+
+-- Should show one row with role admin:
+select p.role, p.display_name, p.active
+from public.profiles p join auth.users u on u.id = p.id
+where lower(u.email) = lower('admin@example.org');
 ```
 
-Admins invite other moderators from `/moderator/admin` (phase 6). There is no self sign-up for staff.
+3. Open `/moderator/login`, sign in with the address and password, scan the QR code with an authenticator app and enter the code.
+
+Admins invite other moderators from `/moderator/admin`. There is no self sign-up for staff: a new account always starts as a youth account, and only an admin (or this snippet) can make it staff.
 
 ## External services
 
@@ -157,17 +206,33 @@ Scheduled jobs run inside Supabase with pg_cron (free), not Vercel Cron (Hobby r
 The jobs:
 
 - **Monthly cycle** (`hmo-cycle`, every hour at minute 7, phase 5): a cycle is a calendar month in Stockholm and closes at midnight on the 1st. The job ranks the closed month on the votes cast before midnight, stores the top 5 eligible ideas (at least 10 votes, ties to the idea that reached its count first) and sets them to Under granskning, which takes them out of Swipa and Topplista. It also opens the new month. Months before the job first ran are never closed. Staff review and send the top 5 in phase 9. If the values in `src/config/app.ts` (`cycle`) change, change them in `cron.sql` too and run it again.
+- **Moderation log retention** (`hmo-modlog`, every night at 03:17 UTC, phase 6): the original text of edited ideas is cleared after 30 days and log rows are deleted after 12 months (`retention` in `src/config/app.ts`).
 - email outbox sending, through a protected app route (phase 9)
 - retention cleanup and inactive accounts (phase 12)
 
 ## Project structure
 
-- `src/app` routes. Youth routes in `src/app/(youth)`, moderator routes in `src/app/(moderator)/moderator` (later phases).
+- `src/app` routes. Youth routes in `src/app/(youth)`, moderator routes in `src/app/(moderator)/moderator` (own layout; see "Moderator area security").
 - `src/components/screens` one component per screen. `src/components/ui` shared building blocks.
 - `src/config/app.ts` every setting that might change.
 - `src/i18n/sv.json`, `src/i18n/en.json` every piece of UI and email text.
 - `src/server` server-only code (database, rules, email, cycle).
 - `supabase/schema.sql`, `supabase/seed.sql`.
+
+## Moderator area security
+
+How the moderator area is protected (brief 4, 5.15):
+
+- **Own route group and layout** (`src/app/(moderator)`), never linked from youth screens (a unit test checks the youth files). Pages are marked noindex.
+- **Request proxy** (`src/proxy.ts`): every `/moderator` route is checked before it renders. A youth account (or a deactivated staff account) gets the same 404 as any unknown address, also on the sign-in and welcome pages. A signed-out visitor is sent to `/moderator/login`.
+- **Server check in every page and server action** (`src/server/moderator/guard.ts`), because server actions can be called from any page and a layout check does not protect the pages under it. The user is verified with the auth server, the token's signature is checked, and the role and `active` flag are read from the database on every request. A unit test fails if an action or page is added without the check.
+- **Password plus two-factor:** the area needs a session that started with the password (`amr` contains `password`) and has a verified TOTP factor (`aal2`). A session from the youth email code or from an invite link is never enough, even with two-factor added. Staff accounts are never sent youth sign-in codes, and the youth actions (consent, delete account) refuse staff accounts.
+- **12-hour moderator sessions**, rate limits on password attempts (10 per email and 30 per network per hour), on two-factor codes (10 per account per hour) and on invites (20 per admin per hour), on top of Supabase's own limits.
+- **Database functions check again:** every moderator function checks that the acting account is active staff (or an admin) and writes the moderation log in the same transaction, so no change is ever unlogged. Only server code with the secret key can call them; anon and signed-in users cannot.
+- **Roles cannot be self-assigned:** new accounts start as youth; only an admin (or the README snippet) makes staff, and only from an account never used in the youth app. Signed-in users have no write access to `profiles`.
+- **Deactivation** sets `active = false` (refused on the next request) and bans the account in Supabase Auth (no new sign-in, no token refresh). Admins cannot deactivate themselves, so there is always an active admin.
+- **No youth emails for moderators:** authors and reporters are shown as "Användare 4F9A", a keyed hash of the user id that cannot be turned back into the id or email. The staff list (admins only) returns staff rows only.
+- **Invite links** are used only when the person presses Fortsätt, and choosing a password is only allowed for an invite session of an active staff account without two-factor.
 
 ## Att bekräfta med kommunen
 

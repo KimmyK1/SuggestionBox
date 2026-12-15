@@ -401,5 +401,233 @@
       "Du kan radera ditt konto när du vill under Inställningar."
     ],
     "responsible": "Ansvarig: {organisation}. Frågor: {contact}."
+  },
+  "report": {
+    "button": "Anmäl idén",
+    "title": "Anmäl idén",
+    "body": "Bryter idén mot reglerna? Då tittar personalen på den. Den som skrev idén får inte veta vem som anmälde.",
+    "reasonLabel": "Varför? (valfritt)",
+    "reasons": {
+      "personal_details": "Den innehåller personliga uppgifter",
+      "mean": "Den är elak eller hotfull",
+      "not_an_idea": "Det är ingen idé",
+      "other": "Något annat"
+    },
+    "send": "Skicka anmälan",
+    "busy": "Skickar…",
+    "thanks": "Tack! Personalen tittar på idén.",
+    "done": "Du har anmält idén",
+    "errors": {
+      "already": "Du har redan anmält den här idén.",
+      "own": "Du kan inte anmäla din egen idé.",
+      "closed": "Den här idén går inte att anmäla längre.",
+      "tooMany": "Du har anmält många idéer i dag. Försök igen i morgon.",
+      "notAllowed": "Det här kontot kan inte anmäla idéer.",
+      "notConfigured": "Anmälan är inte inställd än.",
+      "generic": "Anmälan skickades inte. Försök igen."
+    }
+  },
+  "mod": {
+    "area": "Moderator",
+    "menu": "Moderatormeny",
+    "nav": {
+      "queue": "Kö",
+      "log": "Logg",
+      "admin": "Admin"
+    },
+    "signOut": "Logga ut",
+    "roles": {
+      "moderator": "Moderator",
+      "admin": "Admin"
+    },
+    "user": "Användare {code}",
+    "deletedUser": "Raderat konto",
+    "signIn": {
+      "title": "Logga in som moderator",
+      "sub": "För personal som modererar Hear Me Out.",
+      "email": "E-post",
+      "password": "Lösenord",
+      "submit": "Logga in",
+      "busy": "Loggar in…",
+      "codeTitle": "Tvåstegsverifiering",
+      "codeSub": "Skriv den sexsiffriga koden från din autentiseringsapp.",
+      "codeLabel": "Kod från appen",
+      "verify": "Fortsätt",
+      "verifyBusy": "Kontrollerar…",
+      "setupTitle": "Ställ in tvåstegsverifiering",
+      "setupSub": "Skanna QR-koden med en autentiseringsapp, till exempel Microsoft Authenticator, Google Authenticator eller 1Password. Skriv sedan koden som appen visar.",
+      "qrAlt": "QR-kod för autentiseringsappen",
+      "secretLabel": "Går det inte att skanna? Skriv in den här nyckeln i appen:",
+      "other": "Logga in med ett annat konto",
+      "loading": "Laddar…"
+    },
+    "welcome": {
+      "title": "Välkommen som moderator",
+      "sub": "Du är inbjuden till moderatorytan i Hear Me Out. Tryck på Fortsätt för att välja lösenord och ställa in tvåstegsverifiering.",
+      "continue": "Fortsätt",
+      "busy": "Kontrollerar…",
+      "passwordTitle": "Välj lösenord",
+      "passwordSub": "Minst {min} tecken. Använd gärna en lösenordshanterare.",
+      "password": "Lösenord",
+      "repeat": "Upprepa lösenordet",
+      "save": "Spara lösenord",
+      "saveBusy": "Sparar…",
+      "missingLink": "Öppna länken i inbjudan igen för att fortsätta."
+    },
+    "errors": {
+      "badSignIn": "Fel e-post eller lösenord.",
+      "badCode": "Koden stämmer inte. Försök igen.",
+      "badInvite": "Länken fungerar inte längre. Be en admin om en ny inbjudan.",
+      "weakPassword": "Lösenordet måste ha minst {min} tecken.",
+      "passwordMismatch": "Lösenorden är inte likadana.",
+      "tooMany": "För många försök. Vänta en stund och försök igen.",
+      "session": "Du har loggats ut. Logga in igen.",
+      "notConfigured": "Inloggningen är inte inställd än.",
+      "generic": "Något gick fel. Försök igen.",
+      "invalid": "Kontrollera fälten och försök igen.",
+      "gone": "Någon annan har redan hanterat det här. Listan är uppdaterad.",
+      "unchanged": "Inget ändrades.",
+      "self": "Du kan inte ändra ditt eget konto.",
+      "exists": "Det finns redan ett konto med den e-postadressen.",
+      "used": "Inbjudan är redan använd. Personen loggar in på inloggningssidan och ställer in tvåstegsverifiering där."
+    },
+    "queue": {
+      "title": "Kö",
+      "tabsLabel": "Flikar i kön",
+      "tabs": {
+        "unreviewed": "Ej granskat",
+        "held": "Pausade",
+        "reported": "Anmälda"
+      },
+      "intro": {
+        "unreviewed": "Nya idéer som redan syns för alla. Granska dem och ta bort det som bryter mot reglerna.",
+        "held": "Idéer som en spärregel har stoppat. De syns inte förrän någon godkänner dem.",
+        "reported": "Idéer som ungdomar har anmält. De syns tills någon har tagit ställning."
+      },
+      "empty": {
+        "unreviewed": "Allt är granskat.",
+        "held": "Inga pausade idéer.",
+        "reported": "Inga anmälda idéer."
+      },
+      "showing": "Visar {shown} av {total}. Fler visas när de här är klara.",
+      "columns": {
+        "idea": "Idé",
+        "author": "Skribent",
+        "posted": "Postad",
+        "rule": "Regel",
+        "reports": "Anmälningar",
+        "actions": "Åtgärder"
+      },
+      "selectAll": "Välj alla",
+      "select": "Välj {title}",
+      "markReviewed": "Markera som granskad",
+      "markAll": "Markera alla som granskade",
+      "markSelected": "Markera valda som granskade ({n})",
+      "approve": "Godkänn",
+      "edit": "Redigera",
+      "remove": "Ta bort",
+      "open": "Öppna i appen",
+      "reportCount_one": "1 anmälan",
+      "reportCount_other": "{n} anmälningar",
+      "noReason": "Ingen anledning vald",
+      "held": "Pausad",
+      "done": {
+        "reviewed_one": "1 idé markerad som granskad.",
+        "reviewed_other": "{n} idéer markerade som granskade.",
+        "approved": "Idén är publicerad.",
+        "edited": "Ändringen är sparad.",
+        "removed": "Idén är borttagen.",
+        "reportsClosed": "Anmälningarna är stängda och idén är kvar."
+      }
+    },
+    "rules": {
+      "personnummer": "Personnummer",
+      "phone": "Telefonnummer",
+      "email": "E-postadress",
+      "link": "Länk"
+    },
+    "editDialog": {
+      "title": "Redigera idé",
+      "note": "Ta bort personliga uppgifter och sådant som bryter mot reglerna. Originalet sparas i loggen i 30 dagar.",
+      "titleLabel": "Rubrik",
+      "descriptionLabel": "Om idén",
+      "save": "Spara",
+      "heldNote": "Idén är fortfarande pausad efter ändringen. Tryck på Godkänn för att publicera den."
+    },
+    "removeDialog": {
+      "title": "Ta bort idé",
+      "reason": "Anledning",
+      "note": "Kommentar till andra moderatorer (valfritt)",
+      "authorSees": "Den som skrev idén ser \"Borttagen\" och anledningen, men inte kommentaren.",
+      "confirm": "Ta bort",
+      "pickReason": "Välj en anledning."
+    },
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "busy": "Sparar…",
+    "log": {
+      "title": "Logg",
+      "intro": "Alla moderatoråtgärder. Originaltext från redigeringar sparas i 30 dagar, raderna i 12 månader.",
+      "columns": {
+        "time": "Tid",
+        "who": "Vem",
+        "action": "Åtgärd",
+        "target": "Gäller",
+        "reason": "Anledning"
+      },
+      "empty": "Inget i loggen än.",
+      "original": "Original",
+      "newer": "Nyare",
+      "older": "Äldre",
+      "missingTarget": "Finns inte längre",
+      "unknownActor": "Okänd",
+      "actions": {
+        "mark_reviewed": "Markerade som granskad",
+        "reports_dismissed": "Stängde anmälningar",
+        "approve": "Godkände",
+        "edit": "Redigerade",
+        "remove": "Tog bort",
+        "invite": "Bjöd in",
+        "reinvite": "Skickade ny inbjudan",
+        "deactivate": "Inaktiverade",
+        "reactivate": "Aktiverade"
+      }
+    },
+    "admin": {
+      "title": "Admin",
+      "intro": "Bjud in moderatorer och inaktivera konton för personal som slutar.",
+      "inviteTitle": "Bjud in moderator",
+      "inviteSub": "Personen får ett mejl med en länk. Där väljer hen lösenord och ställer in tvåstegsverifiering.",
+      "name": "Namn",
+      "email": "E-post",
+      "invite": "Skicka inbjudan",
+      "inviteBusy": "Skickar…",
+      "invited": "Inbjudan är skickad till {email}.",
+      "staffTitle": "Personal",
+      "columns": {
+        "name": "Namn",
+        "email": "E-post",
+        "role": "Roll",
+        "state": "Status",
+        "lastSignIn": "Senast inloggad",
+        "actions": "Åtgärder"
+      },
+      "states": {
+        "active": "Aktiv",
+        "inactive": "Inaktiverad",
+        "pending": "Inte klar"
+      },
+      "pendingHint": "Har inte valt lösenord och ställt in tvåstegsverifiering än.",
+      "never": "Aldrig",
+      "deactivate": "Inaktivera",
+      "reactivate": "Aktivera",
+      "resend": "Skicka ny inbjudan",
+      "you": "du",
+      "deactivateTitle": "Inaktivera konto",
+      "deactivateBody": "{name} loggas ut och kan inte logga in igen förrän en admin aktiverar kontot.",
+      "deactivated": "Kontot är inaktiverat.",
+      "reactivated": "Kontot är aktiverat.",
+      "resent": "En ny inbjudan är skickad till {email}."
+    }
   }
 }

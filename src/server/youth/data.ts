@@ -276,3 +276,19 @@ export async function getIdeaByShortId(shortId: string): Promise<IdeaItem | null
   if (ranking.error) fail("ranking", ranking.error);
   return toIdea(data, (ranking.data as RankRow[] | null)?.find((r) => r.idea_id === data.id));
 }
+
+/**
+ * True when the short id belongs to an idea a moderator removed. Nothing else about it is
+ * read, so the reason and the author never leave the server (brief 5.4).
+ */
+export async function isRemovedIdea(shortId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("ideas")
+    .select("visibility")
+    .eq("short_id", shortId)
+    .is("merged_into", null)
+    .maybeSingle<{ visibility: string }>();
+  if (error) fail("idea", error);
+  return data?.visibility === "removed";
+}

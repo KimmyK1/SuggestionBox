@@ -1,0 +1,154 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { Locale } from "@/config/app";
+import { cn } from "@/components/ui/cn";
+
+/*
+ * Building blocks of the moderator area (NEW, brief 7.5: desktop-first, denser, same tokens).
+ * Surfaces, borders, radii and the pine primary come from the youth app; text is 14px instead of 15px.
+ */
+
+/** Date and time in Stockholm time, for example "15 dec. 14:05". The year shows when it is not this year. */
+export function formatDateTime(iso: string, locale: Locale): string {
+  const date = new Date(iso);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "sv-SE", {
+    timeZone: "Europe/Stockholm",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export function PageHeader({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
+  return (
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-sheet-title">{title}</h1>
+        {intro && <p className="mt-1.5 max-w-[640px] text-[14px] leading-[1.45] text-muted">{intro}</p>}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/** White card with the list card border and radius. */
+export function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={cn("rounded-list border border-line bg-surface", className)}>{children}</section>;
+}
+
+/** Tabs as links (the tab is in the URL), drawn like the segmented control with a count after each label. */
+export function TabLinks({
+  label,
+  tabs,
+}: {
+  label: string;
+  tabs: readonly { href: string; label: string; count: number; current: boolean }[];
+}) {
+  return (
+    <nav aria-label={label} className="inline-flex rounded-seg bg-seg-track p-[3px]">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={tab.current ? "page" : undefined}
+          className={cn(
+            "flex min-h-10 items-center gap-2 rounded-seg-pill px-4 text-[14px] leading-normal font-bold transition-colors duration-200",
+            tab.current ? "bg-primary text-on-primary" : "text-seg-off hover:text-ink",
+          )}
+        >
+          {tab.label}
+          <span
+            className={cn(
+              "min-w-6 rounded-full px-1.5 py-px text-center text-[12px] font-bold",
+              tab.current ? "bg-white/20 text-on-primary" : "bg-surface text-ink",
+            )}
+          >
+            {tab.count}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Small action button for table rows (36px high, 13.5px text). */
+export function RowButton({
+  tone = "default",
+  className,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "default" | "primary" | "danger" }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex min-h-9 cursor-pointer items-center justify-center rounded-sm-btn border px-3 text-[13.5px] leading-normal font-bold whitespace-nowrap",
+        "transition-[background-color,border-color] duration-200 disabled:cursor-not-allowed disabled:opacity-60",
+        tone === "primary" && "border-transparent bg-primary text-on-primary hover:bg-primary-hover",
+        tone === "danger" && "border-line bg-surface text-red hover:border-red",
+        tone === "default" && "border-line bg-surface text-ink hover:border-line-hover",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+/**
+ * Modal dialog on the native <dialog> element: focus moves in, Escape closes, the page behind is inert,
+ * and focus goes back to the button that opened it.
+ */
+export function ModDialog({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-[min(560px,calc(100vw-32px))] rounded-sheet border border-line bg-sheet p-0 text-ink backdrop:bg-scrim"
+    >
+      {open && (
+        <div className="p-6">
+          <h2 className="mb-3 text-sheet-title">{title}</h2>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** Short message after an action, read out by screen readers. */
+export function StatusLine({ message, tone = "ok" }: { message: string | null; tone?: "ok" | "error" }) {
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={cn("min-h-5 text-[13.5px] leading-normal font-semibold", tone === "error" ? "text-red" : "text-primary")}
+    >
+      {message ?? ""}
+    </p>
+  );
+}

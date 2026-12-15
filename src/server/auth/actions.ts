@@ -20,6 +20,12 @@ const codeSchema = z.string().regex(new RegExp(`^\\d{${limits.codeLength}}$`));
 
 const fail = (error: AuthError): AuthResult => ({ ok: false, error });
 
+/** True for a youth account. Staff accounts are never changed by the youth sign-in actions. */
+async function isYouth(userId: string): Promise<boolean> {
+  const { data } = await createAdminClient().from("profiles").select("role").eq("id", userId).maybeSingle<{ role: string }>();
+  return data?.role === "youth";
+}
+
 /** Server log line for the owner. Never includes the email address or the code. */
 function logAuthError(step: string, error: unknown) {
   const e = error as { code?: string; status?: number; message?: string } | null;
@@ -44,6 +50,9 @@ export async function requestCode(input: { email: string; locale: string }): Pro
     const admin = createAdminClient();
     const { data: existingId } = await admin.rpc("auth_user_id_by_email", { p_email: email.data });
     if (typeof existingId === "string") {
+      // Staff accounts sign in only with password and two-factor in the moderator area. No code is sent,
+      // and the answer looks the same as for everyone else, so this form does not tell which emails are staff.
+      if (!(await isYouth(existingId))) return { ok: true, viewer: signedOutViewer };
       await admin.auth.admin.updateUserById(existingId, { user_metadata: { locale } });
     }
 
@@ -96,6 +105,7 @@ export async function acceptConsent(input: { ageConfirmed: boolean; locale: stri
   try {
     const current = await currentUser();
     if (!current) return fail("generic");
+    if (!(await isYouth(current.user.id))) return fail("generic");
     const now = new Date().toISOString();
     const { error } = await createAdminClient()
       .from("profiles")
@@ -126,11 +136,12 @@ export async function cancelConsent(): Promise<AuthResult> {
     const admin = createAdminClient();
     const { data: profile } = await admin
       .from("profiles")
-      .select("active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
+      .select("role, active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
       .eq("id", current.user.id)
       .maybeSingle();
     await current.supabase.auth.signOut({ scope: "local" });
-    if (profile && !profile.privacy_consent_at && !hasConsent(profile)) {
+    // Only a youth account is ever deleted here; staff accounts have no consent and must never be deleted this way.
+    if (profile && profile.role === "youth" && !profile.privacy_consent_at && !hasConsent(profile)) {
       await admin.auth.admin.deleteUser(current.user.id);
     }
     return { ok: true, viewer: signedOutViewer };
@@ -161,6 +172,8 @@ export async function deleteAccount(): Promise<AuthResult> {
     const current = await currentUser();
     if (!current) return fail("generic");
     const id = current.user.id;
+    // Staff accounts are deactivated by an admin (brief 5.15), never deleted from the youth app.
+    if (!(await isYouth(id))) return fail("generic");
     await current.supabase.auth.signOut({ scope: "local" });
     const { error } = await createAdminClient().auth.admin.deleteUser(id);
     if (error) throw error;

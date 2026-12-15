@@ -1,0 +1,90 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/*
+ * Source checks for the moderator area (brief 4): every moderator server action and page checks the role
+ * on the server itself, and no youth screen links to the area. A new action or page without the check
+ * makes this test fail.
+ */
+
+const root = join(__dirname, "..", "..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+function files(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(join(root, dir))) {
+    const path = join(dir, name);
+    if (statSync(join(root, path)).isDirectory()) files(path, out);
+    else if (/\.(ts|tsx)$/.test(name) && !name.endsWith(".test.ts")) out.push(path.replace(/\\/g, "/"));
+  }
+  return out;
+}
+
+/** Exported async functions and their bodies (up to the next export). */
+function exportedFunctions(source: string): { name: string; body: string }[] {
+  const parts = source.split(/\nexport async function /).slice(1);
+  return parts.map((part) => ({ name: part.slice(0, part.indexOf("(")), body: part }));
+}
+
+describe("moderator server actions", () => {
+  const source = read("server/moderator/actions.ts");
+  const actions = exportedFunctions(source);
+  const adminOnly = ["inviteModerator", "resendInvite", "setModeratorActive"];
+
+  it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
+  it("has the expected actions", () =>
+    expect(actions.map((a) => a.name).sort()).toEqual(
+      ["approveIdea", "editIdea", "inviteModerator", "markReviewed", "removeIdea", "resendInvite", "setModeratorActive"].sort(),
+    ));
+  it.each(actions.map((a) => [a.name, a.body] as const))("%s checks the role before anything else", (name, body) => {
+    const firstLine = body.split("\n").find((line, n) => n > 0 && line.trim() !== "")?.trim();
+    const expected = adminOnly.includes(name)
+      ? "const staff = await requireStaffAction({ admin: true });"
+      : "const staff = await requireStaffAction();";
+    expect(firstLine).toBe(expected);
+    expect(body).toContain('if (!staff) return fail("session");');
+  });
+  it("passes the checked account to the database, never an id from the client", () => {
+    for (const { body } of actions) {
+      if (body.includes(".rpc(\"mod_") || body.includes(".rpc(\"set_staff") || body.includes(".rpc(\"make_moderator")) {
+        expect(body).toContain("p_actor: staff.userId");
+      }
+    }
+  });
+});
+
+describe("moderator sign-in actions", () => {
+  const source = read("server/moderator/authActions.ts");
+  const actions = exportedFunctions(source);
+  it("are exactly the ones that start or end a session", () =>
+    expect(actions.map((a) => a.name).sort()).toEqual(
+      ["acceptInvite", "chooseModeratorPassword", "moderatorSecondFactor", "moderatorSignIn", "moderatorSignOut", "moderatorVerifyCode"].sort(),
+    ));
+  it.each(actions.filter((a) => a.name !== "moderatorSignOut").map((a) => [a.name, a.body] as const))(
+    "%s checks that the account is active staff",
+    (_name, body) => expect(body).toContain("isActiveStaff("),
+  );
+});
+
+describe("moderator pages", () => {
+  const pages = files("app/(moderator)").filter((p) => p.endsWith("/page.tsx"));
+  it("exist", () => expect(pages.length).toBeGreaterThanOrEqual(6));
+  it.each(pages)("%s checks access on the server", (page) => {
+    const source = read(page);
+    const isOpenPage = page.includes("/login/") || page.includes("/valkommen/");
+    expect(source).toMatch(isOpenPage ? /guardOpenPage\(\)|signInPageAccess\(\)/ : /await requireStaffPage\(/);
+  });
+  it("the admin page needs an admin", () => expect(read("app/(moderator)/moderator/(area)/admin/page.tsx")).toContain("requireStaffPage({ admin: true })"));
+});
+
+describe("youth screens", () => {
+  const youthFiles = [...files("app/(youth)"), ...files("components/screens"), ...files("components/youth")].filter(
+    (p) => !p.includes("/Moderator"),
+  );
+  it.each(youthFiles)("%s never links to the moderator area", (file) => {
+    const source = read(file);
+    expect(source).not.toMatch(/["'`]\/moderator/);
+    expect(source).not.toContain("moderatorPaths");
+    expect(source).not.toContain("server/moderator");
+  });
+});

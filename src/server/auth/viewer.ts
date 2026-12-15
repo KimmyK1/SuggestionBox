@@ -7,6 +7,7 @@ import { createAdminClient, createUserClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
 
 type ProfileRow = {
+  role?: string;
   active: boolean;
   age_confirmed_at: string | null;
   privacy_consent_version: string | null;
@@ -24,10 +25,12 @@ export function hasConsent(profile: ProfileRow | null): boolean {
 export async function viewerFor(userId: string, email: string | undefined): Promise<Viewer> {
   const { data: profile } = await createAdminClient()
     .from("profiles")
-    .select("active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
+    .select("role, active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
     .eq("id", userId)
     .maybeSingle<ProfileRow>();
-  if (!profile || !profile.active) return signedOutViewer;
+  // Staff use the moderator area. In the youth app a staff session counts as signed out, so it never
+  // sees the consent screen, Mina idéer or the account settings.
+  if (!profile || !profile.active || profile.role !== "youth") return signedOutViewer;
   const consent = hasConsent(profile);
   return { signedIn: consent, needsConsent: !consent, maskedEmail: email ? maskEmail(email) : null };
 }

@@ -12,6 +12,15 @@ select cron.schedule(
   $$select public.run_cycle_jobs(interval '3 months', 10, 5, 'Europe/Stockholm')$$
 );
 
--- To see the job and its last runs:
+-- Moderation log retention (brief section 9), every night at 03:17 UTC: original texts of edited ideas
+-- are cleared after 30 days, log rows are deleted after 12 months.
+-- Values mirror src/config/app.ts (retention.moderationBeforeTextDays, retention.moderationLogMonths).
+select cron.schedule(
+  'hmo-modlog',
+  '17 3 * * *',
+  $$select public.purge_moderation_log(30, 12)$$
+);
+
+-- To see the jobs and their last runs:
 --   select jobid, jobname, schedule, active from cron.job;
 --   select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;

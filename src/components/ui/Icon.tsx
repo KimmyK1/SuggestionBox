@@ -50,6 +50,8 @@ const paths = {
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
+  /* NEW (not in the design): flag for "Anmäl idén" (decision Q8), drawn in the same stroke style. */
+  flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   gear: (
     <>

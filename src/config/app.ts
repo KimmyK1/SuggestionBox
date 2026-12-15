@@ -152,6 +152,28 @@ export const removeReasons = ["personal_details", "bullying", "hate", "not_bromm
 /* Reasons a youth can pick when reporting an idea (decision Q8). Labels in i18n. Owner to confirm. */
 export const reportReasons = ["personal_details", "mean", "not_an_idea", "other"] as const;
 
+/* Moderator area (brief 4, 5.15). */
+export const moderator = {
+  /** A moderator session ends this many hours after the password sign-in (stricter than the youth 90 days). */
+  sessionHours: 12,
+  passwordMin: 12,
+  /** Supabase hashes at most 72 bytes of a password. */
+  passwordMax: 72,
+  signInsPerEmailPerHour: 10,
+  signInsPerIpPerHour: 30,
+  /** Two-factor code attempts per account per hour (on top of Supabase's own limits). */
+  codeTriesPerHour: 10,
+  invitesPerAdminPerHour: 20,
+  displayNameMax: 60,
+  removeNoteMax: 300,
+  /** Rows per queue tab and per log page. */
+  pageSize: 50,
+  /** Youth are shown as "Användare 4F9A": this many characters of a keyed hash of the user id. */
+  handleLength: 4,
+  /** Name of the app in authenticator apps. */
+  totpIssuer: "Hear Me Out",
+};
+
 /* Privacy text version. Bump when the consent text changes. */
 export const privacy = {
   consentVersion: "2026-12-v1",

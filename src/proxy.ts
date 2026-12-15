@@ -1,6 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { limits } from "@/config/app";
+import { limits, moderator } from "@/config/app";
+import {
+  decideAccess,
+  moderatorPaths,
+  moderatorRoute,
+  openPageAllowed,
+  parseAmr,
+  type AccountProfile,
+  type SessionClaims,
+} from "@/lib/moderatorAccess";
 
 /*
  * Runs before every page and action request:
@@ -8,12 +18,45 @@ import { limits } from "@/config/app";
  * 2. Ends a session that started more than limits.sessionDays ago (brief 5.6). Supabase Free cannot
  *    time-box sessions, so the app does it. The sign-in time is the token's "amr" timestamp, which
  *    stays the same when the token is refreshed.
+ * 3. Protects the moderator area (brief 4): a youth account gets a 404 on every /moderator route, a signed-out
+ *    visitor is sent to the moderator sign-in. Every moderator page and server action checks again on the server.
  */
+
+/** A path that never exists, so the 404 looks exactly like the one for any other unknown address. */
+const NOT_FOUND_PATH = "/_hmo-not-found";
+
+function notFound(request: NextRequest): NextResponse {
+  return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
+}
+
+/** A redirect that keeps the cookies the session refresh (or sign-out) wrote on the normal response. */
+function redirectKeeping(request: NextRequest, path: string, from: NextResponse): NextResponse {
+  const target = NextResponse.redirect(new URL(path, request.url));
+  for (const cookie of from.cookies.getAll()) target.cookies.set(cookie);
+  return target;
+}
+
+async function readProfile(url: string, userId: string): Promise<AccountProfile> {
+  const secret = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) return null;
+  const admin = createClient(url, secret, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data } = await admin.from("profiles").select("role, active").eq("id", userId).maybeSingle<{ role: string; active: boolean }>();
+  return data ?? null;
+}
+
 export async function proxy(request: NextRequest) {
+  const route = moderatorRoute(request.nextUrl.pathname);
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
-  if (!url || !key || !hasSession) return NextResponse.next();
+
+  if (!url || !key || !hasSession) {
+    // Signed out: the moderator pages (not the sign-in and welcome pages) send the visitor to the sign-in.
+    if (route === "area") return NextResponse.redirect(new URL(moderatorPaths.login, request.url));
+    return NextResponse.next();
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
@@ -29,20 +72,59 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  let claims: SessionClaims = null;
   try {
     const { data } = await supabase.auth.getClaims();
-    const times = (data?.claims?.amr ?? []).flatMap((entry) =>
-      typeof entry === "object" && typeof entry.timestamp === "number" ? [entry.timestamp] : [],
-    );
+    const c = data?.claims;
+    if (c?.sub) claims = { userId: c.sub, aal: typeof c.aal === "string" ? c.aal : null, amr: parseAmr(c.amr) };
+    const times = claims?.amr.map((e) => e.timestamp) ?? [];
     if (times.length > 0) {
-      const signedInAt = Math.min(...times);
-      const ageDays = (Date.now() / 1000 - signedInAt) / 86400;
-      if (ageDays > limits.sessionDays) await supabase.auth.signOut({ scope: "local" });
+      const ageDays = (Date.now() / 1000 - Math.min(...times)) / 86400;
+      if (ageDays > limits.sessionDays) {
+        await supabase.auth.signOut({ scope: "local" });
+        claims = null;
+      }
     }
   } catch {
-    // Supabase unreachable (for example a paused project). Let the page render; it shows its own error.
+    // Supabase unreachable (for example a paused project). Youth pages show their own error;
+    // moderator pages check again on the server and fail closed there.
+    if (route === "area") return NextResponse.redirect(new URL(moderatorPaths.login, request.url));
+    return response;
   }
-  return response;
+
+  if (route === null) return response;
+
+  if (!claims) {
+    return route === "area" ? redirectKeeping(request, moderatorPaths.login, response) : response;
+  }
+
+  let profile: AccountProfile;
+  try {
+    profile = await readProfile(url, claims.userId);
+  } catch {
+    // Fail closed: without the profile nobody gets into the area.
+    return route === "area" ? notFound(request) : response;
+  }
+
+  if (route !== "area") return openPageAllowed(claims, profile) ? response : notFound(request);
+
+  const access = decideAccess({
+    claims,
+    profile,
+    nowSeconds: Date.now() / 1000,
+    sessionHours: moderator.sessionHours,
+  });
+  switch (access.kind) {
+    case "allow":
+      return response;
+    case "notFound":
+      return notFound(request);
+    case "expired":
+      await supabase.auth.signOut({ scope: "local" });
+      return redirectKeeping(request, moderatorPaths.login, response);
+    default:
+      return redirectKeeping(request, moderatorPaths.login, response);
+  }
 }
 
 export const config = {

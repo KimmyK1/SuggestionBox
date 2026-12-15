@@ -401,5 +401,233 @@
       "You can delete your account at any time in Settings."
     ],
     "responsible": "Responsible: {organisation}. Questions: {contact}."
+  },
+  "report": {
+    "button": "Report this idea",
+    "title": "Report this idea",
+    "body": "Does the idea break the rules? Then the staff will look at it. The person who wrote it never finds out who reported it.",
+    "reasonLabel": "Why? (optional)",
+    "reasons": {
+      "personal_details": "It contains personal details",
+      "mean": "It is mean or threatening",
+      "not_an_idea": "It is not an idea",
+      "other": "Something else"
+    },
+    "send": "Send report",
+    "busy": "Sending…",
+    "thanks": "Thanks! The staff will look at the idea.",
+    "done": "You reported this idea",
+    "errors": {
+      "already": "You have already reported this idea.",
+      "own": "You can't report your own idea.",
+      "closed": "This idea can't be reported any more.",
+      "tooMany": "You have reported a lot of ideas today. Try again tomorrow.",
+      "notAllowed": "This account can't report ideas.",
+      "notConfigured": "Reporting is not set up yet.",
+      "generic": "The report wasn't sent. Try again."
+    }
+  },
+  "mod": {
+    "area": "Moderator",
+    "menu": "Moderator menu",
+    "nav": {
+      "queue": "Queue",
+      "log": "Log",
+      "admin": "Admin"
+    },
+    "signOut": "Sign out",
+    "roles": {
+      "moderator": "Moderator",
+      "admin": "Admin"
+    },
+    "user": "User {code}",
+    "deletedUser": "Deleted account",
+    "signIn": {
+      "title": "Sign in as a moderator",
+      "sub": "For staff who moderate Hear Me Out.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "busy": "Signing in…",
+      "codeTitle": "Two-step verification",
+      "codeSub": "Enter the 6-digit code from your authenticator app.",
+      "codeLabel": "Code from the app",
+      "verify": "Continue",
+      "verifyBusy": "Checking…",
+      "setupTitle": "Set up two-step verification",
+      "setupSub": "Scan the QR code with an authenticator app, for example Microsoft Authenticator, Google Authenticator or 1Password. Then enter the code the app shows.",
+      "qrAlt": "QR code for the authenticator app",
+      "secretLabel": "Can't scan it? Enter this key in the app:",
+      "other": "Sign in with another account",
+      "loading": "Loading…"
+    },
+    "welcome": {
+      "title": "Welcome as a moderator",
+      "sub": "You are invited to the Hear Me Out moderator area. Press Continue to choose a password and set up two-step verification.",
+      "continue": "Continue",
+      "busy": "Checking…",
+      "passwordTitle": "Choose a password",
+      "passwordSub": "At least {min} characters. A password manager is a good idea.",
+      "password": "Password",
+      "repeat": "Repeat the password",
+      "save": "Save password",
+      "saveBusy": "Saving…",
+      "missingLink": "Open the link in the invitation again to continue."
+    },
+    "errors": {
+      "badSignIn": "Wrong email or password.",
+      "badCode": "The code is not right. Try again.",
+      "badInvite": "The link doesn't work any more. Ask an admin for a new invitation.",
+      "weakPassword": "The password needs at least {min} characters.",
+      "passwordMismatch": "The passwords are not the same.",
+      "tooMany": "Too many tries. Wait a while and try again.",
+      "session": "You have been signed out. Sign in again.",
+      "notConfigured": "Sign-in is not set up yet.",
+      "generic": "Something went wrong. Try again.",
+      "invalid": "Check the fields and try again.",
+      "gone": "Someone else has already handled this. The list is updated.",
+      "unchanged": "Nothing changed.",
+      "self": "You can't change your own account.",
+      "exists": "There is already an account with that email address.",
+      "used": "The invitation has already been used. They sign in on the sign-in page and set up two-step verification there."
+    },
+    "queue": {
+      "title": "Queue",
+      "tabsLabel": "Queue tabs",
+      "tabs": {
+        "unreviewed": "Not reviewed",
+        "held": "Held",
+        "reported": "Reported"
+      },
+      "intro": {
+        "unreviewed": "New ideas that everyone can already see. Review them and remove anything that breaks the rules.",
+        "held": "Ideas stopped by a hold rule. They stay hidden until someone approves them.",
+        "reported": "Ideas that young people have reported. They stay visible until someone decides."
+      },
+      "empty": {
+        "unreviewed": "Everything is reviewed.",
+        "held": "No held ideas.",
+        "reported": "No reported ideas."
+      },
+      "showing": "Showing {shown} of {total}. More appear when these are done.",
+      "columns": {
+        "idea": "Idea",
+        "author": "Author",
+        "posted": "Posted",
+        "rule": "Rule",
+        "reports": "Reports",
+        "actions": "Actions"
+      },
+      "selectAll": "Select all",
+      "select": "Select {title}",
+      "markReviewed": "Mark as reviewed",
+      "markAll": "Mark all as reviewed",
+      "markSelected": "Mark selected as reviewed ({n})",
+      "approve": "Approve",
+      "edit": "Edit",
+      "remove": "Remove",
+      "open": "Open in the app",
+      "reportCount_one": "1 report",
+      "reportCount_other": "{n} reports",
+      "noReason": "No reason chosen",
+      "held": "Held",
+      "done": {
+        "reviewed_one": "1 idea marked as reviewed.",
+        "reviewed_other": "{n} ideas marked as reviewed.",
+        "approved": "The idea is published.",
+        "edited": "The change is saved.",
+        "removed": "The idea is removed.",
+        "reportsClosed": "The reports are closed and the idea stays."
+      }
+    },
+    "rules": {
+      "personnummer": "Personal identity number",
+      "phone": "Phone number",
+      "email": "Email address",
+      "link": "Link"
+    },
+    "editDialog": {
+      "title": "Edit idea",
+      "note": "Remove personal details and anything that breaks the rules. The original is kept in the log for 30 days.",
+      "titleLabel": "Title",
+      "descriptionLabel": "About the idea",
+      "save": "Save",
+      "heldNote": "The idea is still held after the change. Press Approve to publish it."
+    },
+    "removeDialog": {
+      "title": "Remove idea",
+      "reason": "Reason",
+      "note": "Note for other moderators (optional)",
+      "authorSees": "The author sees \"Removed\" and the reason, but not the note.",
+      "confirm": "Remove",
+      "pickReason": "Choose a reason."
+    },
+    "cancel": "Cancel",
+    "close": "Close",
+    "busy": "Saving…",
+    "log": {
+      "title": "Log",
+      "intro": "Every moderator action. Original text from edits is kept for 30 days, the rows for 12 months.",
+      "columns": {
+        "time": "Time",
+        "who": "Who",
+        "action": "Action",
+        "target": "About",
+        "reason": "Reason"
+      },
+      "empty": "Nothing in the log yet.",
+      "original": "Original",
+      "newer": "Newer",
+      "older": "Older",
+      "missingTarget": "No longer exists",
+      "unknownActor": "Unknown",
+      "actions": {
+        "mark_reviewed": "Marked as reviewed",
+        "reports_dismissed": "Closed reports",
+        "approve": "Approved",
+        "edit": "Edited",
+        "remove": "Removed",
+        "invite": "Invited",
+        "reinvite": "Sent a new invitation",
+        "deactivate": "Deactivated",
+        "reactivate": "Reactivated"
+      }
+    },
+    "admin": {
+      "title": "Admin",
+      "intro": "Invite moderators and deactivate accounts of staff who leave.",
+      "inviteTitle": "Invite a moderator",
+      "inviteSub": "They get an email with a link, where they choose a password and set up two-step verification.",
+      "name": "Name",
+      "email": "Email",
+      "invite": "Send invitation",
+      "inviteBusy": "Sending…",
+      "invited": "The invitation is sent to {email}.",
+      "staffTitle": "Staff",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "state": "Status",
+        "lastSignIn": "Last signed in",
+        "actions": "Actions"
+      },
+      "states": {
+        "active": "Active",
+        "inactive": "Deactivated",
+        "pending": "Not set up"
+      },
+      "pendingHint": "Has not chosen a password and set up two-step verification yet.",
+      "never": "Never",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "resend": "Send a new invitation",
+      "you": "you",
+      "deactivateTitle": "Deactivate account",
+      "deactivateBody": "{name} is signed out and can't sign in again until an admin reactivates the account.",
+      "deactivated": "The account is deactivated.",
+      "reactivated": "The account is reactivated.",
+      "resent": "A new invitation has been sent to {email}."
+    }
   }
 }

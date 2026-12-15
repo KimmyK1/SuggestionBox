@@ -67,4 +67,8 @@ export type PostIdeaResult =
 
 export type MyIdeasResult = { ok: true; ideas: MyIdea[] } | { ok: false; error: "signedOut" | "generic" };
 
+export type ReportError = "already" | "own" | "closed" | "tooMany" | "signedOut" | "notAllowed" | "notConfigured" | "generic";
+
+export type ReportResult = { ok: true } | { ok: false; error: ReportError };
+
 export type DeleteIdeaResult = { ok: true } | { ok: false; error: "signedOut" | "notAllowed" | "generic" };

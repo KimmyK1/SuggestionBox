@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { features } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Fact, ReplyBox } from "@/components/ui/Boxes";
 import { VoteButton } from "@/components/ui/Button";
@@ -12,10 +13,13 @@ import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
 import { useYouth } from "@/components/youth/YouthContext";
 import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
 
-/* Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button. */
+/*
+ * Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button.
+ * NEW at the bottom: "Anmäl idén" (decision Q8), not on the person's own ideas.
+ */
 export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
   const { t, tp, locale, dict } = useI18n();
-  const { closeSheet, data, openEvent, signedIn, whenSignedIn, voted, live, setVote } = useYouth();
+  const { closeSheet, data, openEvent, signedIn, whenSignedIn, voted, live, setVote, openReport, reported, myIdeas } = useYouth();
   // The newest loaded version of the idea (votes and rank change while the sheet is open), plus the own vote.
   const loaded = [...data.competing, ...data.madeIt, ...data.notNow].find((i) => i.id === opened.id);
   const idea = live(loaded ?? opened);
@@ -133,6 +137,26 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
             <VoteButton on={isVoted} onClick={toggleVote}>
               {isVoted ? t("voted") : t("vote")}
             </VoteButton>
+          </div>
+        )}
+
+        {features.reports && !myIdeas?.some((i) => i.id === idea.id) && (
+          <div className="mt-6 flex justify-center border-t border-line pt-2">
+            {reported(idea.id) ? (
+              <span className="inline-flex min-h-11 items-center gap-1.5 text-[13px] leading-normal font-semibold text-muted">
+                <Icon name="check" size={16} stroke={2.2} />
+                {t("report.done")}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openReport(idea)}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[13px] leading-normal font-semibold text-muted"
+              >
+                <Icon name="flag" size={16} stroke={2} />
+                {t("report.button")}
+              </button>
+            )}
           </div>
         )}
       </SheetBody>

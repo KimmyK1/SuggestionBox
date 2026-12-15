@@ -6,6 +6,7 @@ import { MyIdeaCard } from "@/components/youth/MyIdeaCard";
 import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
 import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
 import { NewIdeaSheet } from "./NewIdeaSheet";
+import { ReportSheet } from "./ReportSheet";
 
 /*
  * Development only (/dev/ideas): the New idea sheet, the Mina idéer card states and the delete confirmation,
@@ -126,6 +127,9 @@ export function IdeasPreviewScreen() {
         </Frame>
         <Frame label="4. Ta bort idén">
           <DeleteIdeaSheet idea={base} onClose={noop} onDeleted={noop} />
+        </Frame>
+        <Frame label="7. Anmäl idén (fas 6)">
+          <ReportSheet idea={samples[2]} onClose={noop} onDone={noop} />
         </Frame>
       </div>
     </main>
