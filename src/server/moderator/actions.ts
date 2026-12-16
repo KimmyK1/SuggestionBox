@@ -2,13 +2,14 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { limits, moderator, removeReasons } from "@/config/app";
+import { limits, merging, moderator, removeReasons, retention, similarityThreshold, synonyms } from "@/config/app";
 import { charCount } from "@/lib/ideas";
 import { moderatorPaths } from "@/lib/moderatorAccess";
-import type { ModActionError, ModActionResult } from "@/lib/moderator";
+import type { MergeInput, MergeSearchResult, ModActionError, ModActionResult } from "@/lib/moderator";
 import { cleanText } from "@/server/ideas/validate";
 import { takeRateLimit } from "@/server/auth/rateLimit";
 import { createAdminClient } from "@/server/db/client";
+import { loadDuplicateIdeas } from "./data";
 import { requireStaffAction } from "./guard";
 
 /*
@@ -58,6 +59,21 @@ const removeSchema = z.object({
     .transform((v) => v || null),
 });
 
+const mergeSchema = z
+  .object({
+    mainId: z.uuid(),
+    otherIds: z.array(z.uuid()).min(1).max(merging.maxGroupSize),
+    /** New text for the kept idea, or null to keep it as it is. */
+    text: editSchema.pick({ title: true, description: true }).nullable(),
+  })
+  .refine((v) => !v.otherIds.includes(v.mainId) && new Set(v.otherIds).size === v.otherIds.length);
+
+const searchSchema = z.object({
+  ideaId: z.uuid(),
+  /** Empty: search with the idea's own text. */
+  query: z.string().max(500).transform((v) => cleanText(v, false)),
+});
+
 const inviteSchema = z.object({
   name: z
     .string()
@@ -74,6 +90,11 @@ function fromResult(result: unknown): ModActionResult {
   if (result === "unchanged") return fail("unchanged");
   if (result === "self") return fail("self");
   if (result === "not_allowed") return fail("session");
+  if (result === "stale") return fail("gone");
+  if (result === "invalid") return fail("invalid");
+  if (result === "cycle_closing") return fail("cycleClosing");
+  if (result === "expired") return fail("expired");
+  if (result === "later_merge") return fail("laterMerge");
   return fail("generic");
 }
 
@@ -152,6 +173,111 @@ export async function removeIdea(input: { id: string; reason: string; note: stri
   } catch (error) {
     logError("remove", error);
     return fail("generic");
+  }
+}
+
+/**
+ * Slå ihop (brief 5.9): the other ideas are merged into the kept one, optionally with a new text for it.
+ * The database checks every rule again and does it all in one transaction with the log row (plan N1-35).
+ */
+export async function mergeIdeas(input: MergeInput): Promise<ModActionResult> {
+  const staff = await requireStaffAction();
+  if (!staff) return fail("session");
+  const parsed = mergeSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid");
+  try {
+    const { data, error } = await createAdminClient().rpc("mod_merge", {
+      p_actor: staff.userId,
+      p_main: parsed.data.mainId,
+      p_others: parsed.data.otherIds,
+      p_title: parsed.data.text?.title ?? null,
+      p_description: parsed.data.text?.description ?? null,
+    });
+    if (error) throw error;
+    return fromResult(data);
+  } catch (error) {
+    logError("merge", error);
+    return fail("generic");
+  }
+}
+
+/** Avfärda: the ideas are never suggested together again. They can still be merged by hand. */
+export async function dismissDuplicates(input: { ids: string[] }): Promise<ModActionResult> {
+  const staff = await requireStaffAction();
+  if (!staff) return fail("session");
+  const ids = z.array(z.uuid()).min(2).max(merging.maxGroupSize).safeParse(input.ids);
+  if (!ids.success) return fail("invalid");
+  try {
+    const { data, error } = await createAdminClient().rpc("mod_dismiss_merge", { p_actor: staff.userId, p_ideas: ids.data });
+    if (error) throw error;
+    return fromResult(data);
+  } catch (error) {
+    logError("dismiss merge", error);
+    return fail("generic");
+  }
+}
+
+/** Admin: Ångra sammanslagning, within retention.mergeUndoDays days. Votes were never moved, so counts are right at once. */
+export async function undoMerge(input: { mergeId: string }): Promise<ModActionResult> {
+  const staff = await requireStaffAction({ admin: true });
+  if (!staff) return fail("session");
+  const id = idSchema.safeParse(input.mergeId);
+  if (!id.success) return fail("invalid");
+  try {
+    const { data, error } = await createAdminClient().rpc("mod_undo_merge", {
+      p_actor: staff.userId,
+      p_merge: id.data,
+      p_days: retention.mergeUndoDays,
+    });
+    if (error) throw error;
+    return fromResult(data);
+  } catch (error) {
+    logError("undo merge", error);
+    return fail("generic");
+  }
+}
+
+/**
+ * Slå ihop dialog: the ideas most similar to an idea, or to a typed search, that it could be merged with.
+ * Public, not merged ideas in any status; the screen marks the ones that cannot be merged away.
+ */
+export async function searchMergeIdeas(input: { ideaId: string; query: string }): Promise<MergeSearchResult> {
+  const staff = await requireStaffAction();
+  if (!staff) return { ok: false, error: "session" };
+  const parsed = searchSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  try {
+    const admin = createAdminClient();
+    let text = parsed.data.query;
+    if (!text) {
+      const { data: idea, error } = await admin
+        .from("ideas")
+        .select("title, description")
+        .eq("id", parsed.data.ideaId)
+        .maybeSingle<{ title: string; description: string | null }>();
+      if (error) throw error;
+      if (!idea) return { ok: false, error: "gone" };
+      text = `${idea.title} ${idea.description ?? ""}`;
+    }
+    // A typed search is short, so it gets a lower bar than the suggestions.
+    const { data, error } = await admin.rpc("similar_ideas", {
+      p_text: text,
+      p_synonyms: synonyms,
+      p_threshold: parsed.data.query ? similarityThreshold / 2 : similarityThreshold,
+      p_limit: merging.searchResults,
+      p_only_new: false,
+      p_exclude_idea: parsed.data.ideaId,
+      p_exclude_author: null,
+    });
+    if (error) throw error;
+    const ids = ((data ?? []) as { idea_id: string }[]).map((r) => r.idea_id).filter((id) => id !== parsed.data.ideaId);
+    const [source, ...ideas] = await loadDuplicateIdeas(staff, [parsed.data.ideaId, ...ids]);
+    // The idea itself must still be public and not merged, or there is nothing to merge.
+    if (!source || source.id !== parsed.data.ideaId) return { ok: false, error: "gone" };
+    return { ok: true, source, ideas };
+  } catch (error) {
+    logError("merge search", error);
+    return { ok: false, error: "generic" };
   }
 }
 

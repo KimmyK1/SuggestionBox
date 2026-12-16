@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { generatorCategories, generatorPools, generatorSuggestionsShown, limits, places } from "@/config/app";
+import { features, generatorCategories, generatorPools, generatorSuggestionsShown, limits, places } from "@/config/app";
 import { Button } from "@/components/ui/Button";
 import { ReplyBox } from "@/components/ui/Boxes";
+import { Tag } from "@/components/ui/Tag";
 import { Chip } from "@/components/ui/Chip";
 import { Counter, ErrorLine, FieldLabel, TextArea, TextInput } from "@/components/ui/Fields";
 import { Icon } from "@/components/ui/Icon";
@@ -21,14 +22,19 @@ import {
   type IdeaDraft,
   type MyIdea,
   type PostIdeaError,
+  type SimilarIdea,
+  type SimilarIdeasResult,
 } from "@/lib/ideas";
-import { categoryOf, pick, type Question } from "@/lib/youth";
-import { postIdea } from "@/server/ideas/actions";
+import { categoryOf, pick, type IdeaItem, type Question } from "@/lib/youth";
+import { findSimilarIdeas, postIdea } from "@/server/ideas/actions";
 
 /*
  * New idea sheet (brief 5.5, design "create"): title (required) and description (optional, decision Q2),
  * the idea generator, category chips, place chips (Q1), "Vill du hjälpa till" toggle, privacy line, Posta.
  * After posting the same sheet shows the confirmation: published, or held until staff have looked at it.
+ * Duplicate hint (decision Q9, plan N1-31 to N1-34, NEW: not in the design file): when Posta is pressed, up to 2
+ * similar ideas that still compete are shown first, with "Rösta i stället", "Posta ändå" and "Ändra min idé".
+ * Nothing is looked up while typing; if the lookup fails, posting goes on as normal.
  */
 
 type Suggestion = { cat: GeneratorCategory; index: number };
@@ -48,7 +54,10 @@ export function NewIdeaSheet({
   onSeeMine,
   onSignedOut,
   toast,
+  onVote,
+  findSimilar = findSimilarIdeas,
   initialResult = null,
+  initialSimilar = null,
 }: {
   draft: IdeaDraft;
   onDraft: (draft: IdeaDraft) => void;
@@ -60,8 +69,14 @@ export function NewIdeaSheet({
   /** The session ended while the sheet was open: sign in again, then post. */
   onSignedOut: (retry: () => void) => void;
   toast: (message: string) => void;
+  /** Votes for a similar idea instead of posting. Without it the duplicate hint is not shown. Resolves to false on failure. */
+  onVote?: (idea: IdeaItem) => Promise<boolean>;
+  /** Development review page: sample similar ideas instead of the server action. */
+  findSimilar?: (input: { title: string; description: string }) => Promise<SimilarIdeasResult>;
   /** Development review page only: start on the confirmation. */
   initialResult?: { held: boolean; idea: MyIdea } | null;
+  /** Development review page only: start on the duplicate hint. */
+  initialSimilar?: SimilarIdea[] | null;
 }) {
   const { t, locale } = useI18n();
   const [genOpen, setGenOpen] = useState(false);
@@ -71,6 +86,10 @@ export function NewIdeaSheet({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ held: boolean; idea: MyIdea } | null>(initialResult);
   const [flash, setFlash] = useState(0);
+  const [similar, setSimilar] = useState<SimilarIdea[] | null>(initialSimilar);
+  /** Similar ideas voted for from the hint in this sheet. */
+  const [votedHere, setVotedHere] = useState<ReadonlySet<string>>(new Set());
+  const [voting, setVoting] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
   const set = (patch: Partial<IdeaDraft>) => {
@@ -99,15 +118,25 @@ export function NewIdeaSheet({
     el.classList.add("animate-flash");
   }, [flash]);
 
-  const submit = async (e?: FormEvent) => {
+  const submit = async (e?: FormEvent, skipHint = false) => {
     e?.preventDefault();
     if (busy) return;
     if (draftProblem(draft)) {
       setError("missing");
+      setSimilar(null);
       return;
     }
     setBusy(true);
     setError(null);
+    if (!skipHint && onVote && features.duplicateHint) {
+      const found = await findSimilar({ title: draft.title, description: draft.description }).catch(() => null);
+      if (found?.ok && found.ideas.length > 0) {
+        setBusy(false);
+        setSimilar(found.ideas);
+        return;
+      }
+      // No similar ideas, or the lookup failed (signed out, too many, offline): post as normal.
+    }
     const result = await postIdea(draft).catch(() => ({ ok: false as const, error: "generic" as const }));
     setBusy(false);
     if (result.ok) {
@@ -116,11 +145,17 @@ export function NewIdeaSheet({
       return;
     }
     if (result.error === "signedOut") {
-      onSignedOut(() => void submit());
+      onSignedOut(() => void submit(undefined, true));
       return;
     }
     setError(result.error);
   };
+
+  function postErrorText(e: PostIdeaError | "missing" | null): string | null {
+    if (e === "missing" || e === "invalid") return t("err");
+    if (!e) return null;
+    return t(`postErrors.${e as Exclude<PostIdeaError, "signedOut" | "invalid">}`, { day: limits.ideasPerDay, week: limits.ideasPerWeek });
+  }
 
   if (done) {
     return (
@@ -139,16 +174,36 @@ export function NewIdeaSheet({
     );
   }
 
+  if (similar) {
+    return (
+      <SimilarHint
+        ideas={similar}
+        votedHere={votedHere}
+        voting={voting}
+        busy={busy}
+        errorText={postErrorText(error)}
+        onClose={onClose}
+        onBack={() => setSimilar(null)}
+        onPost={() => void submit(undefined, true)}
+        onVote={async (idea) => {
+          if (!onVote || voting) return;
+          setVoting(idea.id);
+          const ok = await onVote(idea).catch(() => false);
+          setVoting(null);
+          if (ok) {
+            setVotedHere((prev) => new Set(prev).add(idea.id));
+            toast(t("similar.votedToast"));
+          }
+        }}
+      />
+    );
+  }
+
   const titleCount = charCount(draft.title);
   const descCount = charCount(draft.description);
   const missingTitle = error === "missing" && charCount(draft.title.trim()) < limits.ideaTitleMin;
   const missingCategory = error === "missing" && !draft.category;
-  const errorText =
-    error === "missing" || error === "invalid"
-      ? t("err")
-      : error
-        ? t(`postErrors.${error as Exclude<PostIdeaError, "signedOut" | "invalid">}`, { day: limits.ideasPerDay, week: limits.ideasPerWeek })
-        : null;
+  const errorText = postErrorText(error);
 
   return (
     <>
@@ -303,6 +358,81 @@ export function NewIdeaSheet({
             <ErrorLine message={errorText} />
           </div>
         </form>
+      </SheetBody>
+    </>
+  );
+}
+
+/** Duplicate hint: similar ideas that still compete, each with Rösta i stället or Du har röstat. */
+function SimilarHint({
+  ideas,
+  votedHere,
+  voting,
+  busy,
+  errorText,
+  onClose,
+  onBack,
+  onPost,
+  onVote,
+}: {
+  ideas: readonly SimilarIdea[];
+  votedHere: ReadonlySet<string>;
+  voting: string | null;
+  busy: boolean;
+  errorText: string | null;
+  onClose: () => void;
+  onBack: () => void;
+  onPost: () => void;
+  onVote: (idea: SimilarIdea) => void;
+}) {
+  const { t, tp } = useI18n();
+  return (
+    <>
+      <SheetTitle title={t("similar.title")} onClose={onClose} />
+      <SheetBody>
+        <p className="mt-1 text-[14px] leading-[1.45] text-muted">{t("similar.body")}</p>
+        <ul aria-live="polite">
+          {ideas.map((idea, i) => {
+            const cat = categoryOf(idea.category);
+            const voted = idea.voted || votedHere.has(idea.id);
+            const votes = idea.totalVotes + (votedHere.has(idea.id) && !idea.voted ? 1 : 0);
+            return (
+              <li
+                key={idea.id}
+                style={{ "--cc": cat.color, "--cc-text": cat.text, animationDelay: `${i * 0.05}s` } as CSSProperties}
+                className="mt-2.5 animate-rise rounded-list border tint-8 px-4 py-3.5"
+              >
+                <span className="flex items-center justify-between gap-2.5">
+                  <span className="text-on-tint text-[14px] leading-normal font-bold">{t(`categories.${idea.category}`)}</span>
+                  <span className="text-[13px] leading-normal font-semibold text-muted">{tp("votes", votes)}</span>
+                </span>
+                <span className="mt-2 block text-list-title">{idea.title}</span>
+                {idea.description && (
+                  <span className="mt-1 line-clamp-2 block text-[14px] leading-[1.45] text-(color:--color-body)">{idea.description}</span>
+                )}
+                <span className="mt-3 flex justify-end">
+                  {voted ? (
+                    <Tag className="inline-flex items-center gap-1">
+                      <Icon name="check" size={14} stroke={2.6} />
+                      {t("similar.youVoted")}
+                    </Tag>
+                  ) : (
+                    <Button small aria-busy={voting === idea.id} disabled={voting !== null || busy} onClick={() => onVote(idea)}>
+                      {t("similar.voteInstead")}
+                    </Button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <Button className="mt-[18px] w-full" variant={ideas.some((i) => votedHere.has(i.id)) ? "secondary" : "primary"} disabled={busy || voting !== null} onClick={onPost}>
+          {busy ? t("posting") : t("similar.postAnyway")}
+        </Button>
+        <Button variant="secondary" className="mt-2.5 w-full" disabled={busy} onClick={onBack}>
+          {t("similar.back")}
+        </Button>
+        <ErrorLine message={errorText} />
       </SheetBody>
     </>
   );

@@ -45,15 +45,26 @@ export function MineScreen() {
   else
     body = (
       <ul>
-        {myIdeas.map((idea) => (
-          <li key={idea.id}>
-            <MyIdeaCard
-              idea={idea}
-              onOpen={idea.visibility === "public" ? () => openDetail(idea) : undefined}
-              onDelete={idea.status === "new" && idea.visibility !== "removed" ? () => deleteIdea(idea) : undefined}
-            />
-          </li>
-        ))}
+        {myIdeas.map((idea) => {
+          // A merged idea opens the idea it now belongs to (plan N1-19) and can no longer be deleted.
+          const kept = idea.merge?.kept ?? null;
+          const open = idea.merge
+            ? kept && idea.visibility === "public"
+              ? () => openDetail(kept)
+              : undefined
+            : idea.visibility === "public"
+              ? () => openDetail(idea)
+              : undefined;
+          return (
+            <li key={idea.id}>
+              <MyIdeaCard
+                idea={idea}
+                onOpen={open}
+                onDelete={!idea.merge && idea.status === "new" && idea.visibility !== "removed" ? () => deleteIdea(idea) : undefined}
+              />
+            </li>
+          );
+        })}
       </ul>
     );
 

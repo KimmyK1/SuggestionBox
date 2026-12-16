@@ -277,18 +277,20 @@ export async function getIdeaByShortId(shortId: string): Promise<IdeaItem | null
   return toIdea(data, (ranking.data as RankRow[] | null)?.find((r) => r.idea_id === data.id));
 }
 
+export type IdeaLink = { kind: "idea"; shortId: string } | { kind: "merged"; shortId: string } | { kind: "removed" };
+
 /**
- * True when the short id belongs to an idea a moderator removed. Nothing else about it is
- * read, so the reason and the author never leave the server (brief 5.4).
+ * Where a link to an idea leads (brief 5.4, plan N1-23): the idea itself, the idea it was merged into, or
+ * "removed". Null for unknown and held ideas (404). Only the kept idea's short id is read, so the reason, the
+ * author and the merged idea's text never leave the server.
  */
-export async function isRemovedIdea(shortId: string): Promise<boolean> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("ideas")
-    .select("visibility")
-    .eq("short_id", shortId)
-    .is("merged_into", null)
-    .maybeSingle<{ visibility: string }>();
-  if (error) fail("idea", error);
-  return data?.visibility === "removed";
+export async function resolveIdeaLink(shortId: string): Promise<IdeaLink | null> {
+  const { data, error } = await createAdminClient()
+    .rpc("resolve_idea_link", { p_short_id: shortId })
+    .maybeSingle<{ kind: string | null; short_id: string | null }>();
+  if (error) fail("idea link", error);
+  if (!data?.kind) return null;
+  if (data.kind === "removed") return { kind: "removed" };
+  if (!data.short_id) return null;
+  return data.kind === "merged" ? { kind: "merged", shortId: data.short_id } : { kind: "idea", shortId: data.short_id };
 }

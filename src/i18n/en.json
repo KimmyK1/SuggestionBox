@@ -489,7 +489,10 @@
       "unchanged": "Nothing changed.",
       "self": "You can't change your own account.",
       "exists": "There is already an account with that email address.",
-      "used": "The invitation has already been used. They sign in on the sign-in page and set up two-step verification there."
+      "used": "The invitation has already been used. They sign in on the sign-in page and set up two-step verification there.",
+      "cycleClosing": "The month is closing right now. Try again in a little while.",
+      "expired": "The time for undoing it has passed.",
+      "laterMerge": "These ideas were merged again later. Undo the later merge first."
     },
     "queue": {
       "title": "Queue",
@@ -497,12 +500,14 @@
       "tabs": {
         "unreviewed": "Not reviewed",
         "held": "Held",
-        "reported": "Reported"
+        "reported": "Reported",
+        "duplicates": "Duplicates"
       },
       "intro": {
         "unreviewed": "New ideas that everyone can already see. Review them and remove anything that breaks the rules.",
         "held": "Ideas stopped by a hold rule. They stay hidden until someone approves them.",
-        "reported": "Ideas that young people have reported. They stay visible until someone decides."
+        "reported": "Ideas that young people have reported. They stay visible until someone decides.",
+        "duplicates": "Ideas that look alike. Pick the idea to keep and merge, or dismiss the suggestion. Nothing is merged automatically."
       },
       "empty": {
         "unreviewed": "Everything is reviewed.",
@@ -537,8 +542,14 @@
         "approved": "The idea is published.",
         "edited": "The change is saved.",
         "removed": "The idea is removed.",
-        "reportsClosed": "The reports are closed and the idea stays."
-      }
+        "reportsClosed": "The reports are closed and the idea stays.",
+        "merged": "The ideas are merged.",
+        "dismissed": "The suggestion is dismissed and will not show again.",
+        "undone": "The merge is undone."
+      },
+      "merge": "Merge",
+      "mergedHere_one": "1 idea merged into this one",
+      "mergedHere_other": "{n} ideas merged into this one"
     },
     "rules": {
       "personnummer": "Personal identity number",
@@ -560,7 +571,9 @@
       "note": "Note for other moderators (optional)",
       "authorSees": "The author sees \"Removed\" and the reason, but not the note.",
       "confirm": "Remove",
-      "pickReason": "Choose a reason."
+      "pickReason": "Choose a reason.",
+      "hasMerged_one": "1 idea is merged into this one. Undo the merge first if it should stay.",
+      "hasMerged_other": "{n} ideas are merged into this one. Undo the merge first if they should stay."
     },
     "cancel": "Cancel",
     "close": "Close",
@@ -590,8 +603,13 @@
         "invite": "Invited",
         "reinvite": "Sent a new invitation",
         "deactivate": "Deactivated",
-        "reactivate": "Reactivated"
-      }
+        "reactivate": "Reactivated",
+        "merge": "Merged",
+        "dismiss_merge": "Dismissed suggestion",
+        "undo_merge": "Undid merge"
+      },
+      "kept": "Kept",
+      "merged": "Merged"
     },
     "admin": {
       "title": "Admin",
@@ -628,6 +646,64 @@
       "deactivated": "The account is deactivated.",
       "reactivated": "The account is reactivated.",
       "resent": "A new invitation has been sent to {email}."
+    },
+    "duplicates": {
+      "empty": "No similar ideas right now.",
+      "similarity": "{n}% alike",
+      "combined_one": "1 vote together",
+      "combined_other": "{n} votes together",
+      "combinedNote": "Someone who voted for more than one counts once.",
+      "keep": "Keep",
+      "include": "Include",
+      "kept": "Kept",
+      "onlyKeep": "Can only be kept",
+      "onlyKeepHint": "The idea has moved on from New, so it cannot be merged into another idea. Other ideas can be merged into it.",
+      "topNow": "In the top 5 right now",
+      "dismiss": "Dismiss",
+      "showing": "Showing the {n} closest suggestions.",
+      "recentTitle": "Recent merges",
+      "recentIntro": "An admin can undo a merge for {days} days.",
+      "recentEmpty": "No merges in the last {days} days.",
+      "undo": "Undo",
+      "undoUntil": "Can be undone until {date}",
+      "by": "by {name}",
+      "keptLabel": "Kept",
+      "mergedLabel": "Merged",
+      "missing": "The idea no longer exists"
+    },
+    "mergeDialog": {
+      "title": "Merge ideas",
+      "intro": "Pick ideas about the same thing and which one to keep.",
+      "searchLabel": "Search ideas",
+      "search": "Search",
+      "searching": "Searching…",
+      "noResults": "No similar ideas found. Try other words.",
+      "thisIdea": "This idea",
+      "what": "Votes are added up and nobody is counted twice. The other ideas leave the lists and their links lead to the kept idea. Authors and voters follow it.",
+      "undoNote": "An admin can undo it for {days} days.",
+      "editText": "Change the text of the kept idea",
+      "editNote": "The original is kept in the log for 30 days.",
+      "confirm": "Merge",
+      "problems": {
+        "noOthers": "Pick at least one idea to merge with.",
+        "notNew": "Only ideas with status New can be merged into another idea. Pick another idea to keep."
+      }
+    },
+    "undoDialog": {
+      "title": "Undo merge",
+      "body": "The ideas become separate again with their own votes. A changed text on the kept idea is not changed back.",
+      "confirm": "Undo the merge"
     }
+  },
+  "mergedTag": "Merged",
+  "mergedNote": "Merged with a similar idea",
+  "similar": {
+    "title": "Similar ideas already exist",
+    "body": "Vote for one of them instead, so it gets more support. Or post your own idea anyway.",
+    "voteInstead": "Vote instead",
+    "youVoted": "You voted",
+    "postAnyway": "Post anyway",
+    "back": "Edit my idea",
+    "votedToast": "Your vote is saved."
   }
 }

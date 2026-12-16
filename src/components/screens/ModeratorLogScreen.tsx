@@ -8,11 +8,30 @@ import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { LogEntry } from "@/lib/moderator";
 
 /* Moderation log (NEW, brief 5.15): who did what, when and why. Newest first, page by page. */
+
+/** Merge rows (plan N1-37): the kept idea and the merged ones; a dismissed suggestion lists its ideas. */
+function MergeTitles({ action, titles }: { action: string; titles: string[] }) {
+  const { t } = useI18n();
+  if (action === "dismiss_merge") return <span className="font-semibold">{titles.join(" + ")}</span>;
+  const [kept, ...merged] = titles;
+  return (
+    <div className="text-[13.5px] leading-[1.45]">
+      <div>
+        <span className="text-muted">{t("mod.log.kept")}: </span>
+        <span className="font-semibold">{kept}</span>
+      </div>
+      <div>
+        <span className="text-muted">{t("mod.log.merged")}: </span>
+        {merged.join(", ")}
+      </div>
+    </div>
+  );
+}
 export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEntry[]; page: number; hasMore: boolean }) {
   const { t, locale } = useI18n();
 
   const actionLabel = (action: string) =>
-    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, deactivate: 1, reactivate: 1 }
+    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1 }
       ? t(`mod.log.actions.${action}` as Parameters<typeof t>[0])
       : action;
 
@@ -51,7 +70,9 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
                   <td className="py-3 pr-4 font-semibold whitespace-nowrap">{e.actorName ?? t("mod.log.unknownActor")}</td>
                   <td className="py-3 pr-4 whitespace-nowrap">{actionLabel(e.action)}</td>
                   <td className="max-w-[380px] py-3 pr-4">
-                    {e.targetLabel ? (
+                    {e.mergeTitles ? (
+                      <MergeTitles action={e.action} titles={e.mergeTitles} />
+                    ) : e.targetLabel ? (
                       e.targetShortId ? (
                         <a href={`/i/${e.targetShortId}`} target="_blank" rel="noreferrer" className="font-semibold text-primary underline-offset-2 hover:underline">
                           {e.targetLabel}

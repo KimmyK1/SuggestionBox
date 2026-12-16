@@ -61,6 +61,14 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
 
+### Merging duplicate ideas (phase 7)
+
+If you applied `schema.sql` before phase 7, run `supabase/updates/phase-7.sql` once in the SQL editor, after `phase-6.sql`. It adds the similarity search (pg_trgm with the synonym list from `src/config/app.ts`), the merge, dismiss and undo functions (each one checks the account and writes the moderation log in the same transaction), the lookup that sends a merged idea's link to the idea it was merged into, and the changes to voting and Mina idéer that count a merged family's voters once. It is safe to run again. New projects already have it. No new scheduled job.
+
+To check it, run `supabase/checks/phase-7.sql` in the SQL editor. It makes test accounts and ideas, merges, dismisses and undoes, shows one PASS or FAIL row per check and then undoes everything.
+
+The app needs `phase-7.sql` before it is used with this code: Mina idéer and links to ideas read the new columns and functions.
+
 ### Moderator area (phase 6)
 
 If you applied `schema.sql` before phase 6, run `supabase/updates/phase-6.sql` once in the SQL editor, then run `supabase/cron.sql` again (it adds the moderation log job). It adds staff names, the report function, the moderator functions (each one checks the account and writes the moderation log in the same transaction) and the staff list for the admin page. It is safe to run again. New projects already have it.

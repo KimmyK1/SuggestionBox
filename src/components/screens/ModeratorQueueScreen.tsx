@@ -1,60 +1,89 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { categories, limits, moderator, removeReasons } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
-import { Card, formatDateTime, ModDialog, PageHeader, RowButton, StatusLine, TabLinks } from "@/components/moderator/ModUi";
+import { MergeSearchDialogBody } from "@/components/moderator/MergeDialog";
+import {
+  Card,
+  formatDateTime,
+  ModDialog,
+  PageHeader,
+  RowButton,
+  StatusLine,
+  TabLinks,
+  useModActions,
+} from "@/components/moderator/ModUi";
 import { Button } from "@/components/ui/Button";
 import { Counter, FieldLabel, TextArea, TextInput } from "@/components/ui/Fields";
 import { Option } from "@/components/ui/Option";
 import { charCount } from "@/lib/ideas";
 import { moderatorPaths } from "@/lib/moderatorAccess";
-import { queueTabs, type ModActionResult, type QueueData, type QueueIdea, type RemoveReasonKey } from "@/lib/moderator";
+import {
+  duplicatesSlug,
+  queueTabs,
+  type MergeSearchResult,
+  type QueueCounts,
+  type QueueData,
+  type QueueIdea,
+  type QueueTab,
+  type RemoveReasonKey,
+} from "@/lib/moderator";
 import { placeName } from "@/lib/youth";
-import { approveIdea, editIdea, markReviewed, removeIdea } from "@/server/moderator/actions";
+import { approveIdea, editIdea, markReviewed, mergeIdeas, removeIdea } from "@/server/moderator/actions";
 
 /*
- * Kö (NEW, brief 5.8 and 5.15): tabs Ej granskat, Pausade and Anmälda.
+ * Kö (NEW, brief 5.8, 5.9 and 5.15): tabs Ej granskat, Pausade, Anmälda and Dubbletter (its own screen).
  * Ej granskat: public ideas nobody has reviewed; mark one, the selected ones, or all shown as reviewed.
  * Pausade: ideas held by a hold rule; approve (optionally after editing) or remove.
  * Anmälda: public ideas with open reports; mark as reviewed (closes the reports, keeps the idea), edit or remove.
- * Authors and reporters are anonymous handles only.
+ * Public rows also have Slå ihop (plan N1-29). Authors and reporters are anonymous handles only.
  */
 
-type Dialog = { kind: "edit"; idea: QueueIdea } | { kind: "remove"; idea: QueueIdea } | null;
+/** The four tabs of Kö. The Dubbletter count is shown only when it was computed. */
+export function QueueTabLinks({ basePath, current, counts }: { basePath: string; current: QueueTab | "duplicates"; counts: QueueCounts }) {
+  const { t } = useI18n();
+  return (
+    <TabLinks
+      label={t("mod.queue.tabsLabel")}
+      tabs={[
+        ...queueTabs.map((q) => ({
+          href: `${basePath}?flik=${q.slug}`,
+          label: t(`mod.queue.tabs.${q.key}`),
+          count: counts[q.key],
+          current: q.key === current,
+        })),
+        {
+          href: `${basePath}?flik=${duplicatesSlug}`,
+          label: t("mod.queue.tabs.duplicates"),
+          count: counts.duplicates,
+          current: current === "duplicates",
+        },
+      ]}
+    />
+  );
+}
 
-export function ModeratorQueueScreen({ queue, basePath = moderatorPaths.queue }: { queue: QueueData; basePath?: string }) {
+type Dialog = { kind: "edit"; idea: QueueIdea } | { kind: "remove"; idea: QueueIdea } | { kind: "merge"; idea: QueueIdea } | null;
+
+export function ModeratorQueueScreen({
+  queue,
+  basePath = moderatorPaths.queue,
+  search,
+}: {
+  queue: QueueData;
+  basePath?: string;
+  /** Development review page: sample results in the Slå ihop dialog. */
+  search?: (input: { ideaId: string; query: string }) => Promise<MergeSearchResult>;
+}) {
   const { t, tp, locale } = useI18n();
-  const router = useRouter();
-  const [refreshing, startRefresh] = useTransition();
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const { act, busy, busyId, message } = useModActions();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog>(null);
   const { tab, items, counts } = queue;
 
   // Ids that are no longer in the list (handled here or by someone else) leave the selection.
   const shownSelected = items.filter((i) => selected.has(i.id)).map((i) => i.id);
-
-  const finish = (result: ModActionResult, done: string) => {
-    if (result.ok) setMessage({ text: done, tone: "ok" });
-    else if (result.error === "session") {
-      router.replace(moderatorPaths.login);
-      return;
-    } else setMessage({ text: t(`mod.errors.${result.error}`), tone: "error" });
-    startRefresh(() => router.refresh());
-  };
-
-  const act = async (key: string, action: () => Promise<ModActionResult>, done: string): Promise<boolean> => {
-    if (busyId) return false;
-    setBusyId(key);
-    setMessage(null);
-    const result = await action().catch((): ModActionResult => ({ ok: false, error: "generic" }));
-    setBusyId(null);
-    finish(result, done);
-    return result.ok;
-  };
 
   const markMany = (ids: string[]) =>
     act("bulk", () => markReviewed({ ids, closeReports: false }), tp("mod.queue.done.reviewed", ids.length)).then((ok) => {
@@ -70,20 +99,11 @@ export function ModeratorQueueScreen({ queue, basePath = moderatorPaths.queue }:
     });
 
   const allSelected = items.length > 0 && shownSelected.length === items.length;
-  const busy = busyId !== null || refreshing;
 
   return (
     <>
       <PageHeader title={t("mod.queue.title")} intro={t(`mod.queue.intro.${tab}`)}>
-        <TabLinks
-          label={t("mod.queue.tabsLabel")}
-          tabs={queueTabs.map((q) => ({
-            href: `${basePath}?flik=${q.slug}`,
-            label: t(`mod.queue.tabs.${q.key}`),
-            count: counts[q.key],
-            current: q.key === tab,
-          }))}
-        />
+        <QueueTabLinks basePath={basePath} current={tab} counts={counts} />
       </PageHeader>
 
       <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-3">
@@ -160,6 +180,7 @@ export function ModeratorQueueScreen({ queue, basePath = moderatorPaths.queue }:
                             · {t("mod.queue.open")}
                           </a>
                         )}
+                        {idea.mergedCount > 0 && <span>· {tp("mod.queue.mergedHere", idea.mergedCount)}</span>}
                       </div>
                     </td>
                     {tab === "held" && (
@@ -217,6 +238,11 @@ export function ModeratorQueueScreen({ queue, basePath = moderatorPaths.queue }:
                         <RowButton disabled={busy} onClick={() => setDialog({ kind: "edit", idea })}>
                           {t("mod.queue.edit")}
                         </RowButton>
+                        {idea.visibility === "public" && (
+                          <RowButton disabled={busy} onClick={() => setDialog({ kind: "merge", idea })}>
+                            {t("mod.queue.merge")}
+                          </RowButton>
+                        )}
                         <RowButton tone="danger" disabled={busy} onClick={() => setDialog({ kind: "remove", idea })}>
                           {t("mod.queue.remove")}
                         </RowButton>
@@ -243,6 +269,23 @@ export function ModeratorQueueScreen({ queue, basePath = moderatorPaths.queue }:
             onCancel={() => setDialog(null)}
             onSave={async (title, description) => {
               const ok = await act(dialog.idea.id, () => editIdea({ id: dialog.idea.id, title, description }), t("mod.queue.done.edited"));
+              if (ok) setDialog(null);
+            }}
+          />
+        )}
+      </ModDialog>
+
+      <ModDialog open={dialog?.kind === "merge"} title={t("mod.mergeDialog.title")} onClose={() => setDialog(null)} wide>
+        {dialog?.kind === "merge" && (
+          <MergeSearchDialogBody
+            key={dialog.idea.id}
+            ideaId={dialog.idea.id}
+            busy={busy}
+            error={message?.tone === "error" ? message.text : null}
+            search={search}
+            onCancel={() => setDialog(null)}
+            onMerge={async (input) => {
+              const ok = await act(dialog.idea.id, () => mergeIdeas(input), t("mod.queue.done.merged"));
               if (ok) setDialog(null);
             }}
           />
@@ -322,7 +365,7 @@ function RemoveForm({
   onCancel: () => void;
   onRemove: (reason: RemoveReasonKey, note: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, tp } = useI18n();
   const [reason, setReason] = useState<RemoveReasonKey | null>(null);
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
@@ -335,6 +378,11 @@ function RemoveForm({
       }}
     >
       <p className="mb-4 text-[15px] leading-[1.4] font-bold">{idea.title}</p>
+      {idea.mergedCount > 0 && (
+        <p className="mb-4 rounded-sm-btn bg-amber-soft px-3 py-2 text-[13.5px] leading-[1.45] font-semibold text-amber-text">
+          {tp("mod.removeDialog.hasMerged", idea.mergedCount)}
+        </p>
+      )}
       <div role="radiogroup" aria-label={t("mod.removeDialog.reason")}>
         <div className="mb-2 text-label">{t("mod.removeDialog.reason")}</div>
         {removeReasons.map((key) => (

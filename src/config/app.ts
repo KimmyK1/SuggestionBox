@@ -202,6 +202,24 @@ export const synonyms: readonly string[][] = [
 ];
 export const similarityThreshold = 0.35;
 
+/* Merging duplicates (brief 5.9, plan section N). The undo window is retention.mergeUndoDays. */
+export const merging = {
+  /** Suggestion groups shown in the Dubbletter tab at a time. */
+  groupsShown: 20,
+  /** Most ideas in one suggested group, the kept idea included. */
+  maxGroupSize: 6,
+  /** Similar pairs read from the database before grouping. */
+  pairsRead: 400,
+  /** Ideas listed in the Slå ihop dialog. */
+  searchResults: 8,
+  /** Duplicate hint before posting (decision Q9): at most this many similar ideas. */
+  duplicateHintMax: 2,
+  /** Duplicate hint lookups per person per hour. */
+  duplicateChecksPerHour: 30,
+  /** Merges listed with Ångra (admins) under the Dubbletter tab. */
+  recentMergesShown: 20,
+};
+
 /* Idea generator (brief 5.5): 5 generator categories, each mapped to a form category. */
 export const generatorCategories = ["sport", "kultur", "ute", "tech", "social"] as const satisfies readonly CategoryKey[];
 export const generatorSuggestionsShown = 3;

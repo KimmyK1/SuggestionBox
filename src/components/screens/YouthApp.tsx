@@ -328,6 +328,9 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const voted = useCallback((id: string) => hasVoted(id, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
   const live = useCallback((idea: IdeaItem) => withOwnVote(idea, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
 
+  /* Duplicate hint (decision Q9): a vote for a similar idea instead of posting. */
+  const voteInstead = useCallback((idea: IdeaItem) => setVote(idea, true), [setVote]);
+
   const seeMine = useCallback(() => {
     hideSheet({ restoreFocus: false });
     goTab("mine");
@@ -512,6 +515,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                   onSeeMine={seeMine}
                   onSignedOut={signInAgain}
                   toast={toast}
+                  onVote={voteInstead}
                 />
               )}
             </Sheet>

@@ -489,7 +489,10 @@
       "unchanged": "Inget ändrades.",
       "self": "Du kan inte ändra ditt eget konto.",
       "exists": "Det finns redan ett konto med den e-postadressen.",
-      "used": "Inbjudan är redan använd. Personen loggar in på inloggningssidan och ställer in tvåstegsverifiering där."
+      "used": "Inbjudan är redan använd. Personen loggar in på inloggningssidan och ställer in tvåstegsverifiering där.",
+      "cycleClosing": "Månaden stängs just nu. Försök igen om en stund.",
+      "expired": "Tiden för att ångra har gått ut.",
+      "laterMerge": "Idéerna har slagits ihop igen senare. Ångra den senare sammanslagningen först."
     },
     "queue": {
       "title": "Kö",
@@ -497,12 +500,14 @@
       "tabs": {
         "unreviewed": "Ej granskat",
         "held": "Pausade",
-        "reported": "Anmälda"
+        "reported": "Anmälda",
+        "duplicates": "Dubbletter"
       },
       "intro": {
         "unreviewed": "Nya idéer som redan syns för alla. Granska dem och ta bort det som bryter mot reglerna.",
         "held": "Idéer som en spärregel har stoppat. De syns inte förrän någon godkänner dem.",
-        "reported": "Idéer som ungdomar har anmält. De syns tills någon har tagit ställning."
+        "reported": "Idéer som ungdomar har anmält. De syns tills någon har tagit ställning.",
+        "duplicates": "Idéer som liknar varandra. Välj vilken idé som ska behållas och slå ihop, eller avfärda förslaget. Inget slås ihop automatiskt."
       },
       "empty": {
         "unreviewed": "Allt är granskat.",
@@ -537,8 +542,14 @@
         "approved": "Idén är publicerad.",
         "edited": "Ändringen är sparad.",
         "removed": "Idén är borttagen.",
-        "reportsClosed": "Anmälningarna är stängda och idén är kvar."
-      }
+        "reportsClosed": "Anmälningarna är stängda och idén är kvar.",
+        "merged": "Idéerna är ihopslagna.",
+        "dismissed": "Förslaget är avfärdat och visas inte igen.",
+        "undone": "Sammanslagningen är ångrad."
+      },
+      "merge": "Slå ihop",
+      "mergedHere_one": "1 idé ihopslagen hit",
+      "mergedHere_other": "{n} idéer ihopslagna hit"
     },
     "rules": {
       "personnummer": "Personnummer",
@@ -560,7 +571,9 @@
       "note": "Kommentar till andra moderatorer (valfritt)",
       "authorSees": "Den som skrev idén ser \"Borttagen\" och anledningen, men inte kommentaren.",
       "confirm": "Ta bort",
-      "pickReason": "Välj en anledning."
+      "pickReason": "Välj en anledning.",
+      "hasMerged_one": "1 idé är ihopslagen med den här. Ångra sammanslagningen först om den ska finnas kvar.",
+      "hasMerged_other": "{n} idéer är ihopslagna med den här. Ångra sammanslagningen först om de ska finnas kvar."
     },
     "cancel": "Avbryt",
     "close": "Stäng",
@@ -590,8 +603,13 @@
         "invite": "Bjöd in",
         "reinvite": "Skickade ny inbjudan",
         "deactivate": "Inaktiverade",
-        "reactivate": "Aktiverade"
-      }
+        "reactivate": "Aktiverade",
+        "merge": "Slog ihop",
+        "dismiss_merge": "Avfärdade förslag",
+        "undo_merge": "Ångrade sammanslagning"
+      },
+      "kept": "Behölls",
+      "merged": "Ihopslagna"
     },
     "admin": {
       "title": "Admin",
@@ -628,6 +646,64 @@
       "deactivated": "Kontot är inaktiverat.",
       "reactivated": "Kontot är aktiverat.",
       "resent": "En ny inbjudan är skickad till {email}."
+    },
+    "duplicates": {
+      "empty": "Inga liknande idéer just nu.",
+      "similarity": "{n} % lika",
+      "combined_one": "1 röst tillsammans",
+      "combined_other": "{n} röster tillsammans",
+      "combinedNote": "Den som har röstat på flera räknas en gång.",
+      "keep": "Behåll",
+      "include": "Ta med",
+      "kept": "Behålls",
+      "onlyKeep": "Kan bara behållas",
+      "onlyKeepHint": "Idén har gått vidare från Ny, så den kan inte slås ihop med en annan idé. Andra idéer kan slås ihop med den.",
+      "topNow": "I topp 5 just nu",
+      "dismiss": "Avfärda",
+      "showing": "Visar de {n} förslag som liknar varandra mest.",
+      "recentTitle": "Senaste sammanslagningar",
+      "recentIntro": "En admin kan ångra en sammanslagning i {days} dagar.",
+      "recentEmpty": "Inga sammanslagningar de senaste {days} dagarna.",
+      "undo": "Ångra",
+      "undoUntil": "Kan ångras till {date}",
+      "by": "av {name}",
+      "keptLabel": "Behölls",
+      "mergedLabel": "Ihopslagna",
+      "missing": "Idén finns inte längre"
+    },
+    "mergeDialog": {
+      "title": "Slå ihop idéer",
+      "intro": "Välj idéer som handlar om samma sak och vilken av dem som ska behållas.",
+      "searchLabel": "Sök bland idéer",
+      "search": "Sök",
+      "searching": "Söker…",
+      "noResults": "Inga liknande idéer hittades. Sök med andra ord.",
+      "thisIdea": "Den här idén",
+      "what": "Rösterna räknas ihop och ingen räknas två gånger. De andra idéerna försvinner från listorna och deras länkar leder till idén som behålls. Skribenter och röstare följer den.",
+      "undoNote": "En admin kan ångra i {days} dagar.",
+      "editText": "Ändra texten på idén som behålls",
+      "editNote": "Originalet sparas i loggen i 30 dagar.",
+      "confirm": "Slå ihop",
+      "problems": {
+        "noOthers": "Välj minst en idé att slå ihop med.",
+        "notNew": "Bara idéer med status Ny kan slås ihop med en annan idé. Välj en annan idé att behålla."
+      }
+    },
+    "undoDialog": {
+      "title": "Ångra sammanslagning",
+      "body": "Idéerna blir egna idéer igen med sina egna röster. En ändrad text på idén som behölls ändras inte tillbaka.",
+      "confirm": "Ångra sammanslagningen"
     }
+  },
+  "mergedTag": "Ihopslagen",
+  "mergedNote": "Slogs ihop med en liknande idé",
+  "similar": {
+    "title": "Liknande idéer finns redan",
+    "body": "Rösta på en av dem i stället, så får den mer stöd. Eller posta din egen idé ändå.",
+    "voteInstead": "Rösta i stället",
+    "youVoted": "Du har röstat",
+    "postAnyway": "Posta ändå",
+    "back": "Ändra min idé",
+    "votedToast": "Din röst är sparad."
   }
 }

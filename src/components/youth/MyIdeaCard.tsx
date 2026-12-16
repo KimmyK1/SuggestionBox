@@ -14,6 +14,8 @@ import { categoryOf } from "@/lib/youth";
  * One of my ideas (design "li tint2" in Mina idéer): category tint, the category name where the design had the
  * idea code (codes are removed, brief section 3), status tag, title and stepper.
  * Held ideas show "Granskas"; removed ideas show "Borttagen" and the reason category instead of the stepper (brief 5.12).
+ * A merged idea keeps its own title with the tag "Ihopslagen" and shows the kept idea's status, stepper and
+ * combined count (plan N1-19, NEW: no merged state in the design file).
  */
 export function MyIdeaCard({
   idea,
@@ -26,10 +28,18 @@ export function MyIdeaCard({
   /** Shown while the idea is still Ny (decision Q24). */
   onDelete?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, tp } = useI18n();
   const cat = categoryOf(idea.category);
   const removed = idea.visibility === "removed";
-  const tag = removed ? (
+  const merge = idea.merge && !removed ? idea.merge : null;
+  // Status and stepper of the idea this one now belongs to.
+  const status = merge?.kept?.status ?? idea.status;
+  const tag = merge ? (
+    <>
+      <Tag tone="indigo">{t("mergedTag")}</Tag>
+      {merge.kept && <Tag tone={statusTone[merge.kept.status]}>{t(`status.${merge.kept.status}`)}</Tag>}
+    </>
+  ) : removed ? (
     <Tag tone="neutral">{t("removed")}</Tag>
   ) : idea.visibility === "held" ? (
     <Tag tone="amber">{t("checking")}</Tag>
@@ -47,14 +57,20 @@ export function MyIdeaCard({
         </span>
       </span>
       <span className="mt-2 block text-list-title">{idea.title}</span>
+      {merge && (
+        <span className="mt-1.5 block text-[13px] leading-normal font-medium text-muted">
+          {t("mergedNote")}
+          {merge.kept && ` · ${tp("votes", merge.kept.totalVotes)}`}
+        </span>
+      )}
       {removed ? (
         <span className="mt-1.5 block text-[13px] leading-normal font-medium text-muted">
           {t("removedReason", { reason: t(`removeReasons.${idea.removedReason ?? "other"}`) })}
         </span>
-      ) : (
+      ) : merge && !merge.kept ? null : (
         <span className="mt-3 block">
           <Stepper
-            status={idea.status}
+            status={status}
             notNowLabel={t("steps.notNow")}
             labels={{
               posted: t("steps.posted"),

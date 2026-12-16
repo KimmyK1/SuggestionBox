@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Locale } from "@/config/app";
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/components/ui/cn";
+import { moderatorPaths } from "@/lib/moderatorAccess";
+import type { ModActionResult } from "@/lib/moderator";
 
 /*
  * Building blocks of the moderator area (NEW, brief 7.5: desktop-first, denser, same tokens).
@@ -47,7 +51,8 @@ export function TabLinks({
   tabs,
 }: {
   label: string;
-  tabs: readonly { href: string; label: string; count: number; current: boolean }[];
+  /** count null: not computed (the Dubbletter tab is only counted when it is open). */
+  tabs: readonly { href: string; label: string; count: number | null; current: boolean }[];
 }) {
   return (
     <nav aria-label={label} className="inline-flex rounded-seg bg-seg-track p-[3px]">
@@ -62,14 +67,16 @@ export function TabLinks({
           )}
         >
           {tab.label}
-          <span
-            className={cn(
-              "min-w-6 rounded-full px-1.5 py-px text-center text-[12px] font-bold",
-              tab.current ? "bg-white/20 text-on-primary" : "bg-surface text-ink",
-            )}
-          >
-            {tab.count}
-          </span>
+          {tab.count !== null && (
+            <span
+              className={cn(
+                "min-w-6 rounded-full px-1.5 py-px text-center text-[12px] font-bold",
+                tab.current ? "bg-white/20 text-on-primary" : "bg-surface text-ink",
+              )}
+            >
+              {tab.count}
+            </span>
+          )}
         </Link>
       ))}
     </nav>
@@ -107,11 +114,14 @@ export function ModDialog({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Room for a list of ideas (Slå ihop). */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -129,7 +139,10 @@ export function ModDialog({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(560px,calc(100vw-32px))] rounded-sheet border border-line bg-sheet p-0 text-ink backdrop:bg-scrim"
+      className={cn(
+        "m-auto rounded-sheet border border-line bg-sheet p-0 text-ink backdrop:bg-scrim",
+        wide ? "w-[min(820px,calc(100vw-32px))]" : "w-[min(560px,calc(100vw-32px))]",
+      )}
     >
       {open && (
         <div className="p-6">
@@ -139,6 +152,35 @@ export function ModDialog({
       )}
     </dialog>
   );
+}
+
+/**
+ * Runs one moderator action at a time: shows the result message, sends an ended session to the sign-in page
+ * and refreshes the page data afterwards (handled here or by someone else, the list is then current).
+ */
+export function useModActions() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+
+  const act = async (key: string, action: () => Promise<ModActionResult>, done: string): Promise<boolean> => {
+    if (busyId) return false;
+    setBusyId(key);
+    setMessage(null);
+    const result = await action().catch((): ModActionResult => ({ ok: false, error: "generic" }));
+    setBusyId(null);
+    if (result.ok) setMessage({ text: done, tone: "ok" });
+    else if (result.error === "session") {
+      router.replace(moderatorPaths.login);
+      return false;
+    } else setMessage({ text: t(`mod.errors.${result.error}`), tone: "error" });
+    startRefresh(() => router.refresh());
+    return result.ok;
+  };
+
+  return { act, busyId, busy: busyId !== null || refreshing, message, setMessage };
 }
 
 /** Short message after an action, read out by screen readers. */

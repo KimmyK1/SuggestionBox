@@ -29,12 +29,24 @@ function exportedFunctions(source: string): { name: string; body: string }[] {
 describe("moderator server actions", () => {
   const source = read("server/moderator/actions.ts");
   const actions = exportedFunctions(source);
-  const adminOnly = ["inviteModerator", "resendInvite", "setModeratorActive"];
+  const adminOnly = ["inviteModerator", "resendInvite", "setModeratorActive", "undoMerge"];
 
   it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
   it("has the expected actions", () =>
     expect(actions.map((a) => a.name).sort()).toEqual(
-      ["approveIdea", "editIdea", "inviteModerator", "markReviewed", "removeIdea", "resendInvite", "setModeratorActive"].sort(),
+      [
+        "approveIdea",
+        "dismissDuplicates",
+        "editIdea",
+        "inviteModerator",
+        "markReviewed",
+        "mergeIdeas",
+        "removeIdea",
+        "resendInvite",
+        "searchMergeIdeas",
+        "setModeratorActive",
+        "undoMerge",
+      ].sort(),
     ));
   it.each(actions.map((a) => [a.name, a.body] as const))("%s checks the role before anything else", (name, body) => {
     const firstLine = body.split("\n").find((line, n) => n > 0 && line.trim() !== "")?.trim();
@@ -42,7 +54,7 @@ describe("moderator server actions", () => {
       ? "const staff = await requireStaffAction({ admin: true });"
       : "const staff = await requireStaffAction();";
     expect(firstLine).toBe(expected);
-    expect(body).toContain('if (!staff) return fail("session");');
+    expect(body).toMatch(/if \(!staff\) return (fail\("session"\)|\{ ok: false, error: "session" \});/);
   });
   it("passes the checked account to the database, never an id from the client", () => {
     for (const { body } of actions) {

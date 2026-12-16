@@ -57,7 +57,17 @@ export type MyIdea = IdeaItem & {
   visibility: "public" | "held" | "removed";
   /** Reason category when a moderator removed it. The author sees it, nobody else does (brief 5.8). */
   removedReason: RemoveReason | null;
+  /**
+   * Set when a moderator merged this idea into a similar one (plan N1-19). kept is the idea it now belongs to
+   * (public data only: status, combined count, detail), or null when that idea is no longer public.
+   */
+  merge: { kept: IdeaItem | null } | null;
 };
+
+/** A similar idea shown before posting (decision Q9), with whether the person already voted for it. */
+export type SimilarIdea = IdeaItem & { voted: boolean };
+
+export type SimilarIdeasResult = { ok: true; ideas: SimilarIdea[] } | { ok: false; error: "signedOut" | "notAllowed" | "tooMany" | "generic" };
 
 export type PostIdeaError = "invalid" | "signedOut" | "notAllowed" | "perDay" | "perWeek" | "notConfigured" | "generic";
 

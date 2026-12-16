@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ErrorLine } from "@/components/ui/Fields";
 import { MyIdeaCard } from "@/components/youth/MyIdeaCard";
-import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
+import { emptyDraft, type IdeaDraft, type MyIdea, type SimilarIdea } from "@/lib/ideas";
 import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
 import { NewIdeaSheet } from "./NewIdeaSheet";
 import { ReportSheet } from "./ReportSheet";
@@ -47,6 +47,7 @@ const base: MyIdea = {
   isSeed: false,
   visibility: "public",
   removedReason: null,
+  merge: null,
 };
 
 const samples: MyIdea[] = [
@@ -55,7 +56,24 @@ const samples: MyIdea[] = [
   { ...base, id: "3", title: "Öppna fritidsgården på söndagar", category: "social", status: "sent_to_council" },
   { ...base, id: "4", title: "Wifi i parken vid Brommaplan", category: "tech", status: "not_now" },
   { ...base, id: "5", title: "Det här var elakt", category: "annat", visibility: "removed", removedReason: "bullying" },
+  {
+    ...base,
+    id: "6",
+    title: "Bowla på fredagar",
+    category: "sport",
+    merge: { kept: { ...base, id: "7", shortId: "kept1", title: "Bowlingkväll för unga", category: "sport", status: "under_review", totalVotes: 19 } },
+  },
 ];
+
+const similarSamples: SimilarIdea[] = [
+  { ...base, id: "8", shortId: "sim1", title: "Bowlingkväll för unga", description: "En kväll i månaden med billig bowling för oss under 18.", category: "sport", totalVotes: 14, voted: false },
+  { ...base, id: "9", shortId: "sim2", title: "Bowla på fredagar", description: null, category: "sport", totalVotes: 6, voted: true },
+];
+
+const sampleVote = async () => {
+  await new Promise((r) => setTimeout(r, 400));
+  return true;
+};
 
 const noop = () => {};
 
@@ -114,7 +132,7 @@ export function IdeasPreviewScreen() {
                 key={idea.id}
                 idea={idea}
                 onOpen={idea.visibility === "public" ? noop : undefined}
-                onDelete={idea.status === "new" && idea.visibility !== "removed" ? noop : undefined}
+                onDelete={!idea.merge && idea.status === "new" && idea.visibility !== "removed" ? noop : undefined}
               />
             ))}
           </div>
@@ -124,6 +142,20 @@ export function IdeasPreviewScreen() {
         </Frame>
         <Frame label="6. Pausad" full>
           <NewIdeaSheet draft={emptyDraft} onDraft={noop} question={null} onClose={noop} onPosted={noop} onSeeMine={noop} onSignedOut={noop} toast={noop} initialResult={{ held: true, idea: samples[1] }} />
+        </Frame>
+        <Frame label="8. Liknande idéer (fas 7)" full>
+          <NewIdeaSheet
+            draft={{ ...emptyDraft, title: "Bowling för unga", category: "sport" }}
+            onDraft={noop}
+            question={null}
+            onClose={noop}
+            onPosted={noop}
+            onSeeMine={noop}
+            onSignedOut={noop}
+            toast={noop}
+            onVote={sampleVote}
+            initialSimilar={similarSamples}
+          />
         </Frame>
         <Frame label="4. Ta bort idén">
           <DeleteIdeaSheet idea={base} onClose={noop} onDeleted={noop} />
