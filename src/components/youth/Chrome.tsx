@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { m, useReducedMotion } from "motion/react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { GrabHandle, IconButton, NavBadge } from "@/components/ui/Badges";
@@ -118,26 +119,27 @@ export function BottomNav({
         aria-label={t("nav.add")}
         onClick={onAdd}
         className={cn(
-          "grid h-11 w-[50px] cursor-pointer place-items-center rounded-plus border-0 bg-primary text-on-primary shadow-(--shadow-plus)",
+          /* Round and raised above the bar (phase 14b): the ring in the bar colour makes a notch in the top line. */
+          "-mt-[23px] grid h-[62px] w-[62px] flex-none cursor-pointer place-items-center rounded-full border-[5px] border-nav bg-primary text-on-primary shadow-(--shadow-plus)",
           "transition-[transform,background-color] duration-150 hover:bg-primary-hover active:scale-[0.92]",
           "[&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-[cubic-bezier(.3,1.5,.5,1)] hover:[&_svg]:rotate-90",
         )}
       >
-        <Icon name="plus" size={22} stroke={2.2} />
+        <Icon name="plus" size={26} stroke={2.4} />
       </button>
       {items.slice(2).map(button)}
     </nav>
   );
 }
 
-/* Toast above the navigation (.toast). */
+/* Toast above the navigation (.toast), and above open sheets (phase 14b). */
 export function Toast({ message, on }: { message: string; on: boolean }) {
   return (
     <div
       role="status"
       aria-live="polite"
       className={cn(
-        "pointer-events-none absolute bottom-[calc(98px+max(0px,env(safe-area-inset-bottom)-24px))] left-1/2 z-[9] max-w-[90%] overflow-hidden rounded-full bg-toast px-4 py-[9px] text-[13px] leading-normal font-semibold text-ellipsis whitespace-nowrap text-on-toast",
+        "pointer-events-none absolute bottom-[calc(98px+max(0px,env(safe-area-inset-bottom)-24px))] left-1/2 z-[20] max-w-[90%] overflow-hidden rounded-full bg-toast px-4 py-[9px] text-[13px] leading-normal font-semibold text-ellipsis whitespace-nowrap text-on-toast",
         "transition-[transform,opacity] duration-300 ease-soft",
         on ? "-translate-x-1/2 translate-y-0 opacity-100" : "-translate-x-1/2 translate-y-5 opacity-0",
       )}
@@ -150,7 +152,13 @@ export function Toast({ message, on }: { message: string; on: boolean }) {
 /*
  * Bottom sheet with scrim (.scrim, .sheet). "full" is the full-height version.
  * layer "top" stacks over a base sheet (sign-in, Settings pages); the base sheet is "covered" (inert) meanwhile.
+ * Since phase 14b Motion moves it: up on a soft spring with no bounce, down on a quick ease (done well inside
+ * SHEET_MS, after which the sheet is removed). With reduced motion it only fades.
  */
+const sheetOpen = { type: "spring", stiffness: 500, damping: 46, mass: 1, restDelta: 0.5 } as const;
+const sheetClose = { duration: 0.26, ease: [0.4, 0, 0.9, 0.55] } as const;
+const sheetFade = { duration: 0.2, ease: "easeOut" } as const;
+
 export function Sheet({
   open,
   full,
@@ -168,6 +176,7 @@ export function Sheet({
   covered?: boolean;
   children: ReactNode;
 }) {
+  const still = Boolean(useReducedMotion());
   return (
     <>
       <div
@@ -179,7 +188,7 @@ export function Sheet({
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
-      <div
+      <m.div
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -187,16 +196,17 @@ export function Sheet({
         data-layer={layer}
         inert={covered}
         className={cn(
-          "absolute inset-x-0 bottom-0 flex flex-col",
+          "absolute inset-x-0 bottom-0 flex flex-col will-change-transform",
           layer === "top" ? "z-[13]" : "z-[11]",
           "rounded-t-sheet bg-sheet shadow-(--shadow-sheet) outline-none",
-          "transition-transform duration-[380ms] ease-sheet",
           full ? "top-0 pt-[env(safe-area-inset-top)]" : "max-h-[91%]",
-          open ? "translate-y-0" : "translate-y-full",
         )}
+        initial={still ? { opacity: 0, y: "0%" } : { y: "100%" }}
+        animate={still ? { opacity: open ? 1 : 0, y: "0%" } : { y: open ? "0%" : "100%" }}
+        transition={still ? sheetFade : open ? sheetOpen : sheetClose}
       >
         {children}
-      </div>
+      </m.div>
     </>
   );
 }
@@ -226,11 +236,24 @@ export function SheetTitle({ title, onClose }: { title: string; onClose: () => v
       <GrabHandle />
       <div className="flex items-center justify-between gap-2.5">
         <h2 className="text-sheet-title">{title}</h2>
-        <IconButton tone="sheet" aria-label={t("close")} onClick={onClose} data-autofocus>
-          <Icon name="x" size={18} stroke={2} />
-        </IconButton>
+        <CloseButton onClick={onClose} label={t("close")} />
       </div>
     </div>
+  );
+}
+
+/* Sheet close button (phase 14b): small, round, no border. The touch area stays 44px. */
+function CloseButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      data-autofocus
+      className="relative grid h-8 w-8 flex-none cursor-pointer place-items-center rounded-full bg-tag-neutral text-ink transition-transform duration-150 after:absolute after:-inset-1.5 after:content-[] active:scale-90"
+    >
+      <Icon name="x" size={16} stroke={2.4} />
+    </button>
   );
 }
 

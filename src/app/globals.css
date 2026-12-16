@@ -591,27 +591,32 @@
     --shadow-card-drag: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 36px -14px rgba(0, 0, 0, 0.6);
   }
 
-  /* The card underneath: smaller and lower, rises while the top card is dragged. */
-  .deck-under {
-    transform: translateY(12px) scale(0.95);
-    opacity: 0.7;
-    pointer-events: none;
-    transition:
-      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 0.35s;
-  }
-  .deck-under[data-kind="idea"] {
-    opacity: 0.88;
-  }
-  :root[data-theme="dark"] .deck-under[data-kind="idea"] {
-    opacity: 0.7;
-  }
-  .deck-in {
-    animation: deck-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* The full title is in the detail; on the card it stops at 4 lines (phase 14b). */
+  .deck-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
   }
 
-  /* Tint layer that fades in while dragging. */
+  /* The card underneath: smaller and lower (Motion sets y and scale from --rise, 0 at rest and 1 where the top card
+     sits). The opacity at rest depends on the card and the theme, and goes to 1 as it rises (phase 14b). */
+  .deck-under {
+    --uo: 0.7;
+    opacity: calc(var(--uo) + (1 - var(--uo)) * var(--rise, 0));
+    pointer-events: none;
+  }
+  .deck-under[data-kind="idea"] {
+    --uo: 0.88;
+  }
+  :root[data-theme="dark"] .deck-under[data-kind="idea"] {
+    --uo: 0.7;
+  }
+
+  /* Tint layers (one per side) that fade in while dragging. */
   .deck-tint {
+    will-change: opacity;
     position: absolute;
     inset: -1px;
     border-radius: var(--radius-card);
@@ -621,32 +626,36 @@
     background: var(--tb, transparent);
     box-shadow: 0 0 0 6px var(--tg, transparent);
   }
-  .deck-card[data-kind="idea"][data-dir="r"] .deck-tint {
+  .deck-card[data-kind="idea"] .deck-tint[data-tint="y"] {
     --tc: #fff;
     --tb: rgba(255, 255, 255, 0.13);
     --tg: rgba(34, 160, 95, 0.35);
   }
-  .deck-card[data-kind="idea"][data-dir="l"] .deck-tint {
+  .deck-card[data-kind="idea"] .deck-tint[data-tint="n"] {
     --tc: rgba(255, 255, 255, 0.6);
     --tb: rgba(8, 12, 10, 0.22);
     --tg: rgba(200, 58, 40, 0.28);
   }
-  .deck-card[data-kind="question"][data-dir="r"] .deck-tint {
+  .deck-card[data-kind="question"] .deck-tint[data-tint="y"] {
     --tc: #1f8a5b;
     --tb: rgba(120, 230, 170, 0.1);
     --tg: rgba(31, 138, 91, 0.13);
   }
-  .deck-card[data-kind="question"][data-dir="l"] .deck-tint {
+  .deck-card[data-kind="question"] .deck-tint[data-tint="n"] {
     --tc: #b9442f;
     --tb: rgba(120, 120, 120, 0.08);
     --tg: rgba(185, 68, 47, 0.1);
   }
 
-  /* "✓ STÖD" and "✕ HOPPA" stamps. */
+  /* "✓ STÖD" and "✕ HOPPA" stamps. Motion sets the opacity, the scale and the turn; the box inside pops. */
   .deck-stamp {
     position: absolute;
     top: 46%;
     z-index: 2;
+    will-change: opacity, transform;
+    pointer-events: none;
+  }
+  .deck-stamp-box {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -659,28 +668,23 @@
     line-height: 1;
     font-weight: 800;
     letter-spacing: 0.09em;
-    opacity: 0;
-    pointer-events: none;
-    transform: scale(0.85) rotate(var(--r));
   }
   .deck-stamp[data-stamp="y"] {
     left: 20px;
-    --r: -9deg;
     color: var(--color-swipe-yes);
   }
   .deck-stamp[data-stamp="n"] {
     right: 20px;
-    --r: 9deg;
     color: var(--color-swipe-skip);
   }
-  .deck-stamp.pop {
+  .deck-stamp-box.pop {
     animation: stamp-pop 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 }
 
-/* Short screens: long titles drop from 27 to 22px and stop at 3 lines (decision Q18).
+/* Short screens: long titles drop to 22px and stop at 3 lines (decision Q18; the deck is at most 360px high since phase 14b).
    Outside the layers so it wins over the title size utilities. */
-@container (max-height: 360px) {
+@container (max-height: 300px) {
   .deck-title {
     font-size: 22px;
     display: -webkit-box;
@@ -691,16 +695,9 @@
   }
 }
 
-@keyframes deck-in {
-  from {
-    transform: translateY(26px) scale(0.9);
-    opacity: 0;
-  }
-}
-
 @keyframes stamp-pop {
   50% {
-    transform: scale(1.12) rotate(var(--r));
+    transform: scale(1.12);
   }
 }
 

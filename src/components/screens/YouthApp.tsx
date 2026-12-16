@@ -8,6 +8,9 @@ import type { RsvpAnswer, RsvpResult } from "@/lib/events";
 import type { Viewer } from "@/lib/auth";
 import { cancelConsent, signOut as signOutAction } from "@/server/auth/actions";
 import { AppHeader, BottomNav, SharedWarning, Sheet, Toast } from "@/components/youth/Chrome";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { TabPane } from "@/components/motion/Appear";
+import { celebrate, installCelebrations } from "@/components/motion/celebrate";
 import { useSharedSession, writeHiddenCookie } from "@/components/youth/useSharedSession";
 import { storageKeys } from "@/config/app";
 import { useOnboarded } from "@/components/youth/stores";
@@ -382,6 +385,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   /* After posting or deleting, the deck and Topplista are loaded again so they include (or drop) the idea. */
   const ideaPosted = useCallback(
     (idea: MyIdea) => {
+      celebrate("post");
       setDraft(emptyDraft);
       setMyIdeas((list) => (list ? [idea, ...list] : list));
       router.refresh();
@@ -408,6 +412,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const setVote = useCallback(
     async (idea: IdeaItem, on: boolean): Promise<boolean> => {
       setVotes((v) => ({ ...v, over: { ...v.over, [idea.id]: on } }));
+      // At once, like the vote count and the toast (phase 14b); a failure undoes the vote with a message.
+      if (on) celebrate("vote");
       const result: VoteResult = await (on ? castVote : removeVote)({ ideaId: idea.id }).catch(
         () => ({ ok: false, error: "generic" }) as const,
       );
@@ -475,6 +481,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     async (q: Question, input: AnswerInput): Promise<AnswerResult> => {
       const result: AnswerResult = await answerQuestion(input).catch(() => ({ ok: false, error: "generic" }) as const);
       if (result.ok) {
+        celebrate("answer");
         setLocalAnswers((a) => ({ ...a, [q.id]: { myAnswer: result.myAnswer, results: result.results, fewAnswers: result.fewAnswers } }));
         router.refresh(); // the badge, the lists and the results for everyone else who answered
       } else if (result.error === "signedOut") signInAgain(() => void submitRef.current(q, input));
@@ -567,6 +574,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   }, [baseRef, closeSheet, showOnboarding, topRef]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  useEffect(() => installCelebrations(), []);
   useEffect(() => () => window.clearTimeout(refreshTimer.current), []);
 
   const sheet = base.state;
@@ -649,100 +657,104 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
 
   return (
     <YouthContext.Provider value={value}>
-      <div className="flex min-h-dvh justify-center bg-page">
-        <div ref={rootRef} className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg text-ink">
-          <div inert={covered} className="contents">
-            <AppHeader onSettings={value.openSettings} onSharedSignOut={viewer.shared && viewer.signedIn ? signOut : undefined} />
-            <main ref={mainRef} className="no-scrollbar flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 pt-4 pb-5">
-              {tab === "vote" && <VoteScreen />}
-              {tab === "questions" && <QuestionsScreen />}
-              {tab === "events" && <EventsScreen />}
-              {tab === "mine" && <MineScreen />}
-            </main>
-            <BottomNav tab={tab} openQuestions={openQuestions} onTab={(next) => goTab(next)} onAdd={() => openNewIdea(null)} />
+      <MotionProvider>
+        <div className="flex min-h-dvh justify-center bg-page">
+          <div ref={rootRef} className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg text-ink">
+            <div inert={covered} className="contents">
+              <AppHeader onSettings={value.openSettings} onSharedSignOut={viewer.shared && viewer.signedIn ? signOut : undefined} />
+              <main ref={mainRef} className="no-scrollbar flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 pt-4 pb-5">
+                <TabPane tab={tab} className="flex flex-1 flex-col">
+                  {tab === "vote" && <VoteScreen />}
+                  {tab === "questions" && <QuestionsScreen />}
+                  {tab === "events" && <EventsScreen />}
+                  {tab === "mine" && <MineScreen />}
+                </TabPane>
+              </main>
+              <BottomNav tab={tab} openQuestions={openQuestions} onTab={(next) => goTab(next)} onAdd={() => openNewIdea(null)} />
+            </div>
+            <Toast message={toastState.message} on={toastState.on} />
+            <SharedWarning secondsLeft={warnSecondsLeft} />
+            {sheet && (
+              <Sheet
+                layer="base"
+                open={base.open}
+                covered={Boolean(topSheet)}
+                full={sheet.kind !== "settings"}
+                onClose={closeSheet}
+                label={sheetLabel(sheet)}
+              >
+                {sheet.kind === "detail" && <IdeaDetailSheet idea={sheet.idea} />}
+                {sheet.kind === "question" && <QuestionSheet question={sheet.question} />}
+                {sheet.kind === "settings" && <SettingsSheet />}
+                {sheet.kind === "create" && (
+                  <NewIdeaSheet
+                    key={sheet.n}
+                    draft={draft}
+                    onDraft={setDraft}
+                    question={
+                      draft.promptId && data.councilQuestion?.id === draft.promptId ? data.councilQuestion : null
+                    }
+                    onClose={closeSheet}
+                    onPosted={ideaPosted}
+                    onSeeMine={seeMine}
+                    onSignedOut={signInAgain}
+                    toast={toast}
+                    onVote={voteInstead}
+                  />
+                )}
+              </Sheet>
+            )}
+            {topSheet && (
+              <Sheet layer="top" open={top.open} onClose={closeTop} label={sheetLabel(topSheet)}>
+                {/* Steps change in place with a short fade, so the sheet never slides out and back in. */}
+                <div key={topSheet.kind} className="flex min-h-0 animate-fade flex-col">
+                  {topSheet.kind === "signin" && (
+                    <SignInSheet
+                      initialEmail={topSheet.email}
+                      onClose={closeTop}
+                      onSent={(email) => showTop({ kind: "code", email })}
+                    />
+                  )}
+                  {topSheet.kind === "code" && (
+                    <CodeSheet
+                      key={topSheet.email}
+                      email={topSheet.email}
+                      onClose={closeTop}
+                      onChangeEmail={() => showTop({ kind: "signin", email: topSheet.email })}
+                      onVerified={finishSignIn}
+                      toast={toast}
+                    />
+                  )}
+                  {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={consentAccepted} />}
+                  {topSheet.kind === "notify" && (
+                    <NotifySheet
+                      first={topSheet.first}
+                      onClose={closeTop}
+                      onDone={topSheet.first ? () => finishSignIn(viewerRef.current) : () => hideTop()}
+                      toast={toast}
+                    />
+                  )}
+                  {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
+                  {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
+                  {topSheet.kind === "report" && <ReportSheet idea={topSheet.idea} onClose={closeTop} onDone={ideaReported} />}
+                  {topSheet.kind === "deleteIdea" && (
+                    <DeleteIdeaSheet idea={topSheet.idea} onClose={closeTop} onDeleted={ideaDeleted} />
+                  )}
+                </div>
+              </Sheet>
+            )}
+            {showOnboarding && (
+              <Onboarding
+                onDone={() => {
+                  setOnboarded(true);
+                  setReplay(false);
+                }}
+              />
+            )}
+            {children}
           </div>
-          <Toast message={toastState.message} on={toastState.on} />
-          <SharedWarning secondsLeft={warnSecondsLeft} />
-          {sheet && (
-            <Sheet
-              layer="base"
-              open={base.open}
-              covered={Boolean(topSheet)}
-              full={sheet.kind !== "settings"}
-              onClose={closeSheet}
-              label={sheetLabel(sheet)}
-            >
-              {sheet.kind === "detail" && <IdeaDetailSheet idea={sheet.idea} />}
-              {sheet.kind === "question" && <QuestionSheet question={sheet.question} />}
-              {sheet.kind === "settings" && <SettingsSheet />}
-              {sheet.kind === "create" && (
-                <NewIdeaSheet
-                  key={sheet.n}
-                  draft={draft}
-                  onDraft={setDraft}
-                  question={
-                    draft.promptId && data.councilQuestion?.id === draft.promptId ? data.councilQuestion : null
-                  }
-                  onClose={closeSheet}
-                  onPosted={ideaPosted}
-                  onSeeMine={seeMine}
-                  onSignedOut={signInAgain}
-                  toast={toast}
-                  onVote={voteInstead}
-                />
-              )}
-            </Sheet>
-          )}
-          {topSheet && (
-            <Sheet layer="top" open={top.open} onClose={closeTop} label={sheetLabel(topSheet)}>
-              {/* Steps change in place with a short fade, so the sheet never slides out and back in. */}
-              <div key={topSheet.kind} className="flex min-h-0 animate-fade flex-col">
-                {topSheet.kind === "signin" && (
-                  <SignInSheet
-                    initialEmail={topSheet.email}
-                    onClose={closeTop}
-                    onSent={(email) => showTop({ kind: "code", email })}
-                  />
-                )}
-                {topSheet.kind === "code" && (
-                  <CodeSheet
-                    key={topSheet.email}
-                    email={topSheet.email}
-                    onClose={closeTop}
-                    onChangeEmail={() => showTop({ kind: "signin", email: topSheet.email })}
-                    onVerified={finishSignIn}
-                    toast={toast}
-                  />
-                )}
-                {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={consentAccepted} />}
-                {topSheet.kind === "notify" && (
-                  <NotifySheet
-                    first={topSheet.first}
-                    onClose={closeTop}
-                    onDone={topSheet.first ? () => finishSignIn(viewerRef.current) : () => hideTop()}
-                    toast={toast}
-                  />
-                )}
-                {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
-                {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
-                {topSheet.kind === "report" && <ReportSheet idea={topSheet.idea} onClose={closeTop} onDone={ideaReported} />}
-                {topSheet.kind === "deleteIdea" && (
-                  <DeleteIdeaSheet idea={topSheet.idea} onClose={closeTop} onDeleted={ideaDeleted} />
-                )}
-              </div>
-            </Sheet>
-          )}
-          {showOnboarding && (
-            <Onboarding
-              onDone={() => {
-                setOnboarded(true);
-                setReplay(false);
-              }}
-            />
-          )}
-          {children}
         </div>
-      </div>
+      </MotionProvider>
     </YouthContext.Provider>
   );
 }

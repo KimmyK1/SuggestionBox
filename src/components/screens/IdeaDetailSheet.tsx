@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { Fact, ReplyBox } from "@/components/ui/Boxes";
 import { VoteButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Stepper } from "@/components/ui/Stepper";
+import { StatusTimeline } from "@/components/ui/Timeline";
 import { Tag } from "@/components/ui/Tag";
 import { statusTone } from "@/components/youth/status";
 import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
@@ -15,7 +15,7 @@ import { routes, useYouth } from "@/components/youth/YouthContext";
 import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
 
 /*
- * Idea detail (brief 5.4): hero, facts, Om idén, status stepper, council reply or note, vote button.
+ * Idea detail (brief 5.4): hero, facts, Om idén, status timeline (phase 14b), council reply or note, vote button.
  * NEW at the bottom: "Anmäl idén" (decision Q8), not on the person's own ideas.
  */
 export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
@@ -92,19 +92,23 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
         )}
 
         <h3 className="mt-[18px] mb-2 text-label">{t("statusLabel")}</h3>
-        <div className="mt-3">
-          <Stepper
-            status={idea.status}
-            notNowLabel={t("steps.notNow")}
-            labels={{
-              posted: t("steps.posted"),
-              review: t("steps.review"),
-              council: t("steps.council"),
-              decision: t("steps.decision"),
-              done: t("steps.done"),
-            }}
-          />
-        </div>
+        <StatusTimeline
+          status={idea.status}
+          labels={{
+            posted: t("steps.posted"),
+            review: t("steps.review"),
+            council: t("steps.council"),
+            decision: idea.status === "not_now" ? t("steps.notNow") : t("steps.decision"),
+            done: t("steps.done"),
+          }}
+          notes={{
+            posted: t("timeline.posted"),
+            review: t("timeline.review"),
+            council: t("timeline.council"),
+            decision: idea.status === "not_now" ? t("timeline.notNow") : t("timeline.decision"),
+            done: t("timeline.done"),
+          }}
+        />
 
         {idea.status === "not_now" && reason && (
           <div className="mt-3.5 rounded-box border border-line bg-soft px-3.5 py-[13px] text-info">
@@ -116,7 +120,7 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
         {reply ? (
           <ReplyBox label={t("reply")}>{reply}</ReplyBox>
         ) : (
-          idea.status !== "not_now" && <p className="mt-2 text-note text-muted">{t("noReply")}</p>
+          idea.status !== "not_now" && <p className="mt-4 text-note text-muted">{t("noReply")}</p>
         )}
 
         {event && (

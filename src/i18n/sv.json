@@ -134,8 +134,8 @@
   "addCal": "Lägg till i kalendern",
   "added": "Tillagt i kalendern",
   "calN": "Hamnar i mobilens egen kalender. Vi sparar inget.",
-  "evEmpty": "Inget är inplanerat just nu.",
-  "madeItEmpty": "Inget har hunnit bli av än.",
+  "evEmpty": "När en idé blir ett event syns det här.",
+  "madeItEmpty": "Idéer som blir av hamnar här, med vad som hände.",
   "rsvpQ": "Kommer du?",
   "rsvpYes": "Ja",
   "rsvpNo": "Nej",
@@ -210,7 +210,7 @@
   "writeFirst": "Skriv några ord först.",
   "brSub": "Vad som händer i Bromma, och vad som blev av era idéer.",
   "qPh": "Skriv ditt svar här",
-  "noneLeft": "Du har svarat på allt. Snyggt.",
+  "noneLeft": "Du har svarat på allt. Nya frågor dyker upp här.",
   "askedBy": "Frågan kommer från",
   "categories": {
     "sport": "Sport",
@@ -369,7 +369,7 @@
   "loadError": "Vi kunde inte hämta innehållet just nu. Försök igen om en stund.",
   "retry": "Försök igen",
   "mineEmptyTitle": "Du har inte postat några idéer än",
-  "mineEmpty": "Tryck på + för att skriva din första. Den hamnar här så att du kan följa den.",
+  "mineEmpty": "Din första idé hamnar här, så att du kan följa vad som händer med den.",
   "auth": {
     "title": "Logga in",
     "intro": "Med ett konto kan du rösta, posta idéer, svara på frågor och säga om du kommer. Vi skickar en kod till din e-post, du behöver inget lösenord.",
@@ -1420,5 +1420,28 @@
     "copied": "Länken är kopierad",
     "failed": "Det gick inte att dela. Kopiera adressen i webbläsaren i stället.",
     "eventGone": "Eventet finns inte längre. Det kan vara inställt eller redan ha varit."
+  },
+  "swipeHint": "Swipa höger för att stödja, vänster för att hoppa över",
+  "deckEmptyTitle": "Inga idéer än",
+  "deckEmpty": "Ingen har postat en idé den här månaden. Bli först.",
+  "writeIdea": "Skriv en idé",
+  "evEmptyTitle": "Inget inplanerat just nu",
+  "evEmptyAction": "Se idéer som snart blir av",
+  "madeItEmptyTitle": "Inget har blivit av än",
+  "madeItEmptyAction": "Rösta på idéer",
+  "noneLeftTitle": "Inga öppna frågor",
+  "noneLeftAction": "Se besvarade",
+  "noneDoneTitle": "Inget besvarat än",
+  "noneDone": "Frågor du har svarat på, och stängda frågor, hamnar här.",
+  "noneDoneAction": "Se öppna frågor",
+  "tChoicePick": "Välj ett svar. Du kan ändra dig tills du skickar.",
+  "qMore": "Mer om frågan",
+  "timeline": {
+    "posted": "Idén är publicerad och samlar röster i Swipa.",
+    "review": "Personalen kollar att idén går att genomföra.",
+    "council": "Ungdomsrådet läser idén och svarar.",
+    "decision": "Det bestäms om idén blir av och hur.",
+    "notNow": "Idén blir inte av just nu. Läs varför här under.",
+    "done": "Idén har blivit av och syns under Blev av."
   }
 }

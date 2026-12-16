@@ -1,27 +1,36 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { cn } from "./cn";
 
-/** Square event date badge (.evc .date), coloured from the rotating event colours. */
+/**
+ * Square date block (.evc .date): the day large, the short month below. Events use the rotating event colours;
+ * info posts (phase 14b) pass tinted with their source colour.
+ */
 export function DateBadge({
   day,
   month,
   color,
   textColor,
   monthColor,
+  tinted,
 }: {
   day: number | string;
   month: string;
   color: string;
-  textColor: string;
-  monthColor: string;
+  textColor?: string;
+  monthColor?: string;
+  /** A soft tint of the colour with the colour as text, instead of a solid fill. */
+  tinted?: boolean;
 }) {
   return (
     <div
-      className="flex h-14 w-[54px] flex-none flex-col items-center justify-center gap-[3px] self-start rounded-date text-date"
-      style={{ background: color, color: textColor }}
+      className={cn(
+        "flex h-[58px] w-[54px] flex-none flex-col items-center justify-center gap-1 self-start rounded-date text-[23px] leading-none font-extrabold tracking-[-0.02em] tabular-nums",
+        tinted && "tint-14 text-on-tint",
+      )}
+      style={tinted ? ({ "--cc": color, "--cc-text": textColor } as CSSProperties) : { background: color, color: textColor }}
     >
       {day}
-      <small className="text-[10px] leading-none font-bold uppercase" style={{ color: monthColor }}>
+      <small className="text-[10.5px] leading-none font-bold tracking-normal uppercase" style={tinted ? undefined : { color: monthColor }}>
         {month}
       </small>
     </div>

@@ -3,15 +3,20 @@
 import { Fragment, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { CutLine, CyclePill, RankBadge } from "@/components/ui/Badges";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ProgressBar } from "@/components/ui/Bars";
 import { RichText } from "@/components/ui/RichText";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tag } from "@/components/ui/Tag";
 import { SampleTag } from "@/components/youth/Chrome";
 import { SwipeDeck } from "@/components/youth/SwipeDeck";
+import { Rise, TabPane } from "@/components/motion/Appear";
 import { statusTone } from "@/components/youth/status";
 import { useYouth, type VoteMode } from "@/components/youth/YouthContext";
 import { categoryOf, type IdeaItem } from "@/lib/youth";
+
+const modeOrder: readonly VoteMode[] = ["deck", "board"];
 
 /* Rösta tab: cycle pill, Swipa / Topplista, then the swipe deck or the ranked list (brief 5.2, 5.3). */
 export function VoteScreen() {
@@ -32,14 +37,16 @@ export function VoteScreen() {
           { value: "board", label: t("board") },
         ]}
       />
-      {voteMode === "deck" ? <SwipeDeck /> : <Leaderboard />}
+      <TabPane tab={voteMode} order={modeOrder} className="flex flex-1 flex-col">
+        {voteMode === "deck" ? <SwipeDeck /> : <Leaderboard />}
+      </TabPane>
     </>
   );
 }
 
 function Leaderboard() {
   const { t } = useI18n();
-  const { data, live } = useYouth();
+  const { data, live, openNewIdea } = useYouth();
   // Counted votes in the current cycle (Q16), with the person's own new vote shown before the list reloads.
   const competing = data.competing.map(live);
   const eligible = competing.filter((i) => i.cycle?.eligible);
@@ -48,15 +55,28 @@ function Leaderboard() {
   const cutAt = Math.min(data.cycle.topN, eligible.length);
 
   if (data.competing.length === 0) {
-    return <p className="flex-1 animate-fade py-10 text-center text-[14px] text-muted">{t("boardEmpty")}</p>;
+    return (
+      <EmptyState
+        icon="vote"
+        title={t("deckEmptyTitle")}
+        body={t("boardEmpty")}
+        actions={
+          <Button small onClick={() => openNewIdea(null)}>
+            {t("writeIdea")}
+          </Button>
+        }
+      />
+    );
   }
 
   return (
-    <div className="animate-fade">
+    <div>
       {eligible.map((idea, k) => (
         <Fragment key={idea.id}>
           {k === cutAt && <CutLine>{t("cut")}</CutLine>}
-          <BoardRow idea={idea} position={k + 1} top={k < data.cycle.topN} lead={lead} />
+          <Rise index={k}>
+            <BoardRow idea={idea} position={k + 1} top={k < data.cycle.topN} lead={lead} />
+          </Rise>
         </Fragment>
       ))}
       {cutAt === eligible.length && waiting.length > 0 && <CutLine>{t("cut")}</CutLine>}
@@ -64,7 +84,9 @@ function Leaderboard() {
         <>
           <p className="mb-2.5 text-label text-muted">{t("minVotesNote", { n: data.cycle.minVotes })}</p>
           {waiting.map((idea, k) => (
-            <BoardRow key={idea.id} idea={idea} position={eligible.length + k + 1} lead={lead} />
+            <Rise key={idea.id} index={eligible.length + k}>
+              <BoardRow idea={idea} position={eligible.length + k + 1} lead={lead} />
+            </Rise>
           ))}
         </>
       )}

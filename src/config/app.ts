@@ -387,6 +387,8 @@ export const storageKeys = {
   theme: "hmo.theme",
   locale: "hmo.locale",
   skips: "hmo.skips",
+  /** "1" once the first swipe or button press has hidden the Swipa hint (phase 14b). */
+  swipeHint: "hmo.swipeHint",
   localeCookie: "hmo_locale",
   /** "1" when this device is a shared device (the switch on the sign-in sheet starts on). Kept after sign-out. */
   sharedDevice: "hmo.shared",

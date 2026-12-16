@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ModShell } from "@/components/moderator/ModShell";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { celebrate, installCelebrations } from "@/components/motion/celebrate";
 import { ErrorLine } from "@/components/ui/Fields";
 import { YouthContext, type YouthContextValue } from "@/components/youth/YouthContext";
 import { countsFrom, oneLanguage, shownResults, type AnswerInput, type AnswerResult, type EditablePost, type ModPost, type PostActionResult, type PostResults } from "@/lib/posts";
@@ -153,30 +155,51 @@ async function sampleAnswer(q: Question, input: AnswerInput): Promise<AnswerResu
   return { ok: true, myAnswer: { kind: q.answerType === "scale" ? "scale" : "choice", value }, ...shownResults(counts) };
 }
 
-/** Just enough of the youth app for the Frågor screens. */
+/**
+ * Just enough of the youth app for the Frågor screens. Without a submitAnswer of its own, answers sent from the list
+ * are kept, like the app keeps answers sent in a visit (phase 14b: polls answered in the card).
+ */
 function FakeYouth({
   children,
   latestQuestion = (q: Question) => q,
-  submitAnswer = sampleAnswer,
+  submitAnswer,
 }: {
   children: ReactNode;
   latestQuestion?: (q: Question) => Question;
   submitAnswer?: (q: Question, input: AnswerInput) => Promise<AnswerResult>;
 }) {
   const noop = () => {};
+  useEffect(() => installCelebrations(), []);
+  const [sent, setSent] = useState<Readonly<Record<string, Extract<AnswerResult, { ok: true }>>>>({});
+  const shown = polls.map((q) => {
+    const r = sent[q.id];
+    return r ? { ...q, myAnswer: r.myAnswer, results: r.results, fewAnswers: r.fewAnswers, respondents: r.respondents } : q;
+  });
+  const keep = async (q: Question, input: AnswerInput): Promise<AnswerResult> => {
+    const result = await sampleAnswer(q, input);
+    if (result.ok) {
+      celebrate("answer");
+      setSent((old) => ({ ...old, [q.id]: result }));
+    }
+    return result;
+  };
   const value = {
-    data: { info, polls } as unknown as YouthData,
+    data: { info, polls: shown } as unknown as YouthData,
     signedIn: true,
-    polls,
+    polls: shown,
     latestQuestion,
-    submitAnswer,
+    submitAnswer: submitAnswer ?? keep,
     whenSignedIn: (action: () => void) => action(),
     requireSignIn: noop,
     openQuestion: noop,
     closeSheet: noop,
     toast: noop,
   } as unknown as YouthContextValue;
-  return <YouthContext.Provider value={value}>{children}</YouthContext.Provider>;
+  return (
+    <YouthContext.Provider value={value}>
+      <MotionProvider>{children}</MotionProvider>
+    </YouthContext.Provider>
+  );
 }
 
 /** A question sheet that keeps the sample answer it got, like the app keeps answers sent in a visit. */

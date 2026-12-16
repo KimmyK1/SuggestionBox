@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { eventColors } from "@/config/app";
 import { DateBadge } from "@/components/ui/Badges";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Rise, TabPane } from "@/components/motion/Appear";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tag } from "@/components/ui/Tag";
@@ -15,6 +18,7 @@ import { calendarPath, type RsvpAnswer } from "@/lib/events";
 import { monthYear, pick, stockholmParts, type EventItem, type IdeaItem } from "@/lib/youth";
 
 type View = "up" | "done";
+const viewOrder: readonly View[] = ["up", "done"];
 
 /* Events tab (brief 5.11): På gång (events with RSVP) and Blev av (done ideas plus Inte just nu). */
 export function EventsScreen() {
@@ -23,7 +27,7 @@ export function EventsScreen() {
   const { eventFocus } = useYouth();
   if (eventFocus && view !== "up") setView("up");
   return (
-    <div className="animate-fade">
+    <div>
       <PageTitle title={t("nav.events")} sub={t("brSub")} />
       <Segmented<View>
         label={t("nav.events")}
@@ -35,19 +39,35 @@ export function EventsScreen() {
           { value: "done", label: t("madeIt") },
         ]}
       />
-      {view === "up" ? <Upcoming /> : <MadeIt />}
+      <TabPane tab={view} order={viewOrder}>
+        {view === "up" ? <Upcoming /> : <MadeIt />}
+      </TabPane>
     </div>
   );
 }
 
 function Upcoming() {
   const { t } = useI18n();
-  const { data } = useYouth();
-  if (data.events.length === 0) return <Empty text={t("evEmpty")} />;
+  const { data, goTab } = useYouth();
+  if (data.events.length === 0)
+    return (
+      <EmptyState
+        icon="ev"
+        title={t("evEmptyTitle")}
+        body={t("evEmpty")}
+        actions={
+          <Button small onClick={() => goTab("vote", "board")}>
+            {t("evEmptyAction")}
+          </Button>
+        }
+      />
+    );
   return (
-    <div className="animate-fade">
+    <div>
       {data.events.map((e, k) => (
-        <EventCard key={e.id} event={e} colour={eventColors[k % eventColors.length]} />
+        <Rise key={e.id} index={k}>
+          <EventCard event={e} colour={eventColors[k % eventColors.length]} />
+        </Rise>
       ))}
       <p className="mt-2 text-note text-muted">{t("calN")}</p>
     </div>
@@ -148,13 +168,28 @@ function RsvpRow({ event }: { event: EventItem }) {
 
 function MadeIt() {
   const { t, locale, dict } = useI18n();
-  const { data, openDetail } = useYouth();
-  if (data.madeIt.length === 0 && data.notNow.length === 0) return <Empty text={t("madeItEmpty")} />;
+  const { data, openDetail, goTab } = useYouth();
+  const empty = (
+    <EmptyState
+      icon="done"
+      title={t("madeItEmptyTitle")}
+      body={t("madeItEmpty")}
+      className={data.notNow.length > 0 ? "flex-none py-6" : undefined}
+      actions={
+        <Button small onClick={() => goTab("vote", "deck")}>
+          {t("madeItEmptyAction")}
+        </Button>
+      }
+    />
+  );
+  if (data.madeIt.length === 0 && data.notNow.length === 0) return empty;
   return (
-    <div className="animate-fade">
-      {data.madeIt.length === 0 && <Empty text={t("madeItEmpty")} />}
-      {data.madeIt.map((i) => (
-        <WinCard key={i.id} idea={i} tag={i.statusChangedAt ? monthYear(i.statusChangedAt, dict.months) : t("status.done")} outcome={pick(i.outcome, locale)} />
+    <div>
+      {data.madeIt.length === 0 && empty}
+      {data.madeIt.map((i, k) => (
+        <Rise key={i.id} index={k}>
+          <WinCard idea={i} tag={i.statusChangedAt ? monthYear(i.statusChangedAt, dict.months) : t("status.done")} outcome={pick(i.outcome, locale)} />
+        </Rise>
       ))}
       {data.notNow.length > 0 && (
         <>
@@ -194,8 +229,4 @@ function WinCard({ idea, tag, outcome }: { idea: IdeaItem; tag: string; outcome:
       {outcome && <p className="mt-1 text-[13px] leading-normal font-medium text-muted">{outcome}</p>}
     </div>
   );
-}
-
-function Empty({ text }: { text: string }) {
-  return <p className="py-10 text-center text-[13px] font-medium text-muted">{text}</p>;
 }

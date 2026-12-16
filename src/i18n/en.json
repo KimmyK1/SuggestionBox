@@ -134,8 +134,8 @@
   "addCal": "Add to calendar",
   "added": "Added to your calendar",
   "calN": "Goes into your phone's own calendar. We store nothing.",
-  "evEmpty": "Nothing is planned right now.",
-  "madeItEmpty": "Nothing has happened yet.",
+  "evEmpty": "When an idea becomes an event, it shows up here.",
+  "madeItEmpty": "Ideas that happen show up here, with what came of them.",
   "rsvpQ": "Are you coming?",
   "rsvpYes": "Yes",
   "rsvpNo": "No",
@@ -210,7 +210,7 @@
   "writeFirst": "Write a few words first.",
   "brSub": "What is going on in Bromma, and what came out of your ideas.",
   "qPh": "Write your answer here",
-  "noneLeft": "You have answered everything. Nice.",
+  "noneLeft": "You have answered everything. New questions show up here.",
   "askedBy": "Asked by",
   "categories": {
     "sport": "Sports",
@@ -369,7 +369,7 @@
   "loadError": "We could not load the content right now. Try again in a moment.",
   "retry": "Try again",
   "mineEmptyTitle": "You have not posted any ideas yet",
-  "mineEmpty": "Tap + to write your first one. It shows up here so you can follow it.",
+  "mineEmpty": "Your first idea shows up here, so you can follow what happens to it.",
   "auth": {
     "title": "Sign in",
     "intro": "With an account you can vote, post ideas, answer questions and say if you are coming. We send a code to your email, no password needed.",
@@ -1420,5 +1420,28 @@
     "copied": "Link copied",
     "failed": "Sharing did not work. Copy the address from the browser instead.",
     "eventGone": "The event is no longer here. It may be cancelled or already over."
+  },
+  "swipeHint": "Swipe right to back it, left to skip",
+  "deckEmptyTitle": "No ideas yet",
+  "deckEmpty": "Nobody has posted an idea this month. Be the first.",
+  "writeIdea": "Write an idea",
+  "evEmptyTitle": "Nothing planned right now",
+  "evEmptyAction": "See ideas that may happen soon",
+  "madeItEmptyTitle": "Nothing has happened yet",
+  "madeItEmptyAction": "Vote on ideas",
+  "noneLeftTitle": "No open questions",
+  "noneLeftAction": "See answered",
+  "noneDoneTitle": "Nothing answered yet",
+  "noneDone": "Questions you have answered, and closed ones, show up here.",
+  "noneDoneAction": "See open questions",
+  "tChoicePick": "Pick one answer. You can change it until you send.",
+  "qMore": "More about it",
+  "timeline": {
+    "posted": "The idea is published and collects votes in Swipe.",
+    "review": "Staff check that the idea can be done.",
+    "council": "The youth council reads the idea and replies.",
+    "decision": "It is decided whether and how the idea happens.",
+    "notNow": "The idea will not happen right now. Read why below.",
+    "done": "The idea has happened and shows under Made it."
   }
 }

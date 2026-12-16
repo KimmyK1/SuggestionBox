@@ -39,6 +39,9 @@ import { findSimilarIdeas, postIdea } from "@/server/ideas/actions";
 
 type Suggestion = { cat: GeneratorCategory; index: number };
 
+/* One horizontally scrolling row of chips (phase 14b), reaching the sheet edges. */
+const chipRow = "no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1";
+
 function shuffle(cat: GeneratorCategory): Suggestion[] {
   const pool = generatorPools[cat];
   const order = pool.map((_, index) => ({ index, key: Math.random() })).sort((a, b) => a.key - b.key);
@@ -208,8 +211,8 @@ export function NewIdeaSheet({
   return (
     <>
       <SheetTitle title={t("newT")} onClose={onClose} />
-      <SheetBody>
-        <form onSubmit={submit} noValidate>
+      <SheetBody className="min-h-0 flex-1 pb-6">
+        <form id="idea-form" onSubmit={submit} noValidate>
           {question && (
             <ReplyBox label={t("councilAsks")} className="mt-1.5">
               {pick(question.title, locale)}
@@ -250,9 +253,9 @@ export function NewIdeaSheet({
             aria-expanded={genOpen}
             aria-controls="idea-gen"
             onClick={() => setGenOpen((o) => !o)}
-            className="relative z-[1] mt-3 flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-input border border-primary bg-primary px-3.5 py-[11px] text-left text-[14px] leading-normal font-semibold text-on-primary"
+            className="relative z-[1] mt-3 flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-input border border-gen-line bg-gen px-3.5 py-[11px] text-left text-[14px] leading-normal font-semibold text-ink transition-colors duration-150 hover:border-line-hover"
           >
-            <Icon name="spark" size={18} stroke={1.9} className="flex-none" />
+            <Icon name="spark" size={18} stroke={1.9} className="flex-none text-amber-text" />
             <span className="flex-1">{t("gp")}</span>
             <Icon
               name="down"
@@ -306,7 +309,7 @@ export function NewIdeaSheet({
           <h3 id="idea-cat-label" className="mt-[18px] mb-2 text-label">
             {t("cat")}
           </h3>
-          <div role="group" aria-labelledby="idea-cat-label" className="flex flex-wrap gap-2">
+          <div role="group" aria-labelledby="idea-cat-label" className={chipRow}>
             {categoryKeys.map((key) => {
               const cat = categoryOf(key);
               return (
@@ -315,7 +318,7 @@ export function NewIdeaSheet({
                   color={cat.color}
                   textColor={cat.text}
                   on={draft.category === key}
-                  className={cn(missingCategory && "outline-2 outline-offset-1 outline-red/50")}
+                  className={cn("flex-none whitespace-nowrap", missingCategory && "outline-2 -outline-offset-2 outline-red/50")}
                   onClick={() => set({ category: key })}
                 >
                   {t(`categories.${key}`)}
@@ -327,9 +330,14 @@ export function NewIdeaSheet({
           <h3 id="idea-place-label" className="mt-[18px] mb-2 text-label">
             {t("placeLabel")}
           </h3>
-          <div role="group" aria-labelledby="idea-place-label" className="flex flex-wrap gap-2">
+          <div role="group" aria-labelledby="idea-place-label" className={chipRow}>
             {places.map((p) => (
-              <Chip key={p.key} on={draft.place === p.key} onClick={() => set({ place: draft.place === p.key ? null : p.key })}>
+              <Chip
+                key={p.key}
+                className="flex-none whitespace-nowrap"
+                on={draft.place === p.key}
+                onClick={() => set({ place: draft.place === p.key ? null : p.key })}
+              >
                 {p.name[locale]}
               </Chip>
             ))}
@@ -346,22 +354,22 @@ export function NewIdeaSheet({
             ]}
           />
 
-          <div className="mt-[18px] mb-3.5 flex items-start gap-2.5 text-[13px] leading-[1.4] font-medium text-muted">
+          <div className="mt-[18px] flex items-start gap-2.5 text-[13px] leading-[1.4] font-medium text-muted">
             <Icon name="lock" size={16} stroke={2} className="mt-px flex-none" />
             <span>{t("privacyLine")}</span>
           </div>
-
-          {/* Stays in view while the form scrolls, so Posta is visible on short phones (brief 11: main action visible). */}
-          <div className="sticky bottom-0 z-[2] -mx-5 -mb-[calc(30px+env(safe-area-inset-bottom))] bg-sheet px-5 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? t("posting") : t("post")}
-            </Button>
-            <div id="idea-error">
-              <ErrorLine message={errorText} />
-            </div>
-          </div>
         </form>
       </SheetBody>
+      {/* Fixed under the scrolling form (phase 14b), so Posta is always visible and never covers the last fields
+          (brief 11: main action visible). */}
+      <div className="flex-none border-t border-line bg-sheet px-5 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+        <Button type="submit" form="idea-form" className="w-full" disabled={busy}>
+          {busy ? t("posting") : t("post")}
+        </Button>
+        <div id="idea-error">
+          <ErrorLine message={errorText} className="mt-1.5 min-h-0" />
+        </div>
+      </div>
     </>
   );
 }

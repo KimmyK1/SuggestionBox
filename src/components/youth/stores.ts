@@ -98,6 +98,22 @@ export function useOnboarded(): [boolean, (seen: boolean) => void] {
   ];
 }
 
+/* Swipa hint (phase 14b): shown until the first swipe or button press. The server value says "seen", so it only
+   appears after hydration. */
+const swipeHintStore = createStore<boolean>(() => readStorage(storageKeys.swipeHint) === "1", true);
+
+export function useSwipeHintSeen(): [boolean, () => void] {
+  const seen = useStore(swipeHintStore);
+  return [
+    seen,
+    () => {
+      if (swipeHintStore.get()) return;
+      writeStorage(storageKeys.swipeHint, "1");
+      swipeHintStore.set(true);
+    },
+  ];
+}
+
 /* Skipped deck cards: id -> time of the skip. Kept only in this browser, never sent to the server. */
 type Skips = Record<string, number>;
 const emptySkips: Skips = {};

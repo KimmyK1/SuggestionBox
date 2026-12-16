@@ -4,7 +4,8 @@ import { cn } from "./cn";
 export type TagTone = "default" | "indigo" | "amber" | "neutral" | "category";
 
 const onSurface: Record<TagTone, string> = {
-  default: "bg-mint text-mint-text",
+  /* Thin outline so green status tags ("Samlar röster") stand out on tinted cards too (phase 14b). */
+  default: "bg-mint text-mint-text ring-1 ring-inset ring-primary/35",
   indigo: "bg-indigo-soft text-indigo-tag",
   amber: "bg-amber-soft text-amber-text",
   neutral: "bg-tag-neutral text-muted",
