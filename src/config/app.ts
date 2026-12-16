@@ -239,6 +239,25 @@ export const events = {
   pastShown: 50,
 };
 
+/*
+ * Statistik (brief 4, 5.15 point 6, plan section R). Every count from 1 to minCount - 1 is shown as
+ * "färre än 5"; the period is counted in cycle.timeZone (Stockholm), weeks start on Monday.
+ */
+export const stats = {
+  /** Smallest count shown as a number (brief 4: fewer than 5 people is "färre än 5"). */
+  minCount: 5,
+  /** Weeks in the period "Senaste 12 veckorna". */
+  weeks: 12,
+  /** Months in the period "Senaste 12 månaderna". */
+  months: 12,
+  /** Ideas listed under Top ideas. */
+  topIdeas: 10,
+  /** Polls listed under Poll results. */
+  pollsShown: 20,
+  /** Events listed under Events. */
+  eventsShown: 30,
+};
+
 /* Privacy text version. Bump when the consent text changes. */
 export const privacy = {
   consentVersion: "2026-12-v1",

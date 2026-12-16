@@ -62,6 +62,16 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
 
+### Statistics (phase 11)
+
+If you applied `schema.sql` before phase 11, run `supabase/updates/phase-11.sql` once in the SQL editor, after `phase-10.sql`. It adds two indexes and the function behind the moderator page Statistik, which checks that the account is an active moderator or admin. It is safe to run again. New projects already have it. No new keys and no new scheduled job. To check it, run `supabase/checks/phase-11.sql`: it makes test accounts, ideas, votes, polls and events in the year 2031 (so your real data is never counted), shows one PASS or FAIL row per check and then undoes everything.
+
+**Statistik (`/moderator/statistik`).** For moderators and admins. The last 12 weeks (one bar per week) or the last 12 months (one bar per month), counted in Stockholm time: ideas posted, votes, people who voted, poll answers, ideas that happened (Klar), events held; ideas over time, votes over time, participation (people who voted, per week), ideas by category and by status, the most voted ideas, poll results and Ja and Nej per event. Every chart has "Visa siffror" with the same numbers as a table. Charts are plain SVG.
+
+**Small numbers.** Every count from 1 to 4 is shown as "färre än 5" (`stats.minCount` in `src/config/app.ts`). When numbers in a group add up to a total that is also shown and only one of them is hidden, one more is hidden so the first cannot be worked out by subtraction. Polls with fewer than 5 answers show no split. The hiding happens on the server, so the page never gets the exact small numbers. Example content from `seed.sql` is never counted.
+
+In development, `/dev/moderator?flik=statistik` (and `&period=manader`) shows the page with sample data.
+
 ### Events and invites (phase 10)
 
 If you applied `schema.sql` before phase 10, run `supabase/updates/phase-10.sql` once in the SQL editor, after `phase-9.sql`. It adds the event functions for the moderator page Events, Klar with an outcome text, answering events in the app and by email link, the invite emails and the change and cancel emails. It is safe to run again: if you ran an earlier version of it, run it again. New projects already have it. To check it, run `supabase/checks/phase-10.sql`: one PASS or FAIL row per check, then everything is undone.

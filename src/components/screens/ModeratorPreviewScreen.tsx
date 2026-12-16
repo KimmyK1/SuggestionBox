@@ -20,6 +20,8 @@ import { ModeratorEventsScreen } from "./ModeratorEventsScreen";
 import { ModeratorIdeasScreen } from "./ModeratorIdeasScreen";
 import { ModeratorQueueScreen } from "./ModeratorQueueScreen";
 import { ModeratorTopFiveScreen } from "./ModeratorTopFiveScreen";
+import { ModeratorStatsScreen } from "./ModeratorStatsScreen";
+import { buildStats, type RawStats, type StatsPeriod } from "@/lib/stats";
 
 /*
  * Development only (/dev/moderator): the moderator frame and queue with sample rows (phase 6) and the
@@ -248,6 +250,52 @@ const topFive: TopFiveData = {
   ],
 };
 
+/** Sample database result for Statistik (phase 11). Small numbers are hidden by buildStats, as on the real page. */
+function sampleStats(period: StatsPeriod): RawStats {
+  const weekly = period === "veckor";
+  const day = (base: string, add: number) => {
+    const d = new Date(`${base}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + add);
+    return d.toISOString().slice(0, 10);
+  };
+  const month = (i: number) => { const d = new Date(Date.UTC(2026, i, 1)); return d.toISOString().slice(0, 10); };
+  const ideas = weekly ? [6, 9, 3, 12, 8, 0, 14, 11, 7, 18, 10, 2] : [22, 31, 18, 9, 40, 37, 28, 33, 45, 39, 52, 21];
+  const votes = weekly ? [41, 66, 23, 95, 52, 4, 120, 88, 57, 140, 77, 19] : [180, 240, 150, 60, 320, 280, 210, 260, 390, 330, 450, 150];
+  const buckets = ideas.map((n, i) => ({ start: weekly ? day("2026-09-28", i * 7) : month(i), ideas: n, votes: votes[i], answers: Math.round(votes[i] / 3) }));
+  const weekCount = weekly ? 12 : 51;
+  const weeks = Array.from({ length: weekCount }, (_, i) => ({
+    start: day(weekly ? "2026-09-28" : "2025-12-29", i * 7),
+    voters: i === weekCount - 1 ? 9 : [18, 26, 3, 31, 22, 0, 40, 35, 24, 46, 29, 12][i % 12],
+  }));
+  return {
+    unit: weekly ? "week" : "month",
+    from: weekly ? "2026-09-27T22:00:00Z" : "2025-12-31T23:00:00Z",
+    to: "2026-12-16T14:00:00Z",
+    buckets,
+    weeks,
+    totals: { ideas: ideas.reduce((a, b) => a + b, 0), votes: votes.reduce((a, b) => a + b, 0), voters: 118, answers: 260, answerers: 74, done: 3, events: 4 },
+    categories: [{ key: "sport", count: 28 }, { key: "kultur", count: 19 }, { key: "ute", count: 15 }, { key: "tech", count: 11 }, { key: "social", count: 9 }, { key: "transport", count: 6 }, { key: "skola", count: 3 }, { key: "annat", count: 9 }],
+    statuses: [{ key: "new", count: 61 }, { key: "under_review", count: 5 }, { key: "sent_to_council", count: 10 }, { key: "accepted", count: 6 }, { key: "planned", count: 2 }, { key: "done", count: 3 }, { key: "not_now", count: 7 }],
+    top: [
+      { id: "s1", short_id: "idea1", title: "Skatepark vid Brommaplan", category: "sport", status: "sent_to_council", votes: 64 },
+      { id: "s2", short_id: "idea2", title: "Gamingturnering varje månad", category: "tech", status: "accepted", votes: 51 },
+      { id: "s3", short_id: "idea3", title: "Öppen scen på fritidsgården", category: "kultur", status: "new", votes: 37 },
+      { id: "s4", short_id: "idea4", title: "Grillplats i parken", category: "ute", status: "planned", votes: 22 },
+      { id: "s5", short_id: "idea5", title: "Fler cykelställ vid Brommaplan", category: "transport", status: "new", votes: 4 },
+    ],
+    polls: [
+      { id: "p1", title: "Vilken kväll passar bäst för fritidsgården?", title_en: "Which evening suits the youth centre best?", answer_type: "choice", options: [{ sv: "Måndag", en: "Monday" }, { sv: "Onsdag", en: "Wednesday" }, { sv: "Fredag", en: "Friday" }, { sv: "Lördag", en: "Saturday" }], status: "published", opens_at: "2026-12-01T09:00:00Z", closes_at: "2026-12-31T22:00:00Z", answers: 46, counts: [{ value: 0, count: 6 }, { value: 1, count: 3 }, { value: 2, count: 25 }, { value: 3, count: 12 }] },
+      { id: "p2", title: "Hur trygg känner du dig i Brommaplan på kvällen?", title_en: "How safe do you feel at Brommaplan in the evening?", answer_type: "scale", scale_low: "Inte alls", scale_low_en: "Not at all", scale_high: "Helt trygg", scale_high_en: "Completely safe", status: "closed", opens_at: "2026-10-01T09:00:00Z", closes_at: "2026-10-20T22:00:00Z", answers: 33, counts: [{ value: 1, count: 2 }, { value: 2, count: 5 }, { value: 3, count: 11 }, { value: 4, count: 9 }, { value: 5, count: 6 }] },
+      { id: "p3", title: "Vad ska vi göra på sportlovet?", answer_type: "text", status: "published", opens_at: "2026-12-10T09:00:00Z", answers: 18, counts: [] },
+      { id: "p4", title: "Ska vi ha längre öppettider?", answer_type: "choice", options: ["Ja", "Nej"], status: "published", opens_at: "2026-12-14T09:00:00Z", answers: 3, counts: [{ value: 0, count: 3 }] },
+    ],
+    events: [
+      { id: "e1", title: "Bowlingkväll", title_en: "Bowling night", starts_at: "2026-12-05T17:00:00Z", yes: 24, no: 3 },
+      { id: "e2", title: "Öppen scen", starts_at: "2026-11-20T17:30:00Z", yes: 15, no: 6 },
+    ],
+  };
+}
+
 /** Sample answer for the Slå ihop dialog: the row idea and three similar ideas. */
 async function sampleSearch(input: { ideaId: string; query: string }): Promise<MergeSearchResult> {
   await new Promise((r) => setTimeout(r, 300));
@@ -258,13 +306,21 @@ async function sampleSearch(input: { ideaId: string; query: string }): Promise<M
   return { ok: true, source, ideas: q ? all.filter((i) => i.title.toLowerCase().includes(q)) : all };
 }
 
-export function ModeratorPreviewScreen({ tab }: { tab: QueueTab | "duplicates" | "ideas" | "top" | "events" }) {
+export function ModeratorPreviewScreen({
+  tab,
+  period = "veckor",
+}: {
+  tab: QueueTab | "duplicates" | "ideas" | "top" | "events" | "stats";
+  period?: StatsPeriod;
+}) {
   const { t } = useI18n();
   const counts = { unreviewed: 3, held: 2, reported: 1, duplicates: null };
   return (
     <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
-      {tab === "events" ? (
+      {tab === "stats" ? (
+        <ModeratorStatsScreen data={buildStats(sampleStats(period), period, new Date("2026-12-16T14:00:00Z"))} basePath="/dev/moderator?flik=statistik" />
+      ) : tab === "events" ? (
         <ModeratorEventsScreen data={eventsData} preview />
       ) : tab === "ideas" ? (
         <ModeratorIdeasScreen data={ideasData} preview basePath="/dev/moderator" />

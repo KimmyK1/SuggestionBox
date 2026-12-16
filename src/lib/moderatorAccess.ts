@@ -16,6 +16,7 @@ export const moderatorPaths = {
   ideas: "/moderator/ideer",
   top: "/moderator/topp5",
   events: "/moderator/events",
+  stats: "/moderator/statistik",
 } as const;
 
 export type StaffRole = "moderator" | "admin";

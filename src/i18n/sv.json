@@ -459,7 +459,8 @@
       "posts": "Frågor och inlägg",
       "ideas": "Idéer",
       "top": "Månadens topp 5",
-      "events": "Events"
+      "events": "Events",
+      "stats": "Statistik"
     },
     "signOut": "Logga ut",
     "roles": {
@@ -1108,6 +1109,97 @@
         "save": "Markera som Klar",
         "saved": "Idén är Klar och syns under Blev av."
       }
+    },
+    "stats": {
+      "title": "Statistik",
+      "intro": "Bara sammanräknade siffror, aldrig per person. Allt som gäller färre än 5 visas som \"färre än 5\".",
+      "periodLabel": "Period",
+      "periods": {
+        "veckor": "Senaste {n} veckorna",
+        "manader": "Senaste {n} månaderna"
+      },
+      "range": "{from} till {to}",
+      "few": "färre än 5",
+      "fewShort": "<5",
+      "soFar": "hittills",
+      "week": "v. {n}",
+      "totals": {
+        "ideas": "Idéer postade",
+        "votes": "Röster",
+        "voters": "Personer som röstat",
+        "answers": "Svar på omröstningar",
+        "done": "Idéer som blev av",
+        "events": "Events som hållits"
+      },
+      "ideas": {
+        "title": "Idéer över tid",
+        "week": "Nya idéer per vecka, även sådana som senare togs bort eller slogs ihop.",
+        "month": "Nya idéer per månad, även sådana som senare togs bort eller slogs ihop."
+      },
+      "votes": {
+        "title": "Röster över tid",
+        "week": "Röster per vecka. En röst som tas tillbaka räknas inte.",
+        "month": "Röster per månad. En röst som tas tillbaka räknas inte."
+      },
+      "voters": {
+        "title": "Deltagande",
+        "hint": "Personer som röstat, per vecka. Varje person räknas en gång per vecka."
+      },
+      "categories": {
+        "title": "Idéer per kategori",
+        "hint": "Idéer postade under perioden."
+      },
+      "statuses": {
+        "title": "Idéer per status",
+        "hint": "Publika idéer från perioden, med den status de har nu."
+      },
+      "top": {
+        "title": "Mest röstade idéer",
+        "hint": "Röster lagda under perioden. Sammanslagna idéer räknas i den idé som behölls, varje person en gång.",
+        "empty": "Inga röster under perioden.",
+        "columns": {
+          "rank": "Plats",
+          "idea": "Idé",
+          "category": "Kategori",
+          "status": "Status",
+          "votes": "Röster"
+        }
+      },
+      "polls": {
+        "title": "Omröstningar",
+        "hint": "Omröstningar som var öppna någon gång under perioden, med alla deras svar.",
+        "empty": "Inga omröstningar under perioden.",
+        "answers_one": "{n} svar",
+        "answers_other": "{n} svar",
+        "answersFew": "färre än 5 svar",
+        "open": "Öppen",
+        "closed": "Stängd",
+        "textOnly": "Fritextsvar. Läs dem på omröstningens sida.",
+        "tooFew": "För få svar för att visa fördelningen.",
+        "seeAnswers": "Visa svaren",
+        "closesAt": "stänger {date}",
+        "closedAt": "stängde {date}"
+      },
+      "events": {
+        "title": "Events",
+        "hint": "Events som hållits under perioden. Inställda events räknas inte.",
+        "empty": "Inga events under perioden.",
+        "columns": {
+          "event": "Event",
+          "date": "Datum",
+          "yes": "Ja",
+          "no": "Nej"
+        }
+      },
+      "table": {
+        "show": "Visa siffror",
+        "week": "Vecka",
+        "month": "Månad",
+        "count": "Antal",
+        "option": "Svar"
+      },
+      "empty": "Inget att visa ännu.",
+      "error": "Statistiken kunde inte hämtas just nu. Ladda om sidan om en stund."
     }
   },
   "mergedTag": "Ihopslagen",

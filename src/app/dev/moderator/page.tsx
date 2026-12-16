@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
 import { ModeratorPreviewScreen } from "@/components/screens/ModeratorPreviewScreen";
 import { duplicatesSlug, queueTabFromSlug } from "@/lib/moderator";
+import { parsePeriod } from "@/lib/stats";
 
 /*
  * Development only: the moderator queue with sample rows (phase 6) and the Dubbletter tab (phase 7, ?flik=dubbletter),
- * Idéer (?flik=ideer) and Månadens topp 5 (?flik=topp5) from phase 9, Events (?flik=events) from phase 10,
+ * Idéer (?flik=ideer) and Månadens topp 5 (?flik=topp5) from phase 9, Events (?flik=events) from phase 10, Statistik
+ * (?flik=statistik, &period=manader for 12 months) from phase 11,
  * for review before polishing. 404 in production.
  */
 export default async function ModeratorPreviewPage({ searchParams }: PageProps<"/dev/moderator">) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { flik } = await searchParams;
+  const { flik, period } = await searchParams;
   const slug = typeof flik === "string" ? flik : undefined;
   const tab =
     slug === duplicatesSlug
@@ -20,6 +22,8 @@ export default async function ModeratorPreviewPage({ searchParams }: PageProps<"
           ? "top"
           : slug === "events"
             ? "events"
-            : queueTabFromSlug(slug);
-  return <ModeratorPreviewScreen tab={tab} />;
+            : slug === "statistik"
+              ? "stats"
+              : queueTabFromSlug(slug);
+  return <ModeratorPreviewScreen tab={tab} period={parsePeriod(period)} />;
 }

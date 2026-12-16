@@ -459,7 +459,8 @@
       "posts": "Questions and posts",
       "ideas": "Ideas",
       "top": "Top 5 of the month",
-      "events": "Events"
+      "events": "Events",
+      "stats": "Statistics"
     },
     "signOut": "Sign out",
     "roles": {
@@ -1108,6 +1109,97 @@
         "save": "Mark as Done",
         "saved": "The idea is Done and shows under Made it."
       }
+    },
+    "stats": {
+      "title": "Statistics",
+      "intro": "Only totals, never per person. Anything that concerns fewer than 5 is shown as \"fewer than 5\".",
+      "periodLabel": "Period",
+      "periods": {
+        "veckor": "Last {n} weeks",
+        "manader": "Last {n} months"
+      },
+      "range": "{from} to {to}",
+      "few": "fewer than 5",
+      "fewShort": "<5",
+      "soFar": "so far",
+      "week": "wk {n}",
+      "totals": {
+        "ideas": "Ideas posted",
+        "votes": "Votes",
+        "voters": "People who voted",
+        "answers": "Poll answers",
+        "done": "Ideas that happened",
+        "events": "Events held"
+      },
+      "ideas": {
+        "title": "Ideas over time",
+        "week": "New ideas per week, including ones later removed or merged.",
+        "month": "New ideas per month, including ones later removed or merged."
+      },
+      "votes": {
+        "title": "Votes over time",
+        "week": "Votes per week. A vote taken back is not counted.",
+        "month": "Votes per month. A vote taken back is not counted."
+      },
+      "voters": {
+        "title": "Participation",
+        "hint": "People who voted, per week. Each person counts once a week."
+      },
+      "categories": {
+        "title": "Ideas by category",
+        "hint": "Ideas posted in the period."
+      },
+      "statuses": {
+        "title": "Ideas by status",
+        "hint": "Public ideas from the period, with the status they have now."
+      },
+      "top": {
+        "title": "Most voted ideas",
+        "hint": "Votes cast in the period. Merged ideas count in the idea that was kept, each person once.",
+        "empty": "No votes in the period.",
+        "columns": {
+          "rank": "Rank",
+          "idea": "Idea",
+          "category": "Category",
+          "status": "Status",
+          "votes": "Votes"
+        }
+      },
+      "polls": {
+        "title": "Polls",
+        "hint": "Polls that were open at some point in the period, with all their answers.",
+        "empty": "No polls in the period.",
+        "answers_one": "{n} answer",
+        "answers_other": "{n} answers",
+        "answersFew": "fewer than 5 answers",
+        "open": "Open",
+        "closed": "Closed",
+        "textOnly": "Text answers. Read them on the poll's page.",
+        "tooFew": "Too few answers to show how they split.",
+        "seeAnswers": "See the answers",
+        "closesAt": "closes {date}",
+        "closedAt": "closed {date}"
+      },
+      "events": {
+        "title": "Events",
+        "hint": "Events held in the period. Cancelled events are not counted.",
+        "empty": "No events in the period.",
+        "columns": {
+          "event": "Event",
+          "date": "Date",
+          "yes": "Yes",
+          "no": "No"
+        }
+      },
+      "table": {
+        "show": "Show numbers",
+        "week": "Week",
+        "month": "Month",
+        "count": "Count",
+        "option": "Answer"
+      },
+      "empty": "Nothing to show yet.",
+      "error": "The statistics could not be loaded right now. Reload the page in a moment."
     }
   },
   "mergedTag": "Merged",
