@@ -13,6 +13,7 @@ import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
 import { ShareButton } from "@/components/youth/ShareButton";
 import { routes, useYouth } from "@/components/youth/YouthContext";
 import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
+import { departmentOf, hasDepartment } from "@/lib/departments";
 
 /*
  * Idea detail (brief 5.4): hero, facts, Om idén, status timeline (phase 14b), council reply or note, vote button.
@@ -45,6 +46,12 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
   const place = placeName(idea.place, locale);
   const reply = pick(idea.councilReply, locale);
   const reason = pick(idea.statusReason, locale);
+  // Who handles the idea (phase 15): "Skickad till Parkavdelningen" from Skickad till ungdomsrådet on, and the reply
+  // says who answered. Annat has no name ("Skickad vidare").
+  const department = departmentOf(idea.handledBy);
+  const departmentName = t(`departments.${department.key}.inline` as Parameters<typeof t>[0]);
+  const sentTo = department.other ? t("sentOther") : t("sentTo", { d: departmentName });
+  const replyLabel = department.other ? t("replyOther") : t("replyFrom", { d: departmentName });
   const competing = idea.cycle !== null && (idea.status === "new" || idea.status === "under_review");
   const rank = competing && idea.cycle?.eligible ? idea.cycle.rank : null;
 
@@ -110,6 +117,13 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
           }}
         />
 
+        {hasDepartment(idea.status) && (
+          <p className="mt-3 flex items-center gap-2 text-[14px] leading-normal font-semibold text-indigo-tag">
+            <Icon name="right" size={16} stroke={2.2} className="flex-none" />
+            {sentTo}
+          </p>
+        )}
+
         {idea.status === "not_now" && reason && (
           <div className="mt-3.5 rounded-box border border-line bg-soft px-3.5 py-[13px] text-info">
             <b className="mb-[3px] block text-[12px] leading-normal font-bold">{t("notNowWhy")}</b>
@@ -118,7 +132,7 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
         )}
 
         {reply ? (
-          <ReplyBox label={t("reply")}>{reply}</ReplyBox>
+          <ReplyBox label={replyLabel}>{reply}</ReplyBox>
         ) : (
           idea.status !== "not_now" && <p className="mt-4 text-note text-muted">{t("noReply")}</p>
         )}

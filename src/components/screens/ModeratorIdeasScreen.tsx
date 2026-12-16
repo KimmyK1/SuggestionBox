@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { categories, events as eventConfig, moderator, removeReasons, statuses, type Status } from "@/config/app";
+import { categories, departments, events as eventConfig, moderator, removeReasons, statuses, type Status } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, formatDateTime, ModDialog, PageHeader, RowButton, StatusLine, useModActions } from "@/components/moderator/ModUi";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/components/ui/cn";
 import { statusTone } from "@/components/youth/status";
 import { charCount } from "@/lib/ideas";
+import { hasDepartment, isDepartmentKey } from "@/lib/departments";
 import { moderatorPaths } from "@/lib/moderatorAccess";
 import { ideaVisibilities, type IdeaFilters, type IdeasData, type ModIdea } from "@/lib/moderator";
 import { removeIdea } from "@/server/moderator/actions";
@@ -178,6 +179,11 @@ export function ModeratorIdeasScreen({
                       {idea.statusReason && idea.status === "not_now" && (
                         <p className="mt-1 text-[13px] text-(color:--color-body)">{t("mod.ideas.notNowReason", { reason: idea.statusReason })}</p>
                       )}
+                      {idea.handledBy && hasDepartment(idea.status) && isDepartmentKey(idea.handledBy) && (
+                        <p className="mt-1 text-[12.5px] font-semibold text-muted">
+                          {t("mod.ideas.handledBy", { d: t(`departments.${idea.handledBy}.name` as Parameters<typeof t>[0]) })}
+                        </p>
+                      )}
                       {idea.councilReply && (
                         <p className="mt-1 text-[12.5px] font-semibold text-indigo-tag">{t("mod.ideas.hasReply")}</p>
                       )}
@@ -260,11 +266,11 @@ export function ModeratorIdeasScreen({
             idea={dialog.idea}
             busy={busy}
             onCancel={() => setDialog(null)}
-            onSave={async (status, reason, reasonEn, outcome, outcomeEn) => {
+            onSave={async (status, reason, reasonEn, outcome, outcomeEn, handler) => {
               if (preview) return setDialog(null);
               const ok = await act(
                 dialog.idea.id,
-                () => setIdeaStatus({ id: dialog.idea.id, status, reason, reasonEn, outcome, outcomeEn }),
+                () => setIdeaStatus({ id: dialog.idea.id, status, reason, reasonEn, outcome, outcomeEn, handler }),
                 t("mod.ideas.statusDialog.saved"),
               );
               if (ok) setDialog(null);
@@ -315,14 +321,20 @@ function StatusForm({
   idea: ModIdea;
   busy: boolean;
   onCancel: () => void;
-  onSave: (status: string, reason: string, reasonEn: string, outcome: string, outcomeEn: string) => void;
+  onSave: (status: string, reason: string, reasonEn: string, outcome: string, outcomeEn: string, handler: string) => void;
 }) {
   const { t } = useI18n();
   const canBeDone = (moderator.doneFrom as readonly string[]).includes(idea.status);
   // Klar is only offered for Antagen, Planerad and Klar ideas; Planerad only comes from an event (plan Q3-1).
   const options = moderator.settableStatuses.filter((s) => s !== "done" || canBeDone);
   const settable = options as readonly string[];
-  const [status, setStatus] = useState<string>(settable.includes(idea.status) ? idea.status : "");
+  // A Planerad idea keeps its status here; only who handles it can change (phase 15).
+  const [status, setStatus] = useState<string>(settable.includes(idea.status) || idea.status === "planned" ? idea.status : "");
+  // Who handles the idea (phase 15). Empty in the database shows as the first entry (Ungdomsrådet).
+  const [handler, setHandler] = useState<string>(idea.handledBy && isDepartmentKey(idea.handledBy) ? idea.handledBy : departments[0].key);
+  const showHandler = hasDepartment(status);
+  // Left as Ungdomsrådet on an idea that has none: stays empty, so nothing new is logged.
+  const handlerToSave = !idea.handledBy && handler === departments[0].key ? "" : handler;
   const [reason, setReason] = useState(idea.statusReason ?? "");
   const [reasonEn, setReasonEn] = useState(idea.statusReasonEn ?? "");
   const [outcome, setOutcome] = useState({ outcome: idea.outcome ?? "", outcomeEn: idea.outcomeEn ?? "" });
@@ -341,7 +353,14 @@ function StatusForm({
         e.preventDefault();
         setTried(true);
         if (status && !missing && !tooLong)
-          onSave(status, needsReason ? reason : "", needsReason ? reasonEn : "", needsOutcome ? outcome.outcome : "", needsOutcome ? outcome.outcomeEn : "");
+          onSave(
+            status,
+            needsReason ? reason : "",
+            needsReason ? reasonEn : "",
+            needsOutcome ? outcome.outcome : "",
+            needsOutcome ? outcome.outcomeEn : "",
+            showHandler ? handlerToSave : "",
+          );
       }}
     >
       <p className="mb-4 text-[15px] leading-[1.4] font-bold">{idea.title}</p>
@@ -353,6 +372,21 @@ function StatusForm({
           </Option>
         ))}
       </div>
+      {showHandler && (
+        <>
+          <FieldLabel htmlFor="status-handler" className="mt-3">
+            {t("mod.ideas.statusDialog.handler")}
+          </FieldLabel>
+          <select id="status-handler" value={handler} onChange={(e) => setHandler(e.target.value)} className={cn(select, "w-full")}>
+            {departments.map((d) => (
+              <option key={d.key} value={d.key}>
+                {t(`departments.${d.key}.name` as Parameters<typeof t>[0])}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-[13px] leading-normal text-muted">{t("mod.ideas.statusDialog.handlerNote")}</p>
+        </>
+      )}
       {needsReason && (
         <>
           <FieldLabel htmlFor="status-reason" className="mt-3">

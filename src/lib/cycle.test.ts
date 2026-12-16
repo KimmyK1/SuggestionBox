@@ -18,6 +18,7 @@ function idea(id: string, counted: number | null, total = counted ?? 0, rank = 1
     status: "new",
     statusReason: null,
     councilReply: null,
+    handledBy: null,
     outcome: null,
     statusChangedAt: null,
     postedAt: "2026-12-01T10:00:00Z",

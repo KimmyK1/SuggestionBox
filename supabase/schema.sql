@@ -74,7 +74,9 @@ create table public.profiles (
   display_name text constraint profiles_display_name_length
     check (display_name is null or char_length(display_name) between 1 and 60),
   created_at timestamptz not null default now(),
-  last_active_at timestamptz
+  last_active_at timestamptz,
+  -- Sample accounts from supabase/demo-content.sql (phase 15): never emailed, never in the inactivity cleanup.
+  is_seed boolean not null default false
 );
 
 create table public.notification_prefs (
@@ -172,6 +174,9 @@ create table public.ideas (
   -- Short outcome text written when the idea is marked Klar (decision Q13).
   outcome text,
   outcome_en text,
+  -- Who handles the idea from Skickad till ungdomsrådet on (phase 15): a key from departments in src/config/app.ts,
+  -- checked in the app. Empty means Ungdomsrådet.
+  handled_by text,
   merged_into uuid references public.ideas (id) on delete set null,
   -- Normalised text over title and description for similarity search (pg_trgm).
   search_text text generated always as (lower(title || ' ' || coalesce(description, ''))) stored,
@@ -191,7 +196,8 @@ create table public.ideas (
   constraint ideas_outcome_length check (
     (outcome is null or char_length(outcome) <= 280)
     and (outcome_en is null or char_length(outcome_en) <= 280)
-  )
+  ),
+  constraint ideas_handled_by_key check (handled_by is null or handled_by ~ '^[a-z][a-z0-9_]{0,39}$')
 );
 
 create table public.votes (
@@ -473,6 +479,25 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Sample accounts from supabase/demo-content.sql (profiles.is_seed, phase 15) never get an email: a row for one is
+-- dropped before it is stored, whatever queued it (digests, invites, event changes, the inactivity notice).
+create or replace function public.outbox_skip_sample_accounts()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.profiles p where p.id = new.user_id and p.is_seed) then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger email_outbox_skip_sample before insert on public.email_outbox
+  for each row execute function public.outbox_skip_sample_accounts();
+
 -- ---------------------------------------------------------------------------
 -- Views
 -- These views run with the rights of their owner (the default in Postgres), so they can read
@@ -514,7 +539,9 @@ create view public.public_ideas with (security_barrier) as
       from public.idea_family f
       join public.votes v on v.idea_id = f.member_id
       where f.idea_id = i.id
-    )::int as total_votes
+    )::int as total_votes,
+    -- Who handles the idea (phase 15): a key from departments in src/config/app.ts, empty means Ungdomsrådet.
+    i.handled_by
   from public.ideas i
   where i.visibility = 'public' and i.merged_into is null;
 
@@ -597,7 +624,8 @@ create view public.my_ideas with (security_barrier) as
       from public.idea_family f
       join public.votes v on v.idea_id = f.member_id
       where f.idea_id = k.id
-    )::int as kept_total_votes
+    )::int as kept_total_votes,
+    i.handled_by
   from public.ideas i
   left join public.ideas k on k.id = i.merged_into and k.visibility = 'public' and k.merged_into is null
   where i.author_id = auth.uid();
@@ -625,6 +653,8 @@ create view public.my_rsvps with (security_barrier) as
 -- A vote cast exactly one window before p_at no longer counts.
 -- Ties (Q17): the idea that reached its count first ranks higher, that is the one whose latest counted vote
 -- is oldest. Ideas without counted votes use their publish time. Last resort: the id, so the order is stable.
+-- Sample ideas (is_seed, phase 15) are listed after every real idea and are never eligible, so they never take a
+-- place in the monthly top 5 and never move a real idea's rank.
 create or replace function public.cycle_ranking(p_window interval, p_min_votes int, p_at timestamptz default now())
 returns table (idea_id uuid, counted_votes int, reached_at timestamptz, eligible boolean, rank int)
 language sql
@@ -651,7 +681,8 @@ as $$
     select
       i.id as idea_id,
       coalesce(t.counted_votes, 0) as counted_votes,
-      coalesce(t.reached_at, i.published_at, i.created_at) as reached_at
+      coalesce(t.reached_at, i.published_at, i.created_at) as reached_at,
+      i.is_seed
     from public.ideas i
     left join totals t on t.idea_id = i.id
     where i.visibility = 'public' and i.merged_into is null and i.status = 'new'
@@ -660,9 +691,9 @@ as $$
     c.idea_id,
     c.counted_votes,
     c.reached_at,
-    c.counted_votes >= p_min_votes as eligible,
+    not c.is_seed and c.counted_votes >= p_min_votes as eligible,
     (row_number() over (
-      order by (c.counted_votes >= p_min_votes) desc, c.counted_votes desc, c.reached_at asc, c.idea_id asc
+      order by c.is_seed asc, (c.counted_votes >= p_min_votes) desc, c.counted_votes desc, c.reached_at asc, c.idea_id asc
     ))::int as rank
   from competing c;
 $$;
@@ -2255,10 +2286,14 @@ begin
 end;
 $$;
 
--- Ändra status (brief 5.15 point 2, plan P1-2, Q1-3, Q1-4). Server code only; the app has checked the session.
+-- Ändra status (brief 5.15 point 2, plan P1-2, Q1-3, Q1-4, W5). Server code only; the app has checked the session.
 -- Statuses that can be set by hand: Ny, Under granskning, Skickad till ungdomsrådet, Antagen, Inte just nu and
--- Klar. Planerad only comes from an event (plan Q3-1). Inte just nu needs a reason; Klar needs an outcome text and
--- is only for ideas that are Antagen, Planerad or Klar. Other statuses clear the reason and the outcome.
+-- Klar. Planerad only comes from an event (plan Q3-1); a Planerad idea can only keep its status here, to change who
+-- handles it. Inte just nu needs a reason; Klar needs an outcome text and is only for ideas that are Antagen,
+-- Planerad or Klar. Other statuses clear the reason and the outcome.
+-- p_handler (phase 15): who handles the idea, a key from departments in src/config/app.ts (checked in the app).
+-- Kept from Skickad till ungdomsrådet on; Ny and Under granskning clear it. Empty means Ungdomsrådet. A change is
+-- logged as its own row ('handler', or 'handler_remove' when cleared) and sends no email.
 -- Only public ideas that are not merged.
 -- Result: 'ok', 'unchanged', 'invalid', 'gone' or 'cycle_closing'.
 create or replace function public.mod_set_status(
@@ -2270,7 +2305,8 @@ create or replace function public.mod_set_status(
   p_hour int default 17,
   p_time_zone text default 'Europe/Stockholm',
   p_outcome text default null,
-  p_outcome_en text default null
+  p_outcome_en text default null,
+  p_handler text default null
 )
 returns text
 language plpgsql
@@ -2284,16 +2320,25 @@ declare
   v_old_reason_en text;
   v_old_outcome text;
   v_old_outcome_en text;
+  v_old_handler text;
   v_reason text := nullif(btrim(p_reason), '');
   v_reason_en text := nullif(btrim(p_reason_en), '');
   v_outcome text := nullif(btrim(p_outcome), '');
   v_outcome_en text := nullif(btrim(p_outcome_en), '');
+  v_handler text := nullif(btrim(p_handler), '');
+  v_status_changed boolean;
 begin
   if not public.is_active_staff(p_actor) then
     raise exception 'not_staff' using errcode = '42501';
   end if;
-  if p_status is null or p_status not in ('new', 'under_review', 'sent_to_council', 'accepted', 'not_now', 'done') then
+  if p_status is null or p_status not in ('new', 'under_review', 'sent_to_council', 'accepted', 'not_now', 'planned', 'done') then
     return 'invalid';
+  end if;
+  if v_handler is not null and v_handler !~ '^[a-z][a-z0-9_]{0,39}$' then
+    return 'invalid';
+  end if;
+  if p_status in ('new', 'under_review') then
+    v_handler := null;
   end if;
   if p_status = 'not_now' then
     if v_reason is null then
@@ -2318,8 +2363,8 @@ begin
     return 'cycle_closing';
   end if;
 
-  select i.status, i.status_reason, i.status_reason_en, i.outcome, i.outcome_en
-  into v_old, v_old_reason, v_old_reason_en, v_old_outcome, v_old_outcome_en
+  select i.status, i.status_reason, i.status_reason_en, i.outcome, i.outcome_en, i.handled_by
+  into v_old, v_old_reason, v_old_reason_en, v_old_outcome, v_old_outcome_en, v_old_handler
   from public.ideas i
   where i.id = p_idea and i.visibility = 'public' and i.merged_into is null
   for update;
@@ -2329,9 +2374,13 @@ begin
   if p_status = 'done' and v_old not in ('accepted', 'planned', 'done') then
     return 'invalid';
   end if;
-  if v_old = p_status
-    and v_old_reason is not distinct from v_reason and v_old_reason_en is not distinct from v_reason_en
-    and v_old_outcome is not distinct from v_outcome and v_old_outcome_en is not distinct from v_outcome_en then
+  if p_status = 'planned' and v_old <> 'planned' then
+    return 'invalid';
+  end if;
+  v_status_changed := v_old <> p_status
+    or v_old_reason is distinct from v_reason or v_old_reason_en is distinct from v_reason_en
+    or v_old_outcome is distinct from v_outcome or v_old_outcome_en is distinct from v_outcome_en;
+  if not v_status_changed and v_old_handler is not distinct from v_handler then
     return 'unchanged';
   end if;
 
@@ -2341,11 +2390,18 @@ begin
       status_reason_en = v_reason_en,
       outcome = v_outcome,
       outcome_en = v_outcome_en,
+      handled_by = v_handler,
       status_changed_at = case when v_old <> p_status then now() else status_changed_at end
   where id = p_idea;
 
-  insert into public.moderation_log (actor_id, action, target_type, target_id, reason)
-  values (p_actor, 'status', 'idea', p_idea, p_status);
+  if v_status_changed then
+    insert into public.moderation_log (actor_id, action, target_type, target_id, reason)
+    values (p_actor, 'status', 'idea', p_idea, p_status);
+  end if;
+  if v_old_handler is distinct from v_handler then
+    insert into public.moderation_log (actor_id, action, target_type, target_id, reason)
+    values (p_actor, case when v_handler is null then 'handler_remove' else 'handler' end, 'idea', p_idea, v_handler);
+  end if;
 
   if v_old <> p_status then
     perform public.queue_status_digest(p_idea, v_old, p_status, p_hour, p_time_zone);
@@ -3604,7 +3660,7 @@ begin
     select p.id, p.created_at
     from public.profiles p
     join auth.users u on u.id = p.id
-    where p.role = 'youth' and p.privacy_consent_at is null and p.display_name is null and u.invited_at is null
+    where p.role = 'youth' and not p.is_seed and p.privacy_consent_at is null and p.display_name is null and u.invited_at is null
       and not exists (select 1 from auth.mfa_factors f where f.user_id = p.id)
       and greatest(p.last_active_at, u.last_sign_in_at, u.created_at, p.created_at) < v_unfinished_before
   ) c;
@@ -3641,7 +3697,7 @@ begin
     select p.id, greatest(p.last_active_at, u.last_sign_in_at, u.created_at, p.created_at) as last_activity
     from public.profiles p
     join auth.users u on u.id = p.id
-    where p.role = 'youth' and p.privacy_consent_at is not null and p.display_name is null and u.invited_at is null
+    where p.role = 'youth' and not p.is_seed and p.privacy_consent_at is not null and p.display_name is null and u.invited_at is null
       and not exists (select 1 from auth.mfa_factors f where f.user_id = p.id)
   ) c
   where c.last_activity < v_inactive_before
@@ -3669,7 +3725,7 @@ begin
     select p.id, greatest(p.last_active_at, u.last_sign_in_at, u.created_at, p.created_at) as last_activity
     from public.profiles p
     join auth.users u on u.id = p.id
-    where p.role = 'youth' and p.privacy_consent_at is not null and p.display_name is null and u.invited_at is null
+    where p.role = 'youth' and not p.is_seed and p.privacy_consent_at is not null and p.display_name is null and u.invited_at is null
       and not exists (select 1 from auth.mfa_factors f where f.user_id = p.id)
   ) c
   where c.last_activity < v_notice_before

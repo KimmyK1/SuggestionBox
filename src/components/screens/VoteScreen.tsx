@@ -49,8 +49,12 @@ function Leaderboard() {
   const { data, live, openNewIdea } = useYouth();
   // Counted votes in the current cycle (Q16), with the person's own new vote shown before the list reloads.
   const competing = data.competing.map(live);
-  const eligible = competing.filter((i) => i.cycle?.eligible);
-  const waiting = competing.filter((i) => !i.cycle?.eligible);
+  // Sample ideas never count in the top 5 (phase 15): the database lists them after every real idea, and they get
+  // their own section at the end.
+  const real = competing.filter((i) => !i.isSeed);
+  const samples = competing.filter((i) => i.isSeed);
+  const eligible = real.filter((i) => i.cycle?.eligible);
+  const waiting = real.filter((i) => !i.cycle?.eligible);
   const lead = Math.max(1, data.cycle.leaderVotes);
   const cutAt = Math.min(data.cycle.topN, eligible.length);
 
@@ -86,6 +90,16 @@ function Leaderboard() {
           {waiting.map((idea, k) => (
             <Rise key={idea.id} index={eligible.length + k}>
               <BoardRow idea={idea} position={eligible.length + k + 1} lead={lead} />
+            </Rise>
+          ))}
+        </>
+      )}
+      {samples.length > 0 && (
+        <>
+          <p className="mb-2.5 text-label text-muted">{t("sampleBoard")}</p>
+          {samples.map((idea, k) => (
+            <Rise key={idea.id} index={real.length + k}>
+              <BoardRow idea={idea} position={real.length + k + 1} lead={lead} />
             </Rise>
           ))}
         </>

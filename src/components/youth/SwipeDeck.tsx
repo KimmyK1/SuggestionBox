@@ -378,44 +378,47 @@ export function SwipeDeck() {
           <Icon name="chev" size={16} stroke={2.2} className="flex-none" />
         </p>
       )}
-      <div ref={deckRef} className="deck relative mb-8 max-h-[360px] min-h-[250px] flex-1">
-        {next && (
-          /* The next card fades up into its place under the top card; rise then lifts it while the top card leaves. */
-          <m.div
-            key={`u:${next.id}`}
-            className="pointer-events-none absolute inset-0"
-            initial={{ opacity: 0, y: 18, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.38, ease: EASE_OUT }}
-          >
-            <DeckCard item={next} under rise={rise} />
-          </m.div>
-        )}
-        <TopCard
-          key={`c:${current.id}`}
-          item={current}
-          register={register}
-          onMove={onMove}
-          innerRef={cardRef}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          onAnswer={answer}
-        />
-      </div>
-      <div className="flex flex-none items-center justify-center gap-7">
-        <RoundButton tone="skip" icon="x" label={t("skip")} onClick={() => fly(-1, 0, true)} pull={pullNo} />
-        <p className="min-w-[56px] text-center text-[13px] leading-normal font-semibold text-muted tabular-nums" aria-live="polite">
-          {t("of", { a: pos + 1, b: items.length })}
-        </p>
-        <RoundButton
-          tone="yes"
-          icon={isQuestion ? "right" : "heart"}
-          label={isQuestion ? t("next") : t("backIt")}
-          onClick={() => fly(1, 0, true)}
-          pull={pullYes}
-        />
+      {/* The guided tour (phase 15) lights up the card and its buttons together. */}
+      <div data-tour="deck" className="flex max-h-[456px] min-h-[346px] flex-1 flex-col">
+        <div ref={deckRef} className="deck relative mb-8 max-h-[360px] min-h-[250px] flex-1">
+          {next && (
+            /* The next card fades up into its place under the top card; rise then lifts it while the top card leaves. */
+            <m.div
+              key={`u:${next.id}`}
+              className="pointer-events-none absolute inset-0"
+              initial={{ opacity: 0, y: 18, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.38, ease: EASE_OUT }}
+            >
+              <DeckCard item={next} under rise={rise} />
+            </m.div>
+          )}
+          <TopCard
+            key={`c:${current.id}`}
+            item={current}
+            register={register}
+            onMove={onMove}
+            innerRef={cardRef}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
+            onAnswer={answer}
+          />
+        </div>
+        <div className="flex flex-none items-center justify-center gap-7">
+          <RoundButton tone="skip" icon="x" label={t("skip")} onClick={() => fly(-1, 0, true)} pull={pullNo} />
+          <p className="min-w-[56px] text-center text-[13px] leading-normal font-semibold text-muted tabular-nums" aria-live="polite">
+            {t("of", { a: pos + 1, b: items.length })}
+          </p>
+          <RoundButton
+            tone="yes"
+            icon={isQuestion ? "right" : "heart"}
+            label={isQuestion ? t("next") : t("backIt")}
+            onClick={() => fly(1, 0, true)}
+            pull={pullYes}
+          />
+        </div>
       </div>
     </div>
   );
@@ -571,7 +574,7 @@ function DeckCard({ item, under, rise, motion, innerRef, onAnswer, ...pointer }:
             {place}
           </Tag>
         )}
-        {idea.cycle && (
+        {idea.cycle && !idea.isSeed && (
           <Tag tone="category" onColour>
             {t("rankM", { n: idea.cycle.rank })}
           </Tag>
@@ -586,7 +589,7 @@ function DeckCard({ item, under, rise, motion, innerRef, onAnswer, ...pointer }:
             <span className="text-[13px] leading-normal font-semibold">{t(counted === 1 ? "votesWord_one" : "votesWord_other")}</span>
           </div>
           <span className="pb-px text-right text-[13px] leading-[1.3] font-semibold">
-            {inTop(idea, data.cycle) ? t("inTop") : tp("needs", votesNeeded(idea, data.cycle))}
+            {idea.isSeed ? t("sampleNoTop") : inTop(idea, data.cycle) ? t("inTop") : tp("needs", votesNeeded(idea, data.cycle))}
           </span>
         </div>
         <ProgressBar onColour value={counted / lead} className="mb-0!" />

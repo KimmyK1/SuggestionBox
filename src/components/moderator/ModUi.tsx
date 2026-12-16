@@ -61,7 +61,8 @@ export function TabLinks({
 }: {
   label: string;
   /** count null: not computed (the Dubbletter tab is only counted when it is open). */
-  tabs: readonly { href: string; label: string; count: number | null; current: boolean }[];
+  /** tour: the moderator tour's mark on this tab (phase 15). */
+  tabs: readonly { href: string; label: string; count: number | null; current: boolean; tour?: string }[];
 }) {
   return (
     <nav aria-label={label} className="inline-flex rounded-seg bg-seg-track p-[3px]">
@@ -70,6 +71,7 @@ export function TabLinks({
           key={tab.href}
           href={tab.href}
           aria-current={tab.current ? "page" : undefined}
+          data-tour={tab.tour}
           className={cn(
             "flex min-h-10 items-center gap-2 rounded-seg-pill px-4 text-[14px] leading-normal font-bold transition-colors duration-200",
             tab.current ? "bg-primary text-on-primary" : "text-seg-off hover:text-ink",

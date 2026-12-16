@@ -208,6 +208,25 @@ export const removeReasons = ["personal_details", "bullying", "hate", "not_bromm
 /* Reasons a youth can pick when reporting an idea (decision Q8). Labels in i18n. Owner to confirm. */
 export const reportReasons = ["personal_details", "mean", "not_an_idea", "other"] as const;
 
+/*
+ * Who handles an idea from Skickad till ungdomsrådet on (phase 15). Admins edit this list: add, remove or reorder
+ * entries here and add the names under "departments" in src/i18n/sv.json and en.json. A key is stored on the idea,
+ * so keep a key once it is in use (lower case letters, digits and _ only). "other" entries (Annat) are shown to
+ * youth without a name ("Skickad vidare"). An idea with no department, or a key that is no longer listed, shows
+ * as Ungdomsrådet, the first entry.
+ */
+export const departments: readonly { key: string; other?: boolean }[] = [
+  { key: "ungdomsradet" },
+  { key: "parkavdelningen" },
+  { key: "mariehalls_fritidsgard" },
+  { key: "mojligheternas_hus" },
+  { key: "faltassistenterna" },
+  { key: "stadsdelsnamnden" },
+  { key: "annat", other: true },
+];
+/** Statuses that keep a department; Ny and Under granskning clear it (the database does the same). */
+export const departmentStatuses = ["sent_to_council", "accepted", "planned", "done", "not_now"] as const satisfies readonly Status[];
+
 /* Moderator area (brief 4, 5.15). */
 export const moderator = {
   /** A moderator session ends this many hours after the password sign-in (stricter than the youth 90 days). */
@@ -383,7 +402,12 @@ export const generatorPools: Record<(typeof generatorCategories)[number], Biling
 
 /* Storage keys (localStorage and cookies). */
 export const storageKeys = {
+  /** "1" once the language step has been answered. */
   onboarded: "hmo.onboarded",
+  /** "1" once the guided tour has been finished or skipped (phase 15). */
+  tour: "hmo.tour",
+  /** Moderator tour (phase 15): JSON list of the staff ids that have finished or skipped it on this device. */
+  modTour: "hmo.modTour",
   theme: "hmo.theme",
   locale: "hmo.locale",
   skips: "hmo.skips",

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { removeReasons, statuses, type Status } from "@/config/app";
+import { isDepartmentKey } from "@/lib/departments";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, formatDateTime, formatMonth, PageHeader } from "@/components/moderator/ModUi";
 import { moderatorPaths } from "@/lib/moderatorAccess";
@@ -31,7 +32,7 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
   const { t, tp, locale } = useI18n();
 
   const actionLabel = (action: string) =>
-    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1, post_create: 1, post_edit: 1, post_publish: 1, post_close: 1, post_unschedule: 1, post_delete: 1, answer_hide: 1, answer_unhide: 1, status: 1, council_reply: 1, council_reply_remove: 1, send_top: 1, reset_mfa: 1 }
+    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1, post_create: 1, post_edit: 1, post_publish: 1, post_close: 1, post_unschedule: 1, post_delete: 1, answer_hide: 1, answer_unhide: 1, status: 1, council_reply: 1, council_reply_remove: 1, send_top: 1, reset_mfa: 1, handler: 1, handler_remove: 1 }
       ? t(`mod.log.actions.${action}` as Parameters<typeof t>[0])
       : action;
 
@@ -41,6 +42,9 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
     if (entry.action === "status") {
       if (entry.reason === "new") return t("statusModerator.new");
       return (statuses as readonly string[]).includes(entry.reason) ? t(`status.${entry.reason as Status}`) : entry.reason;
+    }
+    if (entry.action === "handler") {
+      return isDepartmentKey(entry.reason) ? t(`departments.${entry.reason}.name` as Parameters<typeof t>[0]) : entry.reason;
     }
     if (entry.action === "send_top") {
       const count = Number.parseInt(entry.reason, 10);

@@ -13,7 +13,8 @@ import { TabPane } from "@/components/motion/Appear";
 import { celebrate, installCelebrations } from "@/components/motion/celebrate";
 import { useSharedSession, writeHiddenCookie } from "@/components/youth/useSharedSession";
 import { storageKeys } from "@/config/app";
-import { useOnboarded } from "@/components/youth/stores";
+import { useOnboarded, useTourSeen } from "@/components/youth/stores";
+import { Tour } from "@/components/youth/Tour";
 import { useSheetLayer } from "@/components/youth/useSheetLayer";
 import {
   YouthContext,
@@ -93,6 +94,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const [deckSeen, setDeckSeen] = useState<readonly string[]>([]);
   const [eventFocus, setEventFocus] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useOnboarded();
+  const [tourSeen, setTourSeen] = useTourSeen();
   const [replay, setReplay] = useState(false);
   const [viewer, setViewer] = useState<Viewer>(initialViewer);
   /* New idea draft: kept when the sheet closes or sign-in comes in between, cleared once posted (brief 5.5). */
@@ -127,7 +129,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const { show: showSheet, hide: hideSheet, ref: baseRef } = base;
   const { show: showTop, hide: hideTop, ref: topRef } = top;
 
-  const showOnboarding = !onboarded || replay;
+  const showOnboarding = !onboarded;
   const viewerRef = useRef(viewer);
   /* finishSignIn, for closeTop (defined before it). */
   const finishRef = useRef<((next: Viewer) => void) | null>(null);
@@ -538,6 +540,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     hideSheet();
     window.setTimeout(() => setReplay(true), 250);
   }, [hideSheet]);
+  const tourDone = useCallback(() => {
+    setTourSeen();
+    setReplay(false);
+  }, [setTourSeen]);
 
   /* Back and forward buttons: follow the URL. */
   useEffect(() => {
@@ -579,7 +585,16 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
 
   const sheet = base.state;
   const topSheet = top.state;
-  const covered = Boolean(sheet || topSheet) || showOnboarding;
+  /* The guided tour (phase 15) follows the language step once, or when started again from Settings. It waits until
+     no sheet is open, so a shared idea link opened on a first visit is read first. */
+  const showTour = onboarded && (!tourSeen || replay) && !sheet && !topSheet;
+  const covered = Boolean(sheet || topSheet) || showOnboarding || showTour;
+  /* The tour starts on Swipa, where its first step (the deck) is. */
+  const tourStarted = useRef(false);
+  useEffect(() => {
+    if (showTour && !tourStarted.current && (tab !== "vote" || voteMode !== "deck")) goTab("vote", "deck");
+    tourStarted.current = showTour;
+  }, [showTour, tab, voteMode, goTab]);
 
   const sheetLabel = (s: SheetState | TopState): string => {
     switch (s.kind) {
@@ -743,14 +758,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                 </div>
               </Sheet>
             )}
-            {showOnboarding && (
-              <Onboarding
-                onDone={() => {
-                  setOnboarded(true);
-                  setReplay(false);
-                }}
-              />
-            )}
+            {showOnboarding && <Onboarding onDone={() => setOnboarded(true)} />}
+            {showTour && <Tour rootRef={rootRef} onDone={tourDone} />}
             {children}
           </div>
         </div>

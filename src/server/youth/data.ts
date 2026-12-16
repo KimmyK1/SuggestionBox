@@ -13,6 +13,7 @@ import {
 import { isRsvpAnswer, type RsvpAnswer } from "@/lib/events";
 import { countsFrom, oneLanguage, shownResults, type MyAnswer } from "@/lib/posts";
 import { createAdminClient, createUserClient } from "@/server/db/client";
+import { handledByReady } from "@/server/db/handledBy";
 import { getLocale } from "@/i18n/server";
 import {
   calendarDaysBetween,
@@ -44,6 +45,8 @@ export type IdeaRow = {
   status_reason_en: string | null;
   council_reply: string | null;
   council_reply_en: string | null;
+  /** Missing until the phase 15 update has run. */
+  handled_by?: string | null;
   outcome: string | null;
   outcome_en: string | null;
   status_changed_at: string | null;
@@ -101,6 +104,11 @@ export const ideaColumns =
   "id, short_id, title, description, category, place, status, status_reason, status_reason_en, council_reply, " +
   "council_reply_en, outcome, outcome_en, status_changed_at, created_at, published_at, total_votes, is_seed";
 
+/** The idea columns, with who handles the idea once the phase 15 update has run. */
+export async function ideaSelect(): Promise<string> {
+  return (await handledByReady()) ? `${ideaColumns}, handled_by` : ideaColumns;
+}
+
 const categoryKeys = categories.map((c) => c.key) as readonly string[];
 const sourceKeys = sources.map((s) => s.key) as readonly string[];
 
@@ -119,6 +127,7 @@ export function toIdea(row: IdeaRow, rank?: RankRow): IdeaItem {
     status: ((statuses as readonly string[]).includes(row.status) ? row.status : "new") as Status,
     statusReason: text(row.status_reason, row.status_reason_en),
     councilReply: text(row.council_reply, row.council_reply_en),
+    handledBy: row.handled_by ?? null,
     outcome: text(row.outcome, row.outcome_en),
     statusChangedAt: row.status_changed_at,
     postedAt: row.published_at ?? row.created_at,
@@ -207,8 +216,9 @@ export async function getYouthData(): Promise<YouthData> {
   // Events from the start of today (Stockholm) stay under "På gång" until the day is over.
   const eventsFrom = new Date(now.getTime() - (Number(todayStart.hour) * 60 + Number(todayStart.minute)) * 60_000);
 
+  const columns = await ideaSelect();
   const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds, myAnswers, myRsvps] = await Promise.all([
-    db.from("public_ideas").select(ideaColumns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
+    db.from("public_ideas").select(columns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
     admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes }),
     db
       .from("public_posts")
@@ -346,7 +356,7 @@ async function getMyAnswers(): Promise<MyAnswerRow[]> {
 /** One public idea by its short id, for /i/[shortId]. Null when it does not exist or is not public. */
 export async function getIdeaByShortId(shortId: string): Promise<IdeaItem | null> {
   const db = await createUserClient();
-  const { data, error } = await db.from("public_ideas").select(ideaColumns).eq("short_id", shortId).maybeSingle<IdeaRow>();
+  const { data, error } = await db.from("public_ideas").select(await ideaSelect()).eq("short_id", shortId).maybeSingle<IdeaRow>();
   if (error) fail("idea", error);
   if (!data) return null;
   if (data.status !== "new") return toIdea(data);

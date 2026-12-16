@@ -147,8 +147,8 @@
   "dark": "Dark mode",
   "darkS": "Easier on the eyes at night.",
   "look": "Appearance",
-  "replay": "Replay tutorial",
-  "replayS": "Run the intro again from the start.",
+  "replay": "Show the guide again",
+  "replayS": "Go through the app step by step again.",
   "notifications": "Notifications",
   "notificationsS": "Choose which emails you get.",
   "account": "Account",
@@ -163,22 +163,26 @@
   "obSkip": "Skip",
   "obGo": "Get started",
   "obStep": "Step {a} of {b}",
-  "ob": [
+  "tour": [
     [
       "Swipe to vote",
-      "Right if you like the idea, left to skip. Tap a card to read more."
-    ],
-    [
-      "Answer questions",
-      "The municipality, youth centres and politicians ask you directly. It takes a few seconds and whoever asks never sees who you are."
+      "Drag the card right to back the idea and left to skip it. The buttons do the same. Tap the card to read more."
     ],
     [
       "Got an idea?",
-      "Tap + and write it down. Stuck? The idea generator can help."
+      "Tap + and write it down. Stuck? The idea generator helps you."
     ],
     [
-      "Keep track",
-      "Events shows what is coming up and what came true. My ideas lets you follow your own."
+      "Questions",
+      "The municipality, youth centres and politicians ask you directly. It takes a few seconds and whoever asks never sees who you are."
+    ],
+    [
+      "Events",
+      "See what is coming up, say if you are going and see which ideas came true."
+    ],
+    [
+      "My ideas",
+      "Follow your own ideas and see what happens to them."
     ]
   ],
   "qTitle": "Questions",
@@ -670,7 +674,9 @@
         "council_reply": "Wrote the youth council's reply",
         "council_reply_remove": "Removed the youth council's reply",
         "send_top": "Sent the top 5 of the month",
-        "reset_mfa": "Reset two-step verification"
+        "reset_mfa": "Reset two-step verification",
+        "handler": "Chose who handles the idea",
+        "handler_remove": "Removed who handles the idea"
       },
       "kept": "Kept",
       "merged": "Merged",
@@ -1045,7 +1051,9 @@
         "outcomeEn": "In English (optional)",
         "outcomeNeeded": "Write how it went.",
         "plannedNote": "Planned is set when you create an event from the idea.",
-        "doneNote": "Done is only for ideas that are Accepted or Planned."
+        "doneNote": "Done is only for ideas that are Accepted or Planned.",
+        "handler": "Who handles the idea?",
+        "handlerNote": "Young people see it on the idea, for example Sent to the parks department. No email is sent when you change it."
       },
       "replyDialog": {
         "title": "The youth council's reply",
@@ -1055,7 +1063,8 @@
         "save": "Save reply",
         "saved": "The reply is saved."
       },
-      "createEvent": "Create event"
+      "createEvent": "Create event",
+      "handledBy": "Handled by {d}"
     },
     "top": {
       "title": "Top 5 of the month",
@@ -1279,6 +1288,28 @@
       },
       "empty": "Nothing to show yet.",
       "error": "The statistics could not be loaded right now. Reload the page in a moment."
+    },
+    "tour": {
+      "again": "Show the guide again",
+      "label": "Guide for moderators",
+      "steps": [
+        [
+          "Queue",
+          "New ideas, paused ideas and reports end up here. Review, approve, edit or remove them."
+        ],
+        [
+          "Duplicates",
+          "Ideas that look alike are suggested here. Merge them so the votes count together on one idea."
+        ],
+        [
+          "Ideas and status",
+          "Every idea in one place. Change the status, write the youth council's reply and follow each idea all the way."
+        ],
+        [
+          "Top 5 of the month",
+          "When the month closes, the five ideas with the most votes end up here. Review them and send them to the youth council."
+        ]
+      ]
     }
   },
   "mergedTag": "Merged",
@@ -1443,5 +1474,41 @@
     "decision": "It is decided whether and how the idea happens.",
     "notNow": "The idea will not happen right now. Read why below.",
     "done": "The idea has happened and shows under Made it."
-  }
+  },
+  "departments": {
+    "ungdomsradet": {
+      "name": "Youth council",
+      "inline": "the youth council"
+    },
+    "parkavdelningen": {
+      "name": "Parks department",
+      "inline": "the parks department"
+    },
+    "mariehalls_fritidsgard": {
+      "name": "Mariehäll youth centre",
+      "inline": "Mariehäll youth centre"
+    },
+    "mojligheternas_hus": {
+      "name": "Möjligheternas hus",
+      "inline": "Möjligheternas hus"
+    },
+    "faltassistenterna": {
+      "name": "Youth outreach workers",
+      "inline": "the youth outreach workers"
+    },
+    "stadsdelsnamnden": {
+      "name": "District council",
+      "inline": "the district council"
+    },
+    "annat": {
+      "name": "Other",
+      "inline": "other"
+    }
+  },
+  "sentTo": "Sent to {d}",
+  "sentOther": "Passed on",
+  "replyFrom": "Reply from {d} · visible to everyone",
+  "replyOther": "Reply · visible to everyone",
+  "sampleNoTop": "Sample, does not count for the top 5",
+  "sampleBoard": "Sample content does not count for the top 5"
 }

@@ -58,13 +58,27 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 
 1. Create a project at supabase.com. Region: **eu-north-1 (Stockholm)**. Plan: Free.
 2. Open the SQL editor and run `supabase/schema.sql`.
-3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked, and the app labels it "Exempelinnehåll" ("Sample content") in every build, production included. Remove it before real users arrive, see "Remove the sample content" below.
+3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked, and the app labels it "Exempelinnehåll" ("Sample content") in every build, production included. Remove it before real users arrive, see "Remove the sample content" below. To show the app to others, run `supabase/demo-content.sql` instead (see "Demo content" below).
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
 
+### Demo content
+
+`supabase/demo-content.sql` fills the app for showing it (phase 15, run after `phase-15.sql`): 14 ideas in every status and every category (two merged into a third, three under Blev av with outcome texts, several with a responsible department and a reply), the council question, an info post, an open and a closed poll of every type (choice, multiple choice, scale, text) with answers so the results show, and three upcoming and two past events with Ja and Nej answers. Dates are relative to when you run it. It replaces any earlier sample content (also from `seed.sql`), so it is safe to run again.
+
+Everything is marked as sample content and labelled "Exempelinnehåll". Sample ideas never count in the monthly top 5 (they are listed after every real idea and are never eligible; Topplista shows them in their own section) and never in Statistik. The event answers come from 12 sample accounts with addresses like `demo-01@example.invalid` (`.invalid` can never receive mail). They never get an email: the outbox drops any email for a sample account, and the inactivity cleanup leaves them alone. Votes and poll answers are stored without an account.
+
 ### Remove the sample content
 
-Sample ideas take part in voting and in the monthly top 5 like real ideas, so remove them before real users arrive, and at the latest before the first of the month after launch. In the SQL editor, run `supabase/remove-sample-content.sql`. It first shows how many sample ideas, posts and events there are, deletes only rows marked as sample (their votes, answers and RSVPs go with them) and then shows the counts again, which should all be 0. It is safe to run again. Real ideas never change. To bring the samples back in a test project, run `seed.sql` again.
+Remove the sample content before real users arrive: it still shows in the app with the "Exempelinnehåll" label, and real people can vote on it. In the SQL editor, run `supabase/remove-sample-content.sql`. It first shows how many sample ideas, posts, events and accounts there are, deletes only rows marked as sample (their votes, answers and event answers go with them) and the sample accounts, and then shows the counts again, which should all be 0. It is safe to run again. Real ideas never change. To bring the samples back in a test project, run `seed.sql` or `demo-content.sql` again.
+
+### Guides and responsible department (phase 15)
+
+The guided tours need no database change: whether someone has seen a tour is saved on the device (`hmo.tour` for youth, `hmo.modTour` for moderators). "Visa guiden igen" in Settings (youth) and in the moderator sidebar starts a tour again.
+
+If you applied `schema.sql` before phase 15, run `supabase/updates/phase-15.sql` once in the SQL editor, after `phase-14.sql`. It adds who handles an idea (`ideas.handled_by`), a new version of the status function that saves it and logs it in Logg, and the column at the end of the two public idea views. It also adds the rules for the sample content (see "Demo content"): a sample flag on accounts, sample ideas after every real idea in the ranking and never eligible for the top 5, a guard that drops any email to a sample account, and a cleanup that leaves sample accounts alone. It changes no existing ideas and is safe to run again. New projects already have it. No new keys, no new scheduled job and no emails. The app also works against a database without it (it checks for the column once a minute), but the department can only be saved and shown once it has run. To check it, run `supabase/checks/phase-15.sql`: it makes test accounts and ideas, changes their status and department, shows one PASS or FAIL row per check and then undoes everything, so nothing stays.
+
+**Editing the list of departments.** The list is `departments` in `src/config/app.ts`; the names are under `departments` in `src/i18n/sv.json` and `en.json` (`name` for the moderator list, `inline` for the youth text, for example "Skickad till Parkavdelningen" or "Sent to the parks department"). To add one, add a key (lower case letters, digits and `_`) to the list and its names to both files. Keep a key once ideas use it: an idea with a key that is no longer listed shows as Ungdomsrådet. An entry marked `other` (Annat) is shown to youth as "Skickad vidare".
 
 ### Feedback round (phase 14)
 

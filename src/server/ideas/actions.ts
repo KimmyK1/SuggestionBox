@@ -15,7 +15,7 @@ import { takeRateLimit } from "@/server/auth/rateLimit";
 import { createAdminClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
 import { currentUser, youthAccount } from "@/server/auth/viewer";
-import { getIdeaByShortId, ideaColumns, toIdea, type IdeaRow } from "@/server/youth/data";
+import { getIdeaByShortId, ideaSelect, toIdea, type IdeaRow } from "@/server/youth/data";
 import { findHoldRule } from "./holdRules";
 import { parseIdea } from "./validate";
 
@@ -31,7 +31,7 @@ type MyIdeaRow = IdeaRow & {
   kept_short_id: string | null;
 };
 
-const myIdeaColumns = `${ideaColumns}, visibility, removed_reason, merged_into, kept_short_id`;
+const myIdeaColumns = async () => `${await ideaSelect()}, visibility, removed_reason, merged_into, kept_short_id`;
 
 /** kept: the public ideas that merged ideas now belong to, by short id (plan N1-19). */
 function toMyIdea(row: MyIdeaRow, kept: ReadonlyMap<string, IdeaItem> = new Map()): MyIdea {
@@ -92,7 +92,7 @@ export async function postIdea(input: {
 
     const { data: row, error: readError } = await account.client
       .from("my_ideas")
-      .select(myIdeaColumns)
+      .select(await myIdeaColumns())
       .eq("id", data.out_id)
       .single<MyIdeaRow>();
     if (readError || !row) {
@@ -114,7 +114,7 @@ export async function getMyIdeas(): Promise<MyIdeasResult> {
     if (!current) return { ok: false, error: "signedOut" };
     const { data, error } = await current.supabase
       .from("my_ideas")
-      .select(myIdeaColumns)
+      .select(await myIdeaColumns())
       .order("created_at", { ascending: false })
       .overrideTypes<MyIdeaRow[], { merge: false }>();
     if (error || !data) {
@@ -184,7 +184,7 @@ export async function findSimilarIdeas(input: { title: string; description: stri
     if (ids.length === 0) return { ok: true, ideas: [] };
 
     const [ideasRes, votesRes] = await Promise.all([
-      account.client.from("public_ideas").select(ideaColumns).in("id", ids).overrideTypes<IdeaRow[], { merge: false }>(),
+      account.client.from("public_ideas").select(await ideaSelect()).in("id", ids).overrideTypes<IdeaRow[], { merge: false }>(),
       account.client.from("my_votes").select("idea_id").in("idea_id", ids).overrideTypes<{ idea_id: string }[], { merge: false }>(),
     ]);
     if (ideasRes.error) throw ideasRes.error;

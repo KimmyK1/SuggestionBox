@@ -130,6 +130,7 @@ const modIdea = (n: number, patch: Partial<ModIdea>): ModIdea => ({
   removedReason: null,
   councilReply: null,
   councilReplyEn: null,
+  handledBy: null,
   outcome: null,
   outcomeEn: null,
   authorHandle: "4F9A",
@@ -144,7 +145,7 @@ const ideasData: IdeasData = {
   total: 7,
   pageSize: 50,
   items: [
-    modIdea(1, { title: "Skatepark vid Brommaplan", description: "En riktig skatepark med ramper.", category: "ute", status: "sent_to_council", totalVotes: 31, councilReply: "Vi tar upp det på mötet i januari." }),
+    modIdea(1, { title: "Skatepark vid Brommaplan", description: "En riktig skatepark med ramper.", category: "ute", status: "sent_to_council", totalVotes: 31, councilReply: "Vi tar upp det på mötet i januari.", handledBy: "parkavdelningen" }),
     modIdea(2, { title: "Bowlingkväll för unga", description: "En kväll i månaden med billig bowling för oss under 18.", status: "under_review", totalVotes: 14, mergedCount: 2 }),
     modIdea(3, { title: "Gratis wifi i parken", category: "tech", status: "not_now", statusReason: "Kommunen bygger om parken först.", totalVotes: 9, authorHandle: null }),
     modIdea(4, { title: "Fotbollslag för tjejer", description: "Ring mig på 070 123 45 67 om du vill vara med!", visibility: "held", heldRule: "phone", authorHandle: "E21D" }),
@@ -340,7 +341,7 @@ export function ModeratorPreviewScreen({
   const { t } = useI18n();
   const counts = { unreviewed: 3, held: 2, reported: 1, duplicates: null };
   return (
-    <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
+    <ModShell userId="preview" role="admin" name="Exempel Moderator" queueTotal={6}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
       {tab === "retention" ? (
         <>

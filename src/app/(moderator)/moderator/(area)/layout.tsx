@@ -10,7 +10,7 @@ export default async function ModeratorAreaLayout({ children }: { children: Reac
   const staff = await requireStaffPage();
   const queueTotal = await getQueueTotal(staff).catch(() => 0);
   return (
-    <ModShell role={staff.role} name={staff.displayName} queueTotal={queueTotal}>
+    <ModShell userId={staff.userId} role={staff.role} name={staff.displayName} queueTotal={queueTotal}>
       {children}
     </ModShell>
   );

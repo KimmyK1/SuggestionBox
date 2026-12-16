@@ -58,6 +58,7 @@ export function QueueTabLinks({ basePath, current, counts }: { basePath: string;
           label: t("mod.queue.tabs.duplicates"),
           count: counts.duplicates,
           current: current === "duplicates",
+          tour: "mod-duplicates",
         },
       ]}
     />

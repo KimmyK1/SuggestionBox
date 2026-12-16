@@ -94,6 +94,7 @@ export function BottomNav({
         key={item.tab}
         type="button"
         aria-current={on ? "page" : undefined}
+        data-tour={item.tab}
         onClick={() => onTab(item.tab)}
         className={cn(
           "flex min-h-11 min-w-[62px] cursor-pointer flex-col items-center gap-1 border-0 bg-transparent text-[11px] leading-normal font-semibold transition-colors duration-200",
@@ -117,6 +118,7 @@ export function BottomNav({
       <button
         type="button"
         aria-label={t("nav.add")}
+        data-tour="add"
         onClick={onAdd}
         className={cn(
           /* Round and raised above the bar (phase 14b): the ring in the bar colour makes a notch in the top line. */

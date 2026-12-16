@@ -109,6 +109,7 @@
   --color-on-toast: #ffffff;
   --color-scrim: rgba(15, 31, 23, 0.32);
   --color-scrim-ob: rgba(15, 31, 23, 0.42);
+  --color-scrim-tour: rgba(15, 31, 23, 0.55);
 
   /* Categories */
   --color-cat-sport: #1e6b47;
@@ -381,6 +382,7 @@
   --color-on-toast: #0c100e;
   --color-scrim: rgba(0, 0, 0, 0.55);
   --color-scrim-ob: rgba(0, 0, 0, 0.55);
+  --color-scrim-tour: rgba(0, 0, 0, 0.74);
 
   /* Four dark fills darkened slightly so white text passes (contrast, decision: option B). */
   --color-cat-sport: #298659; /* design #2a8a5c */

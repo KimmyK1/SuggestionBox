@@ -210,6 +210,8 @@ export type ModIdea = {
   removedReason: string | null;
   councilReply: string | null;
   councilReplyEn: string | null;
+  /** Who handles the idea (phase 15): a department key, empty means Ungdomsrådet. */
+  handledBy: string | null;
   /** Outcome text of a Klar idea (decision Q13). */
   outcome: string | null;
   outcomeEn: string | null;

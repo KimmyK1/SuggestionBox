@@ -27,6 +27,8 @@ export type IdeaItem = {
   status: Status;
   statusReason: Text | null;
   councilReply: Text | null;
+  /** Who handles the idea (phase 15): a department key, empty means Ungdomsrådet. */
+  handledBy: string | null;
   outcome: Text | null;
   statusChangedAt: string | null;
   postedAt: string;

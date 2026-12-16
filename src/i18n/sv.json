@@ -147,8 +147,8 @@
   "dark": "Mörkt läge",
   "darkS": "Skonsammare för ögonen på kvällen.",
   "look": "Utseende",
-  "replay": "Visa guide igen",
-  "replayS": "Kör introduktionen från början.",
+  "replay": "Visa guiden igen",
+  "replayS": "Gå igenom appen steg för steg igen.",
   "notifications": "Notiser",
   "notificationsS": "Välj vilka mejl du vill få.",
   "account": "Konto",
@@ -163,22 +163,26 @@
   "obSkip": "Hoppa över",
   "obGo": "Kom igång",
   "obStep": "Steg {a} av {b}",
-  "ob": [
+  "tour": [
     [
       "Swipa för att rösta",
-      "Höger om du gillar idén, vänster för att hoppa över. Tryck på ett kort för att läsa mer."
-    ],
-    [
-      "Svara på frågor",
-      "Kommunen, fritidsgårdar och politiker frågar dig direkt. Det tar några sekunder och den som frågar ser aldrig vem du är."
+      "Dra kortet åt höger för att stödja idén och åt vänster för att hoppa över. Knapparna gör samma sak. Tryck på kortet för att läsa mer."
     ],
     [
       "Har du en idé?",
       "Tryck på + och skriv den. Kommer du inte på något? Idégeneratorn hjälper dig."
     ],
     [
-      "Håll koll",
-      "I Events ser du vad som är på gång och vad som blev av. I Mina idéer följer du dina egna idéer."
+      "Frågor",
+      "Kommunen, fritidsgårdar och politiker frågar dig direkt. Det tar några sekunder och den som frågar ser aldrig vem du är."
+    ],
+    [
+      "Events",
+      "Se vad som är på gång, säg om du kommer och se vilka idéer som blev av."
+    ],
+    [
+      "Mina idéer",
+      "Följ dina egna idéer och se vad som händer med dem."
     ]
   ],
   "qTitle": "Frågor",
@@ -670,7 +674,9 @@
         "council_reply": "Skrev ungdomsrådets svar",
         "council_reply_remove": "Tog bort ungdomsrådets svar",
         "send_top": "Skickade månadens topp 5",
-        "reset_mfa": "Nollställde tvåstegsverifiering"
+        "reset_mfa": "Nollställde tvåstegsverifiering",
+        "handler": "Valde vem som hanterar idén",
+        "handler_remove": "Tog bort vem som hanterar idén"
       },
       "kept": "Behölls",
       "merged": "Ihopslagna",
@@ -1045,7 +1051,9 @@
         "outcomeEn": "På engelska (valfritt)",
         "outcomeNeeded": "Skriv hur det blev.",
         "plannedNote": "Planerad sätts när du skapar ett event från idén.",
-        "doneNote": "Klar går bara för idéer som är Antagen eller Planerad."
+        "doneNote": "Klar går bara för idéer som är Antagen eller Planerad.",
+        "handler": "Vem hanterar idén?",
+        "handlerNote": "Unga ser det på idén, till exempel Skickad till Parkavdelningen. Inget mejl skickas när du byter."
       },
       "replyDialog": {
         "title": "Ungdomsrådets svar",
@@ -1055,7 +1063,8 @@
         "save": "Spara svar",
         "saved": "Svaret är sparat."
       },
-      "createEvent": "Skapa event"
+      "createEvent": "Skapa event",
+      "handledBy": "Hanteras av {d}"
     },
     "top": {
       "title": "Månadens topp 5",
@@ -1279,6 +1288,28 @@
       },
       "empty": "Inget att visa ännu.",
       "error": "Statistiken kunde inte hämtas just nu. Ladda om sidan om en stund."
+    },
+    "tour": {
+      "again": "Visa guiden igen",
+      "label": "Guide för moderatorer",
+      "steps": [
+        [
+          "Kö",
+          "Nya idéer, pausade idéer och anmälningar hamnar här. Granska, godkänn, redigera eller ta bort dem."
+        ],
+        [
+          "Dubbletter",
+          "Här föreslås idéer som liknar varandra. Slå ihop dem så räknas rösterna tillsammans på en idé."
+        ],
+        [
+          "Idéer och status",
+          "Alla idéer på ett ställe. Ändra status, skriv svar från ungdomsrådet och följ varje idé hela vägen."
+        ],
+        [
+          "Månadens topp 5",
+          "När månaden stänger hamnar de fem idéerna med flest röster här. Granska dem och skicka dem till ungdomsrådet."
+        ]
+      ]
     }
   },
   "mergedTag": "Ihopslagen",
@@ -1443,5 +1474,41 @@
     "decision": "Det bestäms om idén blir av och hur.",
     "notNow": "Idén blir inte av just nu. Läs varför här under.",
     "done": "Idén har blivit av och syns under Blev av."
-  }
+  },
+  "departments": {
+    "ungdomsradet": {
+      "name": "Ungdomsrådet",
+      "inline": "ungdomsrådet"
+    },
+    "parkavdelningen": {
+      "name": "Parkavdelningen",
+      "inline": "Parkavdelningen"
+    },
+    "mariehalls_fritidsgard": {
+      "name": "Mariehälls fritidsgård",
+      "inline": "Mariehälls fritidsgård"
+    },
+    "mojligheternas_hus": {
+      "name": "Möjligheternas hus",
+      "inline": "Möjligheternas hus"
+    },
+    "faltassistenterna": {
+      "name": "Fältassistenterna",
+      "inline": "Fältassistenterna"
+    },
+    "stadsdelsnamnden": {
+      "name": "Stadsdelsnämnden",
+      "inline": "Stadsdelsnämnden"
+    },
+    "annat": {
+      "name": "Annat",
+      "inline": "annat"
+    }
+  },
+  "sentTo": "Skickad till {d}",
+  "sentOther": "Skickad vidare",
+  "replyFrom": "Svar från {d} · syns för alla",
+  "replyOther": "Svar · syns för alla",
+  "sampleNoTop": "Exempel, räknas inte till topp 5",
+  "sampleBoard": "Exempelinnehåll räknas inte till topp 5"
 }

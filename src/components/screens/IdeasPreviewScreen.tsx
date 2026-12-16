@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { ErrorLine } from "@/components/ui/Fields";
 import { MyIdeaCard } from "@/components/youth/MyIdeaCard";
 import { emptyDraft, type IdeaDraft, type MyIdea, type SimilarIdea } from "@/lib/ideas";
+import { YouthContext, type YouthContextValue } from "@/components/youth/YouthContext";
+import type { IdeaItem } from "@/lib/youth";
 import { DeleteIdeaSheet } from "./DeleteIdeaSheet";
+import { IdeaDetailSheet } from "./IdeaDetailSheet";
+import { VoteScreen } from "./VoteScreen";
 import { NewIdeaSheet } from "./NewIdeaSheet";
 import { ReportSheet } from "./ReportSheet";
 
@@ -42,6 +46,7 @@ const base: MyIdea = {
   status: "new",
   statusReason: null,
   councilReply: null,
+  handledBy: null,
   outcome: null,
   statusChangedAt: null,
   postedAt: "2026-12-15T10:00:00Z",
@@ -56,7 +61,7 @@ const base: MyIdea = {
 const samples: MyIdea[] = [
   base,
   { ...base, id: "2", title: "Ring mig på 070 123 45 67 om fotbollen", category: "sport", visibility: "held" },
-  { ...base, id: "3", title: "Öppna fritidsgården på söndagar", category: "social", status: "sent_to_council" },
+  { ...base, id: "3", title: "Öppna fritidsgården på söndagar", category: "social", status: "sent_to_council", handledBy: "mariehalls_fritidsgard", councilReply: { sv: "Vi provar söndagsöppet under våren.", en: "We will try Sunday opening this spring." } },
   { ...base, id: "4", title: "Wifi i parken vid Brommaplan", category: "tech", status: "not_now" },
   { ...base, id: "5", title: "Det här var elakt", category: "annat", visibility: "removed", removedReason: "bullying" },
   {
@@ -79,6 +84,56 @@ const sampleVote = async () => {
 };
 
 const noop = () => {};
+
+/* Phase 15: the idea detail with who handles it. Only what the detail reads is filled in; its buttons do nothing. */
+const detailContext = {
+  closeSheet: noop,
+  data: { competing: [], madeIt: [], notNow: [], events: [] },
+  openEvent: noop,
+  signedIn: false,
+  whenSignedIn: noop,
+  voted: () => false,
+  live: (idea: IdeaItem) => idea,
+  setVote: noop,
+  openReport: noop,
+  reported: () => false,
+  myIdeas: null,
+  toast: noop,
+} as unknown as YouthContextValue;
+
+/* Phase 15: Topplista with real ideas first and sample ideas in their own section at the end. */
+const ranked = (id: string, title: string, counted: number, rank: number, eligible: boolean, isSeed: boolean): IdeaItem => ({
+  ...base,
+  id,
+  shortId: id,
+  title,
+  totalVotes: counted,
+  cycle: { counted, rank, eligible },
+  isSeed,
+});
+const boardContext = {
+  ...(detailContext as object),
+  voteMode: "board",
+  goTab: noop,
+  openDetail: noop,
+  openNewIdea: noop,
+  data: {
+    cycle: { daysLeft: 16, topN: 5, minVotes: 10, leaderVotes: 48, cutoffVotes: null },
+    competing: [
+      ranked("r1", "Längre öppet i sporthallen", 23, 1, true, false),
+      ranked("r2", "Fler soptunnor vid Brommaplan", 11, 2, true, false),
+      ranked("r3", "Matlagningskurs på fritidsgården", 4, 3, false, false),
+      ranked("s1", "Senare bussar hem från Brommaplan på helger", 48, 4, false, true),
+      ranked("s2", "Replokal med trummor på fritidsgården", 37, 5, false, true),
+    ],
+  },
+} as unknown as YouthContextValue;
+
+const handledSamples: IdeaItem[] = [
+  { ...base, id: "h1", shortId: "h1", title: "Fler bänkar i parken", category: "ute", status: "sent_to_council", handledBy: "parkavdelningen", councilReply: { sv: "Vi ställer ut fem nya bänkar i april.", en: "We will put out five new benches in April." } },
+  { ...base, id: "h2", shortId: "h2", title: "Prova på klättring", category: "sport", status: "accepted", handledBy: "annat" },
+  { ...base, id: "h3", shortId: "h3", title: "Längre öppet på fredagar", category: "social", status: "sent_to_council", handledBy: null },
+];
 
 export function IdeasPreviewScreen() {
   const [draft, setDraft] = useState<IdeaDraft>(emptyDraft);
@@ -153,6 +208,20 @@ export function IdeasPreviewScreen() {
               ))}
             </div>
           </figure>
+          <YouthContext.Provider value={boardContext}>
+            <Frame label="10. Topplista med exempel (fas 15)" full>
+              <div className="no-scrollbar overflow-y-auto px-5 pt-4">
+                <VoteScreen />
+              </div>
+            </Frame>
+          </YouthContext.Provider>
+          <YouthContext.Provider value={detailContext}>
+            {handledSamples.map((idea, i) => (
+              <Frame key={idea.id} label={`9${"abc"[i]}. Idédetalj, vem som hanterar (fas 15)`} full>
+                <IdeaDetailSheet idea={idea} />
+              </Frame>
+            ))}
+          </YouthContext.Provider>
           <Frame label="5. Publicerad" full>
             <NewIdeaSheet draft={emptyDraft} onDraft={noop} question={null} onClose={noop} onPosted={noop} onSeeMine={noop} onSignedOut={noop} toast={noop} initialResult={{ held: false, idea: base }} />
           </Frame>

@@ -329,7 +329,7 @@ export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" |
 
   if (view !== "youth") {
     return (
-      <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
+      <ModShell userId="preview" role="admin" name="Exempel Moderator" queueTotal={6}>
         {nav}
         <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
         {view === "list" && <ModeratorPostsScreen tab="active" posts={modPosts} counts={{ active: 4, drafts: 1, closed: 3 }} notice={null} />}

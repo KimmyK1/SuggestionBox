@@ -98,6 +98,21 @@ export function useOnboarded(): [boolean, (seen: boolean) => void] {
   ];
 }
 
+/* Guided tour (phase 15): shown once after the language step. The server value says "seen", so it only appears after
+   hydration. */
+const tourStore = createStore<boolean>(() => readStorage(storageKeys.tour) === "1", true);
+
+export function useTourSeen(): [boolean, () => void] {
+  const seen = useStore(tourStore);
+  return [
+    seen,
+    () => {
+      writeStorage(storageKeys.tour, "1");
+      tourStore.set(true);
+    },
+  ];
+}
+
 /* Swipa hint (phase 14b): shown until the first swipe or button press. The server value says "seen", so it only
    appears after hydration. */
 const swipeHintStore = createStore<boolean>(() => readStorage(storageKeys.swipeHint) === "1", true);

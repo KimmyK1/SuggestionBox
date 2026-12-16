@@ -3,9 +3,11 @@
 import { z } from "zod";
 import { cycle, email, events as eventConfig, moderator } from "@/config/app";
 import { charCount } from "@/lib/ideas";
+import { hasDepartment, isDepartmentKey } from "@/lib/departments";
 import type { ModActionError, ModActionResult, SendTopResult } from "@/lib/moderator";
 import { cleanText } from "@/server/ideas/validate";
 import { createAdminClient } from "@/server/db/client";
+import { handledByReady } from "@/server/db/handledBy";
 import { requireStaffAction } from "./guard";
 
 /*
@@ -30,11 +32,18 @@ const text = (max: number) =>
 
 const statusSchema = z.object({
   id: z.uuid(),
-  status: z.enum(moderator.settableStatuses),
+  /* Planerad only keeps its status here (to change who handles it); the database refuses it for other ideas. */
+  status: z.enum([...moderator.settableStatuses, "planned"] as const),
   reason: text(moderator.statusReasonMax),
   reasonEn: text(moderator.statusReasonMax),
   outcome: text(eventConfig.outcomeMax).optional(),
   outcomeEn: text(eventConfig.outcomeMax).optional(),
+  /* Who handles the idea (phase 15): a key from the config list, or empty for Ungdomsrådet. */
+  handler: z
+    .string()
+    .max(40)
+    .refine((v) => v === "" || isDepartmentKey(v))
+    .optional(),
 });
 
 const replySchema = z.object({
@@ -54,7 +63,7 @@ const known: Record<string, ModActionError | undefined> = {
 
 /**
  * Ändra status. Inte just nu needs a reason (Swedish); Klar needs an outcome text (decision Q13, plan Q1-4).
- * The other statuses clear both.
+ * The other statuses clear both. From Skickad till ungdomsrådet on it also sets who handles the idea (phase 15).
  */
 type StatusInput = {
   id: string;
@@ -63,6 +72,7 @@ type StatusInput = {
   reasonEn: string;
   outcome?: string;
   outcomeEn?: string;
+  handler?: string;
 };
 
 export async function setIdeaStatus(input: StatusInput): Promise<ModActionResult> {
@@ -83,6 +93,8 @@ export async function setIdeaStatus(input: StatusInput): Promise<ModActionResult
       p_time_zone: cycle.timeZone,
       p_outcome: parsed.data.status === "done" ? parsed.data.outcome || null : null,
       p_outcome_en: parsed.data.status === "done" ? parsed.data.outcomeEn || null : null,
+      // Until the phase 15 update has run, the database function has no p_handler.
+      ...((await handledByReady()) ? { p_handler: hasDepartment(parsed.data.status) ? parsed.data.handler || null : null } : {}),
     });
     if (error) throw error;
     if (data === "ok") return { ok: true };

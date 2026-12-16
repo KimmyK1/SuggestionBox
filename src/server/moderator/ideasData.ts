@@ -10,6 +10,7 @@ import {
   type TopFiveData,
 } from "@/lib/moderator";
 import { createAdminClient } from "@/server/db/client";
+import { handledByReady } from "@/server/db/handledBy";
 import { anonymousHandle, type StaffContext } from "./guard";
 
 /*
@@ -62,15 +63,16 @@ export async function getIdeas(staff: StaffContext, filters: IdeaFilters): Promi
   });
   if (error) fail("ideas", error);
   const rows = (data ?? []) as IdeaRow[];
-  // The outcome text of Klar ideas, for the Ändra status dialog (plan Q1-4).
-  const doneIds = rows.filter((r) => r.status === "done").map((r) => r.id);
-  const outcomes = new Map<string, { outcome: string | null; outcome_en: string | null }>();
-  if (doneIds.length) {
+  // The outcome text of Klar ideas (plan Q1-4) and who handles each idea (phase 15), for the Ändra status dialog.
+  const ids = rows.map((r) => r.id);
+  type Extra = { id: string; outcome: string | null; outcome_en: string | null; handled_by?: string | null };
+  const outcomes = new Map<string, Extra>();
+  if (ids.length) {
     const res = await createAdminClient()
       .from("ideas")
-      .select("id, outcome, outcome_en")
-      .in("id", doneIds)
-      .overrideTypes<{ id: string; outcome: string | null; outcome_en: string | null }[], { merge: false }>();
+      .select((await handledByReady()) ? "id, outcome, outcome_en, handled_by" : "id, outcome, outcome_en")
+      .in("id", ids)
+      .overrideTypes<Extra[], { merge: false }>();
     if (res.error) fail("outcomes", res.error);
     for (const o of res.data ?? []) outcomes.set(o.id, o);
   }
@@ -89,8 +91,9 @@ export async function getIdeas(staff: StaffContext, filters: IdeaFilters): Promi
     removedReason: r.removed_reason,
     councilReply: r.council_reply,
     councilReplyEn: r.council_reply_en,
-    outcome: outcomes.get(r.id)?.outcome ?? null,
-    outcomeEn: outcomes.get(r.id)?.outcome_en ?? null,
+    handledBy: outcomes.get(r.id)?.handled_by ?? null,
+    outcome: r.status === "done" ? (outcomes.get(r.id)?.outcome ?? null) : null,
+    outcomeEn: r.status === "done" ? (outcomes.get(r.id)?.outcome_en ?? null) : null,
     authorHandle: r.author_id ? anonymousHandle(r.author_id) : null,
     createdAt: r.created_at,
     totalVotes: r.total_votes,
