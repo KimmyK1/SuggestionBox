@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { eventColors } from "@/config/app";
 import { DateBadge } from "@/components/ui/Badges";
-import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/components/ui/cn";
 import { PageTitle, SampleTag } from "@/components/youth/Chrome";
 import { useYouth } from "@/components/youth/YouthContext";
+import { calendarPath, type RsvpAnswer } from "@/lib/events";
 import { monthYear, pick, stockholmParts, type EventItem, type IdeaItem } from "@/lib/youth";
 
 type View = "up" | "done";
@@ -82,22 +82,33 @@ function EventCard({ event: e, colour }: { event: EventItem; colour: (typeof eve
           {note && <p className="mt-1 text-note text-muted">{note}</p>}
         </div>
       </div>
-      <RsvpRow />
-      {/* The .ics download arrives in phase 10. */}
-      <Button variant="secondary" className="mt-2.5 min-h-11! w-full p-2.5!">
+      <RsvpRow event={e} />
+      {/* .ics download (brief 5.11): built from the public event, nothing is stored. */}
+      <a
+        href={calendarPath(e.id)}
+        download
+        aria-label={t("addCalLabel", { title: pick(e.title, locale) })}
+        className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface p-2.5 text-btn text-ink transition-transform duration-[120ms] active:scale-[0.97]"
+      >
         {t("addCal")}
-      </Button>
+      </a>
     </div>
   );
 }
 
 /*
  * NEW (brief 5.11): "Kommer du?" with Ja / Nej. Same track and pill as the segmented control.
- * No answer is selected until the user answers. Answering needs an account (phase 3, saved in phase 10).
+ * No answer is selected until the person answers. Signed out, a press opens sign-in and the answer is saved
+ * afterwards. The answer can be changed until the event starts (plan Q1-5).
  */
-function RsvpRow({ answer = null }: { answer?: "yes" | "no" | null }) {
+function RsvpRow({ event }: { event: EventItem }) {
   const { t } = useI18n();
-  const { requireSignIn } = useYouth();
+  const { whenSignedIn, rsvpOf, answerEvent } = useYouth();
+  const answer = rsvpOf(event);
+  const press = (value: RsvpAnswer) => {
+    if (value === answer) return;
+    whenSignedIn(() => void answerEvent(event, value));
+  };
   const options = [
     { value: "yes", label: t("rsvpYes") },
     { value: "no", label: t("rsvpNo") },
@@ -116,7 +127,7 @@ function RsvpRow({ answer = null }: { answer?: "yes" | "no" | null }) {
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={requireSignIn}
+              onClick={() => press(o.value)}
               className={cn(
                 "relative z-[1] min-h-10 flex-1 cursor-pointer rounded-seg-pill border-0 p-[7px] text-[14px] leading-normal font-bold transition-colors duration-200",
                 on ? "bg-primary text-on-primary" : "bg-transparent text-seg-off",

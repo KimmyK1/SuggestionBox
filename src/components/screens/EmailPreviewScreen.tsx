@@ -5,14 +5,25 @@ import type { Locale } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/Button";
 import { ErrorLine } from "@/components/ui/Fields";
-import { renderStatusDigest, type DigestItem } from "@/lib/email";
+import {
+  renderEventChange,
+  renderEventInvite,
+  renderStatusDigest,
+  type DigestItem,
+  type EventChangeEmail,
+  type InviteEmail,
+  type RenderedEmail,
+} from "@/lib/email";
+import type { InviteLink, InviteView } from "@/lib/events";
 import { dryRunOutbox } from "@/server/email/devActions";
 import { NotifySheet } from "./NotifySheet";
+import { InviteAnswerScreen, type InviteAnswerState } from "./InviteAnswerScreen";
 import { UnsubscribeScreen } from "./UnsubscribeScreen";
 
 /*
- * Development only (/dev/emails, phase 9): what the status digest looks like in both languages, rendered by the
- * same function the sender uses, plus the Notiser sheet and the unsubscribe page in their states.
+ * Development only (/dev/emails, phases 9 and 10): the status digest and the event invite in both languages,
+ * rendered by the same functions the sender uses, plus the Notiser sheet, the unsubscribe page and the invite
+ * answer page in their states.
  * The sheets and the page are in preview mode: their buttons save nothing. The dry run only reads the queue.
  */
 
@@ -36,10 +47,37 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/* An invite a week ahead, at 18:00 to 20:00 Stockholm time in winter. The answer links are examples. */
+const inviteStart = new Date(Date.now() + 7 * 86_400_000);
+inviteStart.setUTCHours(17, 0, 0, 0);
+const invite: InviteEmail = {
+  title: "Bowlingkväll på Brommaplan",
+  description: "Vi bjuder på första serien. Ta med en kompis!",
+  place: "Brommaplan",
+  startsAt: inviteStart.toISOString(),
+  endsAt: new Date(inviteStart.getTime() + 2 * 3_600_000).toISOString(),
+  yesUrl: "http://localhost:3000/mejl/svar?t=exempel&a=yes&s=exempel",
+  noUrl: "http://localhost:3000/mejl/svar?t=exempel&a=no&s=exempel",
+};
+const answerLink: InviteLink = { token: "exempel", answer: "yes", signatures: { yes: "exempel", no: "exempel" } };
+/* A new time and place for the same event (plan Q5); the cancel email uses the same sample. */
+const changed: EventChangeEmail = {
+  change: "changed",
+  title: invite.title,
+  place: "Mariehälls fritidsgård",
+  startsAt: new Date(inviteStart.getTime() + 86_400_000).toISOString(),
+  endsAt: null,
+};
+const answerView: NonNullable<InviteView> = { state: "ok", title: invite.title, titleEn: "Bowling night at Brommaplan", place: invite.place, startsAt: invite.startsAt, endsAt: invite.endsAt, answer: null };
+
 function DigestPreview({ locale, items }: { locale: Locale; items: DigestItem[] }) {
-  const { t } = useI18n();
   const email = renderStatusDigest(locale, items, links);
   if (!email) return null;
+  return <EmailFrame locale={locale} email={email} />;
+}
+
+function EmailFrame({ locale, email }: { locale: Locale; email: RenderedEmail }) {
+  const { t } = useI18n();
   return (
     <figure className="m-0 w-[440px] max-w-full">
       <figcaption className="mb-2 text-label text-muted">{locale === "en" ? "English" : "Svenska"}</figcaption>
@@ -117,6 +155,37 @@ export function EmailPreviewScreen() {
         <div className="flex flex-wrap gap-6">
           <DigestPreview locale="sv" items={many} />
           <DigestPreview locale="en" items={many} />
+        </div>
+      </Section>
+
+      <Section title={t("dev.emails.invite")}>
+        <div className="flex flex-wrap gap-6">
+          <EmailFrame locale="sv" email={renderEventInvite("sv", invite, links)} />
+          <EmailFrame locale="en" email={renderEventInvite("en", { ...invite, title: "Bowling night at Brommaplan", description: "The first game is on us. Bring a friend!" }, links)} />
+        </div>
+      </Section>
+
+      <Section title={t("dev.emails.eventChange")}>
+        <div className="flex flex-wrap gap-6">
+          <EmailFrame locale="sv" email={renderEventChange("sv", changed, links)} />
+          <EmailFrame locale="en" email={renderEventChange("en", { ...changed, title: "Bowling night at Brommaplan" }, links)} />
+          <EmailFrame locale="sv" email={renderEventChange("sv", { ...changed, change: "cancelled" }, links)} />
+          <EmailFrame locale="en" email={renderEventChange("en", { ...changed, change: "cancelled", title: "Bowling night at Brommaplan" }, links)} />
+        </div>
+      </Section>
+
+      <Section title={t("dev.emails.inviteAnswer")}>
+        <div className="flex flex-wrap gap-6">
+          {(["ask", "done", "used", "expired", "gone"] as InviteAnswerState[]).map((state) => (
+            <PageFrame key={state} label={state}>
+              <InviteAnswerScreen
+                link={state === "gone" ? null : answerLink}
+                view={state === "gone" ? null : { ...answerView, answer: state === "used" ? "yes" : null }}
+                lang={null}
+                preview={{ state, saved: "yes" }}
+              />
+            </PageFrame>
+          ))}
         </div>
       </Section>
 

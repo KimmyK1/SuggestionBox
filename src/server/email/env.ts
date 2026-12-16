@@ -48,3 +48,12 @@ export function cronSecret(): string | null {
   const value = process.env.CRON_SECRET?.trim();
   return value && value.length >= 16 ? value : null;
 }
+
+/**
+ * The secret that signs the answer links in event invites (plan Q1-8). Null when it is not set: invites then
+ * wait in the outbox (send mode) and every answer link is refused.
+ */
+export function tokenSigningSecret(): string | null {
+  const value = process.env.TOKEN_SIGNING_SECRET?.trim();
+  return value && value.length >= 32 ? value : null;
+}

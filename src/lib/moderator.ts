@@ -99,6 +99,10 @@ export type ModActionError =
   | "already"
   /** Two-step reset: nothing is set up. */
   | "none"
+  /** Events: the event has started or is cancelled. */
+  | "closed"
+  /** Events: the idea is not Antagen or Planerad (any more). */
+  | "ideaNotReady"
   | "generic";
 export type ModActionResult = { ok: true } | { ok: false; error: ModActionError };
 
@@ -206,6 +210,9 @@ export type ModIdea = {
   removedReason: string | null;
   councilReply: string | null;
   councilReplyEn: string | null;
+  /** Outcome text of a Klar idea (decision Q13). */
+  outcome: string | null;
+  outcomeEn: string | null;
   authorHandle: string | null;
   createdAt: string;
   totalVotes: number;
@@ -242,3 +249,40 @@ export type TopCycle = {
 export type TopFiveData = { waiting: TopCycle[]; sent: TopCycle[] };
 
 export type SendTopResult = { ok: true; sent: number } | { ok: false; error: ModActionError };
+
+/* Events (brief 5.15 point 5, plan section Q). Counts only, never names (decision Q22). */
+
+export type ModEvent = {
+  id: string;
+  title: string;
+  titleEn: string | null;
+  description: string | null;
+  descriptionEn: string | null;
+  place: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  cancelledAt: string | null;
+  /** The linked idea, when the event came from one. */
+  idea: { id: string; shortId: string; title: string; status: string; isPublic: boolean } | null;
+  yes: number;
+  no: number;
+  /** People who got an invite link (events from an idea). */
+  invited: number;
+  /** Invited people who have not answered. */
+  noAnswer: number;
+};
+
+/** An idea an event can be created from (Antagen or Planerad, public, not merged). */
+export type EventIdeaOption = { id: string; title: string; status: string };
+
+export type EventsData = {
+  upcoming: ModEvent[];
+  past: ModEvent[];
+  cancelled: ModEvent[];
+  ideas: EventIdeaOption[];
+  /** Opened from Idéer, "Skapa event": this idea is picked in the form. */
+  preselectIdea: string | null;
+};
+
+/** invited: invite emails queued (new event). notified: change emails queued (new time or place, plan Q5). */
+export type SaveEventResult = { ok: true; id: string; invited: number; notified: number } | { ok: false; error: ModActionError };

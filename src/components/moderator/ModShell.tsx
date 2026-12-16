@@ -31,6 +31,7 @@ export function ModShell({
     { href: moderatorPaths.ideas, label: t("mod.nav.ideas"), icon: "spark" },
     { href: moderatorPaths.top, label: t("mod.nav.top"), icon: "done" },
     { href: moderatorPaths.posts, label: t("mod.nav.posts"), icon: "q" },
+    { href: moderatorPaths.events, label: t("mod.nav.events"), icon: "ev" },
     { href: moderatorPaths.log, label: t("mod.nav.log"), icon: "vote" },
     ...(role === "admin" ? [{ href: moderatorPaths.admin, label: t("mod.nav.admin"), icon: "lock" as const }] : []),
   ];

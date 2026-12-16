@@ -191,8 +191,13 @@ export const moderator = {
   invitesPerAdminPerHour: 20,
   displayNameMax: 60,
   removeNoteMax: 300,
-  /** Statuses a moderator can set by hand (plan P1-2). Planerad and Klar come with events in phase 10. */
-  settableStatuses: ["new", "under_review", "sent_to_council", "accepted", "not_now"] as const satisfies readonly Status[],
+  /**
+   * Statuses a moderator can set by hand (plan P1-2, Q1-3, Q1-4). Planerad only comes from an event.
+   * Klar needs an outcome text and is only offered for ideas that are Antagen, Planerad or Klar.
+   */
+  settableStatuses: ["new", "under_review", "sent_to_council", "accepted", "not_now", "done"] as const satisfies readonly Status[],
+  /** Statuses from which an idea can be marked Klar. */
+  doneFrom: ["accepted", "planned", "done"] as const satisfies readonly Status[],
   /** Inte just nu reason and the youth council's reply (the database checks 600 too). */
   statusReasonMax: 280,
   councilReplyMax: 600,
@@ -204,6 +209,34 @@ export const moderator = {
   handleLength: 4,
   /** Name of the app in authenticator apps. */
   totpIssuer: "Hear Me Out",
+};
+
+/*
+ * Events (brief 5.11, 5.14, 5.15 point 5, plan section Q). The database checks the same limits.
+ * Times are entered and shown in cycle.timeZone (Stockholm).
+ */
+export const events = {
+  titleMax: 80,
+  descriptionMax: 400,
+  placeMax: 80,
+  /** Outcome text written when an idea is marked Klar (decision Q13). */
+  outcomeMax: 280,
+  /** An event can start at most this many days ahead. */
+  maxDaysAhead: 365,
+  /** Length used in the calendar file when an event has no end time (plan Q3-7). */
+  defaultDurationMinutes: 120,
+  /** The end may be at most this many hours after the start. */
+  maxDurationHours: 24,
+  /** A change email waits this long so quick edits give one email, but never past this long before the start (plan Q5-4). */
+  changeDelayMinutes: 10,
+  /** Statuses an idea must have to get an event (an Antagen idea becomes Planerad). */
+  ideaStatuses: ["accepted", "planned"] as const satisfies readonly Status[],
+  /** Characters of the answer link signature (base64url of an HMAC-SHA256). */
+  signatureLength: 22,
+  /** Answers through the in-app row per person per hour (each event takes one answer, this only stops scripts). */
+  rsvpsPerHour: 60,
+  /** Past and cancelled events listed on the moderator page. */
+  pastShown: 50,
 };
 
 /* Privacy text version. Bump when the consent text changes. */

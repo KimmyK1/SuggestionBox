@@ -5,6 +5,7 @@
 
 import { categories, cycle, places, sources, type CategoryKey, type Locale, type SourceKey, type Status } from "@/config/app";
 import type { MyAnswer } from "@/lib/posts";
+import type { RsvpAnswer } from "@/lib/events";
 
 /** User or moderator text with an optional English version. Swedish is shown when English is missing. */
 export type Text = { sv: string; en: string | null };
@@ -79,6 +80,8 @@ export type EventItem = {
   place: string | null;
   startsAt: string;
   ideaShortId: string | null;
+  /** The signed-in person's answer (null signed out or not answered). */
+  myAnswer: RsvpAnswer | null;
   isSeed: boolean;
 };
 

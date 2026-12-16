@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { EventItem, IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { RsvpAnswer, RsvpResult } from "@/lib/events";
 import type { Viewer } from "@/lib/auth";
 import { cancelConsent, signOut as signOutAction } from "@/server/auth/actions";
 import { AppHeader, BottomNav, Sheet, Toast } from "@/components/youth/Chrome";
@@ -40,6 +41,7 @@ import { signedOutViewer } from "@/lib/auth";
 import { getMyIdeas } from "@/server/ideas/actions";
 import { castVote, removeVote } from "@/server/votes/actions";
 import { answerQuestion } from "@/server/posts/actions";
+import { setRsvp } from "@/server/events/actions";
 import { questionBadge, withLocalAnswer, type AnswerInput, type AnswerResult, type LocalAnswers } from "@/lib/posts";
 import { hasVoted, pendingOverrides, withOwnVote, type VoteOverrides, type VoteResult } from "@/lib/votes";
 
@@ -103,6 +105,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const refreshTimer = useRef(0);
   /* Poll answers sent in this visit (brief 5.10), shown at once and kept until the loaded data has them. */
   const [localAnswers, setLocalAnswers] = useState<LocalAnswers>({});
+  /* Event answers given in this visit (brief 5.11), shown at once. */
+  const [rsvpOver, setRsvpOver] = useState<Readonly<Record<string, RsvpAnswer>>>({});
 
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -222,6 +226,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       setViewer(next);
       setMyIdeas(null); // the list belongs to the person who was signed in
       setLocalAnswers({});
+      setRsvpOver({});
       viewerRef.current = next;
       if (next.needsConsent) {
         showTop({ kind: "consent" });
@@ -276,6 +281,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         setMyIdeas(null); // the list belongs to the person who was signed in
         setVotes((v) => ({ ...v, over: {} }));
         setLocalAnswers({});
+        setRsvpOver({});
         toast(t("auth.signedOutToast"));
         router.refresh();
       } else toast(t(`auth.errors.${result.error}`));
@@ -290,6 +296,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       hideSheet();
       setVotes((v) => ({ ...v, over: {} }));
       setLocalAnswers({});
+      setRsvpOver({});
       toast(t("auth.deletedToast"));
       router.refresh();
     },
@@ -376,6 +383,39 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   useEffect(() => {
     setVoteRef.current = setVote;
   }, [setVote]);
+  /*
+   * "Kommer du?" (brief 5.11, plan Q1-5): shown at once, undone with a message when it fails. If the session has
+   * ended, sign-in opens and the answer is sent afterwards.
+   */
+  const answerEventRef = useRef<(event: EventItem, answer: RsvpAnswer) => Promise<void>>(async () => {});
+  const answerEvent = useCallback(
+    async (event: EventItem, answer: RsvpAnswer) => {
+      const before = rsvpOver[event.id];
+      setRsvpOver((o) => ({ ...o, [event.id]: answer }));
+      const result: RsvpResult = await setRsvp({ eventId: event.id, answer }).catch(() => ({ ok: false, error: "generic" }) as const);
+      if (result.ok) {
+        toast(t(`rsvpSaved.${answer}`));
+        return;
+      }
+      setRsvpOver((o) => {
+        const next = { ...o };
+        if (before) next[event.id] = before;
+        else delete next[event.id];
+        return next;
+      });
+      if (result.error === "signedOut") signInAgain(() => void answerEventRef.current(event, answer));
+      else {
+        toast(t(`rsvpErrors.${result.error}`));
+        if (result.error === "closed") router.refresh();
+      }
+    },
+    [router, rsvpOver, signInAgain, t, toast],
+  );
+  useEffect(() => {
+    answerEventRef.current = answerEvent;
+  }, [answerEvent]);
+  const rsvpOf = useCallback((event: EventItem) => (viewer.signedIn ? (rsvpOver[event.id] ?? event.myAnswer) : null), [rsvpOver, viewer.signedIn]);
+
   const voted = useCallback((id: string) => hasVoted(id, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
   const live = useCallback((idea: IdeaItem) => withOwnVote(idea, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
 
@@ -551,8 +591,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       voted,
       live,
       setVote,
+      rsvpOf,
+      answerEvent,
     }),
-    [openNotifications, voted, live, setVote, polls, latestQuestion, submitAnswer, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
+    [rsvpOf, answerEvent, openNotifications, voted, live, setVote, polls, latestQuestion, submitAnswer, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (

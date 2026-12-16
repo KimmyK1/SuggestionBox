@@ -21,6 +21,8 @@ export const emailPaths = {
   unsubscribeOneClick: "/api/mejl/avsluta",
   /** Opens Settings, Notiser in the app. */
   settings: "/?notiser=1",
+  /** The Events tab in the app. */
+  events: "/events",
   sender: "/api/cron/outbox",
 } as const;
 
@@ -135,4 +137,113 @@ export function retryDelayMinutes(attempts: number): number {
 export function afterFailure(attempts: number, now: Date): { result: "failed" } | { result: "retry"; at: Date } {
   if (attempts >= emailConfig.maxAttempts) return { result: "failed" };
   return { result: "retry", at: new Date(now.getTime() + retryDelayMinutes(attempts) * 60_000) };
+}
+
+/** What an event invite shows (brief 5.14): title, day and time, place, description and two answer links. */
+export type InviteEmail = {
+  title: string;
+  description: string | null;
+  place: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  yesUrl: string;
+  noUrl: string;
+};
+
+/** "lördag 20 december kl. 18:00 till 20:00" / "Saturday 20 December at 18:00 to 20:00", in Stockholm time. */
+export function inviteWhen(locale: Locale, startsAt: string, endsAt: string | null): string {
+  const { t } = createTranslator(locale);
+  const tag = locale === "en" ? "en-GB" : "sv-SE";
+  const day = new Intl.DateTimeFormat(tag, { timeZone: "Europe/Stockholm", weekday: "long", day: "numeric", month: "long" }).format(new Date(startsAt));
+  const clock = new Intl.DateTimeFormat(tag, { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const start = clock.format(new Date(startsAt));
+  return endsAt
+    ? t("email.invite.whenRange", { day, start, end: clock.format(new Date(endsAt)) })
+    : t("email.invite.when", { day, start });
+}
+
+export function renderEventInvite(locale: Locale, invite: InviteEmail, links: EmailLinks): RenderedEmail {
+  const { t } = createTranslator(locale);
+  const when = inviteWhen(locale, invite.startsAt, invite.endsAt);
+  const button = (url: string, label: string, primary: boolean) =>
+    `<a href="${escapeHtml(url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:12px;` +
+    `font-weight:bold;text-decoration:none;${primary ? "background:#17402e;color:#ffffff" : "background:#ffffff;color:#17402e;border:1px solid #17402e"}">` +
+    `${escapeHtml(label)}</a>`;
+
+  const text = [
+    t("email.invite.greeting"),
+    "",
+    t("email.invite.intro"),
+    "",
+    invite.title,
+    when,
+    ...(invite.place ? [invite.place] : []),
+    ...(invite.description ? ["", invite.description] : []),
+    "",
+    `${t("email.invite.yes")}: ${invite.yesUrl}`,
+    `${t("email.invite.no")}: ${invite.noUrl}`,
+    "",
+    t("email.invite.change"),
+  ].join("\n");
+
+  const foot = footer(locale, links);
+  const html = page(
+    locale,
+    `<p style="margin:0 0 12px">${escapeHtml(t("email.invite.greeting"))}</p>` +
+      `<p style="margin:0 0 16px">${escapeHtml(t("email.invite.intro"))}</p>` +
+      `<p style="margin:0 0 4px;font-size:19px;font-weight:bold">${escapeHtml(invite.title)}</p>` +
+      `<p style="margin:0">${escapeHtml(when)}</p>` +
+      (invite.place ? `<p style="margin:0">${escapeHtml(invite.place)}</p>` : "") +
+      (invite.description
+        ? `<p style="margin:12px 0 0;color:#3c5147">${escapeHtml(invite.description).replace(/\n/g, "<br>")}</p>`
+        : "") +
+      `<p style="margin:20px 0 4px">${button(invite.yesUrl, t("email.invite.yes"), true)}${button(invite.noUrl, t("email.invite.no"), false)}</p>` +
+      `<p style="margin:0;color:#5f7268;font-size:13px">${escapeHtml(t("email.invite.change"))}</p>` +
+      foot.html,
+  );
+  return { subject: t("email.invite.subject", { title: invite.title }), text: text + foot.text, html };
+}
+
+/** A change or cancel email for an event someone said Ja to (plan Q5). */
+export type EventChangeEmail = {
+  change: "changed" | "cancelled";
+  title: string;
+  place: string | null;
+  startsAt: string;
+  endsAt: string | null;
+};
+
+export function renderEventChange(locale: Locale, event: EventChangeEmail, links: EmailLinks): RenderedEmail {
+  const { t } = createTranslator(locale);
+  const key = event.change === "cancelled" ? "cancelled" : "changed";
+  const when = inviteWhen(locale, event.startsAt, event.endsAt);
+  const place = event.change === "changed" ? event.place : null;
+  const eventsUrl = `${links.appUrl}${emailPaths.events}`;
+
+  const text = [
+    t("email.eventChange.greeting"),
+    "",
+    t(`email.eventChange.${key}Intro`),
+    "",
+    event.title,
+    when,
+    ...(place ? [place] : []),
+    "",
+    t(`email.eventChange.${key}Outro`),
+    `${t("email.eventChange.open")}: ${eventsUrl}`,
+  ].join("\n");
+
+  const foot = footer(locale, links);
+  const html = page(
+    locale,
+    `<p style="margin:0 0 12px">${escapeHtml(t("email.eventChange.greeting"))}</p>` +
+      `<p style="margin:0 0 16px">${escapeHtml(t(`email.eventChange.${key}Intro`))}</p>` +
+      `<p style="margin:0 0 4px;font-size:19px;font-weight:bold">${escapeHtml(event.title)}</p>` +
+      `<p style="margin:0">${escapeHtml(when)}</p>` +
+      (place ? `<p style="margin:0">${escapeHtml(place)}</p>` : "") +
+      `<p style="margin:16px 0 12px">${escapeHtml(t(`email.eventChange.${key}Outro`))}</p>` +
+      `<p style="margin:0"><a href="${escapeHtml(eventsUrl)}" style="color:#17402e;font-weight:bold">${escapeHtml(t("email.eventChange.open"))}</a></p>` +
+      foot.html,
+  );
+  return { subject: t(`email.eventChange.${key}Subject`, { title: event.title }), text: text + foot.text, html };
 }

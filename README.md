@@ -42,7 +42,7 @@ Put them in `.env.local` (never commit it) and in the Vercel project settings. P
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | phase 9 | A sender address verified in Brevo |
 | `APP_URL` | phase 9 | The public address of the app, for example `https://example.vercel.app` |
 | `CRON_SECRET` | phase 9 | Any random string of at least 16 characters (32 or more is better). Also stored in Supabase Vault as `hmo_cron_secret`. |
-| `TOKEN_SIGNING_SECRET` | phase 10 | Any long random string, used to sign email links |
+| `TOKEN_SIGNING_SECRET` | phase 10 | A random string of at least 32 characters, used to sign the answer links in invite emails. Changing it makes links already sent stop working |
 
 Example `.env.local`:
 
@@ -61,6 +61,25 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
+
+### Events and invites (phase 10)
+
+If you applied `schema.sql` before phase 10, run `supabase/updates/phase-10.sql` once in the SQL editor, after `phase-9.sql`. It adds the event functions for the moderator page Events, Klar with an outcome text, answering events in the app and by email link, the invite emails and the change and cancel emails. It is safe to run again: if you ran an earlier version of it, run it again. New projects already have it. To check it, run `supabase/checks/phase-10.sql`: one PASS or FAIL row per check, then everything is undone.
+
+**Events (`/moderator/events`).** Nytt event from an Antagen or Planerad idea, or on its own. Creating one from an Antagen idea sets the idea to Planerad. Redigera and Ställ in work until the event starts; cancelling the idea's only event puts it back to Antagen. After the event has started, Markera som Klar asks for the outcome text. The page shows Ja, Nej and Inget svar as counts, never names. Idéer has a Skapa event button on Antagen and Planerad ideas.
+
+**Invites.** An event made from an idea queues one invite email per follower of the idea who turned on Notiser, gave consent and kept "Inbjudningar till event" on. Standalone events send none. Invites go out with the next sender run, within the daily cap, and only in dry run unless `EMAIL_MODE=send`. The buttons in the email open `/mejl/svar`, which shows the event and one button to confirm; each link works once and only until the event starts.
+
+**Changes and cancellations.** When a moderator changes the start, the end or the place of an event, or cancels it, the people who answered Ja and have event emails on get one short email (in their language, same outbox, daily cap and dry run as every email). Changing only the title or the description sends nothing. A change email waits 10 minutes (`events.changeDelayMinutes`) so several quick edits give one email; a cancellation goes with the next sender run and replaces a change email that is still waiting. When sending, the person must still answer Ja and the event must not have started.
+
+**In the app.** Ja and Nej on an event card save at once (sign-in needed) and can be changed until the event starts. Lägg till i kalendern downloads an .ics file from `/events/<id>/kalender`.
+
+Set up, in this order:
+
+1. **`.env.local`** (and later Vercel): `TOKEN_SIGNING_SECRET=<a random string of at least 32 characters>`. Without it the sender refuses to send invites (a dry run still works).
+2. **Supabase, SQL editor:** run `supabase/updates/phase-10.sql`, then `supabase/checks/phase-10.sql`.
+
+In development, `/dev/moderator?flik=events` shows the Events page with sample data and `/dev/emails` shows the invite email, the change and cancel emails and the answer page.
 
 ### Emails, password reset and statuses (phase 9)
 
@@ -108,7 +127,7 @@ Set up, in this order:
 
 **Lost phone.** An admin presses **Nollställ tvåstegsverifiering** next to the person on `/moderator/admin`. The person is signed out everywhere and sets up the authenticator app again with a new QR code at the next sign-in. An admin cannot reset their own. If the only admin loses their phone: in Supabase, Authentication, Users, open the user and remove the MFA factor there.
 
-**Statuses (Idéer, `/moderator/ideer`).** Ändra status offers Ny, Under granskning, Skickad till ungdomsrådet, Antagen and Inte just nu (with a required reason, shown to everyone). Planerad and Klar come in phase 10. **Månadens topp 5** (`/moderator/topp5`) lists closed months waiting to be sent; Skicka till ungdomsrådet sets the ideas still Under granskning to Skickad till ungdomsrådet, once per month.
+**Statuses (Idéer, `/moderator/ideer`).** Ändra status offers Ny, Under granskning, Skickad till ungdomsrådet, Antagen and Inte just nu (with a required reason, shown to everyone). Klar needs an outcome text and is offered for Antagen, Planerad and Klar ideas. Planerad is not in the list: it comes from creating an event (see phase 10). **Månadens topp 5** (`/moderator/topp5`) lists closed months waiting to be sent; Skicka till ungdomsrådet sets the ideas still Under granskning to Skickad till ungdomsrådet, once per month.
 
 ### Questions, polls and info posts (phase 8)
 

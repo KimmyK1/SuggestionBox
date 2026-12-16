@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { cycle, email, moderator } from "@/config/app";
+import { cycle, email, events as eventConfig, moderator } from "@/config/app";
 import { charCount } from "@/lib/ideas";
 import type { ModActionError, ModActionResult, SendTopResult } from "@/lib/moderator";
 import { cleanText } from "@/server/ideas/validate";
@@ -33,6 +33,8 @@ const statusSchema = z.object({
   status: z.enum(moderator.settableStatuses),
   reason: text(moderator.statusReasonMax),
   reasonEn: text(moderator.statusReasonMax),
+  outcome: text(eventConfig.outcomeMax).optional(),
+  outcomeEn: text(eventConfig.outcomeMax).optional(),
 });
 
 const replySchema = z.object({
@@ -50,13 +52,26 @@ const known: Record<string, ModActionError | undefined> = {
   already: "already",
 };
 
-/** Ändra status. Inte just nu needs a reason (Swedish); the other statuses clear it. */
-export async function setIdeaStatus(input: { id: string; status: string; reason: string; reasonEn: string }): Promise<ModActionResult> {
+/**
+ * Ändra status. Inte just nu needs a reason (Swedish); Klar needs an outcome text (decision Q13, plan Q1-4).
+ * The other statuses clear both.
+ */
+type StatusInput = {
+  id: string;
+  status: string;
+  reason: string;
+  reasonEn: string;
+  outcome?: string;
+  outcomeEn?: string;
+};
+
+export async function setIdeaStatus(input: StatusInput): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
   const parsed = statusSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   if (parsed.data.status === "not_now" && !parsed.data.reason) return fail("invalid");
+  if (parsed.data.status === "done" && !parsed.data.outcome) return fail("invalid");
   try {
     const { data, error } = await createAdminClient().rpc("mod_set_status", {
       p_actor: staff.userId,
@@ -66,6 +81,8 @@ export async function setIdeaStatus(input: { id: string; status: string; reason:
       p_reason_en: parsed.data.reasonEn || null,
       p_hour: email.digestHour,
       p_time_zone: cycle.timeZone,
+      p_outcome: parsed.data.status === "done" ? parsed.data.outcome || null : null,
+      p_outcome_en: parsed.data.status === "done" ? parsed.data.outcomeEn || null : null,
     });
     if (error) throw error;
     if (data === "ok") return { ok: true };

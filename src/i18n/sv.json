@@ -312,7 +312,7 @@
       "ev0Dark": "Vit text på blå datumbricka (månad)"
     },
     "emails": {
-      "title": "Mejl och nya skärmar (fas 9)",
+      "title": "Mejl och nya skärmar (fas 9 och 10)",
       "sub": "Visas bara i utvecklingsläge. Inga mejl skickas från den här sidan.",
       "digestOne": "Sammanfattning med en idé",
       "digestMany": "Sammanfattning med många idéer",
@@ -328,7 +328,10 @@
       "dryRunSub": "Visar vad nästa körning skulle skicka. Inget skickas och inget ändras.",
       "dryRunButton": "Kör på prov",
       "dryRunResult": "{n} mejl skulle skickas.",
-      "dryRunError": "Det gick inte: {error}"
+      "dryRunError": "Det gick inte: {error}",
+      "invite": "Inbjudan till event",
+      "eventChange": "Ändrat eller inställt event (till dem som svarat Ja)",
+      "inviteAnswer": "Svara på inbjudan (sidan från länken i mejlet)"
     }
   },
   "months": [
@@ -455,7 +458,8 @@
       "admin": "Admin",
       "posts": "Frågor och inlägg",
       "ideas": "Idéer",
-      "top": "Månadens topp 5"
+      "top": "Månadens topp 5",
+      "events": "Events"
     },
     "signOut": "Logga ut",
     "roles": {
@@ -520,7 +524,9 @@
       "already": "Den här månaden är redan skickad.",
       "none": "Personen har ingen tvåstegsverifiering inställd.",
       "badReset": "Länken fungerar inte längre. Be om en ny länk på inloggningssidan.",
-      "badEmail": "Skriv en e-postadress som fungerar, till exempel namn@exempel.se."
+      "badEmail": "Skriv en e-postadress som fungerar, till exempel namn@exempel.se.",
+      "closed": "Eventet har redan börjat eller är inställt. Listan är uppdaterad.",
+      "ideaNotReady": "Idén kan inte få ett event just nu. Den måste vara Antagen eller Planerad."
     },
     "queue": {
       "title": "Kö",
@@ -954,7 +960,12 @@
         "reasonNeeded": "Skriv varför idén inte blir av just nu.",
         "mail": "Den som följer idén och har valt mejl får ett mejl klockan 17, högst ett om dagen.",
         "save": "Spara status",
-        "saved": "Statusen är ändrad."
+        "saved": "Statusen är ändrad.",
+        "outcome": "Hur blev det? (syns för alla under Blev av)",
+        "outcomeEn": "På engelska (valfritt)",
+        "outcomeNeeded": "Skriv hur det blev.",
+        "plannedNote": "Planerad sätts när du skapar ett event från idén.",
+        "doneNote": "Klar går bara för idéer som är Antagen eller Planerad."
       },
       "replyDialog": {
         "title": "Ungdomsrådets svar",
@@ -963,7 +974,8 @@
         "hint": "Töm fältet och spara för att ta bort svaret. Inget mejl skickas för svaret.",
         "save": "Spara svar",
         "saved": "Svaret är sparat."
-      }
+      },
+      "createEvent": "Skapa event"
     },
     "top": {
       "title": "Månadens topp 5",
@@ -1015,6 +1027,87 @@
       "doneTitle": "Lösenordet är bytt",
       "done": "Logga in med ditt nya lösenord.",
       "toSignIn": "Till inloggningen"
+    },
+    "events": {
+      "title": "Events",
+      "intro": "Skapa event från antagna idéer eller fristående. Här ser du hur många som svarat Ja och Nej, aldrig vilka.",
+      "new": "Nytt event",
+      "upcoming": "Kommande",
+      "past": "Tidigare",
+      "cancelled": "Inställda",
+      "emptyUpcoming": "Inga kommande event. Skapa ett med Nytt event.",
+      "emptyPast": "Inga tidigare event.",
+      "emptyCancelled": "Inga inställda event.",
+      "columns": {
+        "event": "Event",
+        "when": "När",
+        "yes": "Ja",
+        "no": "Nej",
+        "noAnswer": "Inget svar",
+        "actions": "Åtgärder"
+      },
+      "standalone": "Fristående event",
+      "fromIdea": "Från idén {title}",
+      "invitedN_one": "{n} inbjuden",
+      "invitedN_other": "{n} inbjudna",
+      "noInvites": "-",
+      "noInvitesHint": "Fristående event skickar inga inbjudningar.",
+      "cancelledOn": "Inställt {date}",
+      "edit": "Redigera",
+      "cancel": "Ställ in",
+      "markDone": "Markera idén som Klar",
+      "ideaDone": "Idén är Klar",
+      "ideaGone": "Idén är inte synlig längre",
+      "form": {
+        "titleNew": "Nytt event",
+        "titleEdit": "Redigera event",
+        "idea": "Idé",
+        "ideaNone": "Inget, fristående event",
+        "ideaHint": "Antagna idéer blir Planerad. De som följer idén och har valt inbjudningar får ett mejl med Ja och Nej.",
+        "ideaHintNone": "Fristående event skickar inga inbjudningar. Alla kan svara i appen.",
+        "ideaFixed": "Från idén {title}. Idén kan inte bytas efter att eventet skapats.",
+        "noIdeas": "Inga idéer är Antagen eller Planerad just nu.",
+        "title": "Titel",
+        "titleEn": "Titel på engelska (valfritt)",
+        "date": "Datum",
+        "time": "Starttid",
+        "endTime": "Sluttid (valfritt)",
+        "timeNote": "Svensk tid. En sluttid före starttiden räknas som dagen efter.",
+        "place": "Plats (valfritt)",
+        "placePh": "Till exempel Mariehälls fritidsgård",
+        "description": "Beskrivning (valfritt, syns för alla)",
+        "descriptionEn": "Beskrivning på engelska (valfritt)",
+        "editNote": "Ändrar du tid eller plats får de som svarat Ja ett kort mejl, om de har valt mejl om events. Ändrar du bara titel eller beskrivning skickas inget.",
+        "save": "Skapa event",
+        "saveEdit": "Spara ändringar",
+        "created": "Eventet är skapat.",
+        "createdInvited_one": "Eventet är skapat. {n} inbjudan skickas.",
+        "createdInvited_other": "Eventet är skapat. {n} inbjudningar skickas.",
+        "saved": "Eventet är sparat.",
+        "savedNotified_one": "Eventet är sparat. {n} som svarat Ja får ett mejl om ändringen.",
+        "savedNotified_other": "Eventet är sparat. {n} som svarat Ja får ett mejl om ändringen.",
+        "errors": {
+          "titleMissing": "Skriv en titel.",
+          "tooLong": "Högst {max} tecken.",
+          "dateMissing": "Välj datum och starttid.",
+          "datePast": "Eventet kan inte börja innan nu.",
+          "dateTooFar": "Eventet kan börja högst {days} dagar fram.",
+          "endInvalid": "Sluttiden måste vara efter starttiden och högst {hours} timmar senare."
+        }
+      },
+      "cancelDialog": {
+        "title": "Ställ in event",
+        "body": "Eventet försvinner från På gång och svarslänkarna i mejlen slutar fungera. De som svarat Ja och har valt mejl om events får ett kort mejl om att det är inställt.",
+        "bodyIdea": "Om idén inte har något annat event blir den Antagen igen.",
+        "keep": "Behåll eventet",
+        "confirm": "Ställ in eventet",
+        "done": "Eventet är inställt."
+      },
+      "doneDialog": {
+        "title": "Markera idén som Klar",
+        "save": "Markera som Klar",
+        "saved": "Idén är Klar och syns under Blev av."
+      }
     }
   },
   "mergedTag": "Ihopslagen",
@@ -1050,8 +1143,8 @@
     "ownS": "När status ändras på en idé du har skrivit.",
     "voted": "Idéer jag har röstat på",
     "votedS": "När status ändras på en idé du har röstat på, också om den har slagits ihop med en annan.",
-    "events": "Inbjudningar till events",
-    "eventsS": "När en idé du följer blir ett event.",
+    "events": "Events",
+    "eventsS": "När en idé du följer blir ett event, och om ett event du sagt Ja till ändras eller ställs in.",
     "note": "Högst ett mejl om dagen om idéer. Du kan stänga av det när du vill, här eller med länken i varje mejl.",
     "save": "Spara",
     "saving": "Sparar…",
@@ -1087,6 +1180,58 @@
       "why": "Du får det här mejlet för att du har valt det i Hear Me Out.",
       "settings": "Ändra inställningar",
       "unsubscribe": "Avsluta prenumeration"
+    },
+    "invite": {
+      "subject": "Inbjudan: {title}",
+      "greeting": "Hej!",
+      "intro": "En idé du följer blir av, och du är inbjuden:",
+      "when": "{day} kl. {start}",
+      "whenRange": "{day} kl. {start} till {end}",
+      "yes": "Ja, jag kommer",
+      "no": "Nej",
+      "change": "Du kan ändra ditt svar i appen under Events."
+    },
+    "eventChange": {
+      "greeting": "Hej!",
+      "changedSubject": "Ändrat: {title}",
+      "cancelledSubject": "Inställt: {title}",
+      "changedIntro": "Ett event du har sagt Ja till har ändrats. Så här ser det ut nu:",
+      "cancelledIntro": "Ett event du har sagt Ja till är inställt:",
+      "changedOutro": "Kan du inte komma längre? Ändra ditt svar i appen under Events.",
+      "cancelledOutro": "Du behöver inte göra något. Nya event dyker upp under Events i appen.",
+      "open": "Öppna Events"
     }
+  },
+  "rsvpErrors": {
+    "signedOut": "Logga in för att svara.",
+    "closed": "Det går inte att svara på det här eventet längre.",
+    "notAllowed": "Det här kontot kan inte svara på events.",
+    "tooMany": "Du har svarat väldigt många gånger. Vänta en stund och försök igen.",
+    "notConfigured": "Svar på events är inte inställda än.",
+    "generic": "Svaret sparades inte. Försök igen."
+  },
+  "rsvpSaved": {
+    "yes": "Toppen, du har svarat Ja.",
+    "no": "Okej, du har svarat Nej."
+  },
+  "addCalLabel": "Lägg till {title} i kalendern",
+  "invite": {
+    "title": "Svara på inbjudan",
+    "intro": "Tryck på knappen för att spara ditt svar.",
+    "yes": "Ja, jag kommer",
+    "no": "Nej, jag kommer inte",
+    "other": "Jag vill svara {answer} i stället",
+    "answerYes": "Ja",
+    "answerNo": "Nej",
+    "current": "Ditt svar just nu: {answer}",
+    "busy": "Sparar…",
+    "doneYes": "Toppen, vi ses där! Ditt svar är sparat.",
+    "doneNo": "Okej, tack för att du svarade. Ditt svar är sparat.",
+    "change": "Du kan ändra ditt svar i appen under Events.",
+    "used": "Du har redan svarat med den här länken. Du kan ändra ditt svar i appen under Events.",
+    "expired": "Eventet har redan börjat, så det går inte att svara längre.",
+    "gone": "Länken fungerar inte. Eventet kan vara inställt. Titta under Events i appen.",
+    "error": "Något gick fel. Försök igen om en stund.",
+    "toApp": "Till appen"
   }
 }

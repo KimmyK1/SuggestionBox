@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { categories, moderator, removeReasons, statuses, type Status } from "@/config/app";
+import { categories, events as eventConfig, moderator, removeReasons, statuses, type Status } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, formatDateTime, ModDialog, PageHeader, RowButton, StatusLine, useModActions } from "@/components/moderator/ModUi";
 import { Button } from "@/components/ui/Button";
@@ -18,10 +18,12 @@ import { ideaVisibilities, type IdeaFilters, type IdeasData, type ModIdea } from
 import { removeIdea } from "@/server/moderator/actions";
 import { setCouncilReply, setIdeaStatus } from "@/server/moderator/ideaActions";
 import { RemoveForm } from "./ModeratorQueueScreen";
+import { OutcomeFields } from "./ModeratorEventsScreen";
 
 /*
- * Idéer (NEW, brief 5.15 point 2, plan P1-1 to P1-3): every idea with search and filters (in the address),
- * total votes, Ändra status (reason required for Inte just nu), Ungdomsrådets svar and Ta bort.
+ * Idéer (NEW, brief 5.15 point 2, plan P1-1 to P1-3, Q1-2, Q1-4): every idea with search and filters (in the
+ * address), total votes, Ändra status (reason required for Inte just nu, outcome text for Klar), Ungdomsrådets svar,
+ * Skapa event (Antagen and Planerad ideas) and Ta bort.
  * "preview" shows the screen on the review page: the dialogs open, but nothing is saved.
  */
 
@@ -212,6 +214,14 @@ export function ModeratorIdeasScreen({
                           <RowButton className="mr-2" disabled={busy} onClick={() => setDialog({ kind: "reply", idea })}>
                             {t("mod.ideas.reply")}
                           </RowButton>
+                          {(eventConfig.ideaStatuses as readonly string[]).includes(idea.status) && (
+                            <Link
+                              href={`${moderatorPaths.events}?ide=${idea.id}`}
+                              className="mr-2 inline-flex min-h-9 items-center justify-center rounded-sm-btn border border-line bg-surface px-3 text-[13.5px] leading-normal font-bold whitespace-nowrap text-ink hover:border-line-hover"
+                            >
+                              {t("mod.ideas.createEvent")}
+                            </Link>
+                          )}
                         </>
                       )}
                       {idea.visibility !== "removed" && (
@@ -250,11 +260,11 @@ export function ModeratorIdeasScreen({
             idea={dialog.idea}
             busy={busy}
             onCancel={() => setDialog(null)}
-            onSave={async (status, reason, reasonEn) => {
+            onSave={async (status, reason, reasonEn, outcome, outcomeEn) => {
               if (preview) return setDialog(null);
               const ok = await act(
                 dialog.idea.id,
-                () => setIdeaStatus({ id: dialog.idea.id, status, reason, reasonEn }),
+                () => setIdeaStatus({ id: dialog.idea.id, status, reason, reasonEn, outcome, outcomeEn }),
                 t("mod.ideas.statusDialog.saved"),
               );
               if (ok) setDialog(null);
@@ -305,30 +315,39 @@ function StatusForm({
   idea: ModIdea;
   busy: boolean;
   onCancel: () => void;
-  onSave: (status: string, reason: string, reasonEn: string) => void;
+  onSave: (status: string, reason: string, reasonEn: string, outcome: string, outcomeEn: string) => void;
 }) {
   const { t } = useI18n();
-  const settable = moderator.settableStatuses as readonly string[];
+  const canBeDone = (moderator.doneFrom as readonly string[]).includes(idea.status);
+  // Klar is only offered for Antagen, Planerad and Klar ideas; Planerad only comes from an event (plan Q3-1).
+  const options = moderator.settableStatuses.filter((s) => s !== "done" || canBeDone);
+  const settable = options as readonly string[];
   const [status, setStatus] = useState<string>(settable.includes(idea.status) ? idea.status : "");
   const [reason, setReason] = useState(idea.statusReason ?? "");
   const [reasonEn, setReasonEn] = useState(idea.statusReasonEn ?? "");
+  const [outcome, setOutcome] = useState({ outcome: idea.outcome ?? "", outcomeEn: idea.outcomeEn ?? "" });
   const [tried, setTried] = useState(false);
   const needsReason = status === "not_now";
-  const missing = needsReason && !reason.trim();
-  const tooLong = charCount(reason) > moderator.statusReasonMax || charCount(reasonEn) > moderator.statusReasonMax;
+  const needsOutcome = status === "done";
+  const missing = (needsReason && !reason.trim()) || (needsOutcome && !outcome.outcome.trim());
+  const tooLong =
+    charCount(reason) > moderator.statusReasonMax ||
+    charCount(reasonEn) > moderator.statusReasonMax ||
+    (needsOutcome && (charCount(outcome.outcome) > eventConfig.outcomeMax || charCount(outcome.outcomeEn) > eventConfig.outcomeMax));
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
-        if (status && !missing && !tooLong) onSave(status, needsReason ? reason : "", needsReason ? reasonEn : "");
+        if (status && !missing && !tooLong)
+          onSave(status, needsReason ? reason : "", needsReason ? reasonEn : "", needsOutcome ? outcome.outcome : "", needsOutcome ? outcome.outcomeEn : "");
       }}
     >
       <p className="mb-4 text-[15px] leading-[1.4] font-bold">{idea.title}</p>
       <div role="radiogroup" aria-label={t("mod.ideas.statusDialog.status")}>
         <div className="mb-2 text-label">{t("mod.ideas.statusDialog.status")}</div>
-        {moderator.settableStatuses.map((key) => (
+        {options.map((key) => (
           <Option key={key} on={status === key} onClick={() => setStatus(key)} className="mb-1.5 py-2.5 text-[14px]">
             {key === "new" ? t("statusModerator.new") : t(`status.${key}`)}
           </Option>
@@ -348,10 +367,22 @@ function StatusForm({
           <Counter count={charCount(reasonEn)} max={moderator.statusReasonMax} />
         </>
       )}
-      <p className="mt-3 text-[13px] leading-normal text-muted">{t("mod.ideas.statusDialog.mail")}</p>
+      {needsOutcome && (
+        <OutcomeFields
+          outcome={outcome.outcome}
+          outcomeEn={outcome.outcomeEn}
+          invalid={tried && !outcome.outcome.trim()}
+          onChange={(o, oEn) => setOutcome({ outcome: o, outcomeEn: oEn })}
+        />
+      )}
+      <p className="mt-3 text-[13px] leading-normal text-muted">
+        {idea.status === "planned" ? `${t("mod.ideas.statusDialog.plannedNote")} ` : ""}
+        {canBeDone ? "" : `${t("mod.ideas.statusDialog.doneNote")} `}
+        {t("mod.ideas.statusDialog.mail")}
+      </p>
       {tried && missing && (
         <p role="alert" className="mt-2 text-[13px] font-semibold text-red">
-          {t("mod.ideas.statusDialog.reasonNeeded")}
+          {needsOutcome ? t("mod.ideas.statusDialog.outcomeNeeded") : t("mod.ideas.statusDialog.reasonNeeded")}
         </p>
       )}
       <div className="mt-5 flex gap-2.5">

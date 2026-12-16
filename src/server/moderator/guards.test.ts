@@ -98,6 +98,33 @@ describe("moderator idea actions (Idéer, Månadens topp 5)", () => {
   });
 });
 
+describe("moderator event actions (Events)", () => {
+  const source = read("server/moderator/eventActions.ts");
+  const actions = exportedFunctions(source);
+  it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
+  it("has the expected actions", () => expect(actions.map((a) => a.name).sort()).toEqual(["cancelEvent", "markIdeaDone", "saveEvent"]));
+  it.each(actions.map((a) => [a.name, a.body] as const))("%s checks the role before anything else", (_name, body) => {
+    const firstLine = body.split("\n").find((line, n) => n > 0 && line.trim() !== "")?.trim();
+    expect(firstLine).toBe("const staff = await requireStaffAction();");
+    expect(body).toMatch(/if \(!staff\) return (fail\("session"\)|\{ ok: false, error: "session" \});/);
+    expect(body).toContain("p_actor: staff.userId");
+  });
+});
+
+describe("youth event answers", () => {
+  const source = read("server/events/actions.ts");
+  it("verify the youth account in the app and never take a user id from the client", () => {
+    expect(source).toContain("await youthAccount()");
+    expect(source).toContain("p_user: account.userId");
+    expect(source).not.toMatch(/p_user: input/);
+  });
+  it("check the signature of an answer link before the database is asked", () => {
+    const body = source.slice(source.indexOf("export async function answerInvite"));
+    expect(body.indexOf("verifyInvite(")).toBeGreaterThan(-1);
+    expect(body.indexOf("verifyInvite(")).toBeLessThan(body.indexOf('rpc("rsvp_by_token"'));
+  });
+});
+
 describe("youth answers", () => {
   const source = read("server/posts/actions.ts");
   it("verify the youth account and never take a user id from the client", () => {

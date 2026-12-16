@@ -3,7 +3,8 @@
 import { createContext, useContext } from "react";
 import type { Viewer } from "@/lib/auth";
 import type { MyIdea } from "@/lib/ideas";
-import type { IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { EventItem, IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { RsvpAnswer } from "@/lib/events";
 import type { AnswerInput, AnswerResult } from "@/lib/posts";
 
 export type Tab = "vote" | "questions" | "events" | "mine";
@@ -111,6 +112,10 @@ export type YouthContextValue = {
    * (the change is undone and a message shown). Call only when signed in; use whenSignedIn around it.
    */
   setVote: (idea: IdeaItem, on: boolean) => Promise<boolean>;
+  /** The signed-in person's answer to an event, including answers given in this visit. Null signed out. */
+  rsvpOf: (event: EventItem) => RsvpAnswer | null;
+  /** Saves Ja or Nej to an event, shown at once. Call only when signed in; use whenSignedIn around it. */
+  answerEvent: (event: EventItem, answer: RsvpAnswer) => Promise<void>;
 };
 
 export const YouthContext = createContext<YouthContextValue | null>(null);

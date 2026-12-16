@@ -62,6 +62,18 @@ export async function getIdeas(staff: StaffContext, filters: IdeaFilters): Promi
   });
   if (error) fail("ideas", error);
   const rows = (data ?? []) as IdeaRow[];
+  // The outcome text of Klar ideas, for the Ändra status dialog (plan Q1-4).
+  const doneIds = rows.filter((r) => r.status === "done").map((r) => r.id);
+  const outcomes = new Map<string, { outcome: string | null; outcome_en: string | null }>();
+  if (doneIds.length) {
+    const res = await createAdminClient()
+      .from("ideas")
+      .select("id, outcome, outcome_en")
+      .in("id", doneIds)
+      .overrideTypes<{ id: string; outcome: string | null; outcome_en: string | null }[], { merge: false }>();
+    if (res.error) fail("outcomes", res.error);
+    for (const o of res.data ?? []) outcomes.set(o.id, o);
+  }
   const items: ModIdea[] = rows.map((r) => ({
     id: r.id,
     shortId: r.short_id,
@@ -77,6 +89,8 @@ export async function getIdeas(staff: StaffContext, filters: IdeaFilters): Promi
     removedReason: r.removed_reason,
     councilReply: r.council_reply,
     councilReplyEn: r.council_reply_en,
+    outcome: outcomes.get(r.id)?.outcome ?? null,
+    outcomeEn: outcomes.get(r.id)?.outcome_en ?? null,
     authorHandle: r.author_id ? anonymousHandle(r.author_id) : null,
     createdAt: r.created_at,
     totalVotes: r.total_votes,

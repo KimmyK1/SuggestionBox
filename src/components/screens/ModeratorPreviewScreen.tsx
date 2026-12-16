@@ -2,8 +2,21 @@
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { ModShell } from "@/components/moderator/ModShell";
-import type { DuplicateIdea, DuplicatesData, IdeasData, MergeSearchResult, ModIdea, QueueData, QueueIdea, QueueTab, TopFiveData } from "@/lib/moderator";
+import type {
+  DuplicateIdea,
+  DuplicatesData,
+  EventsData,
+  IdeasData,
+  MergeSearchResult,
+  ModEvent,
+  ModIdea,
+  QueueData,
+  QueueIdea,
+  QueueTab,
+  TopFiveData,
+} from "@/lib/moderator";
 import { ModeratorDuplicatesScreen } from "./ModeratorDuplicatesScreen";
+import { ModeratorEventsScreen } from "./ModeratorEventsScreen";
 import { ModeratorIdeasScreen } from "./ModeratorIdeasScreen";
 import { ModeratorQueueScreen } from "./ModeratorQueueScreen";
 import { ModeratorTopFiveScreen } from "./ModeratorTopFiveScreen";
@@ -113,6 +126,8 @@ const modIdea = (n: number, patch: Partial<ModIdea>): ModIdea => ({
   removedReason: null,
   councilReply: null,
   councilReplyEn: null,
+  outcome: null,
+  outcomeEn: null,
   authorHandle: "4F9A",
   createdAt: "2026-12-10T15:00:00Z",
   totalVotes: 0,
@@ -122,7 +137,7 @@ const modIdea = (n: number, patch: Partial<ModIdea>): ModIdea => ({
 
 const ideasData: IdeasData = {
   filters: { query: "", status: null, category: null, visibility: null, page: 0 },
-  total: 5,
+  total: 7,
   pageSize: 50,
   items: [
     modIdea(1, { title: "Skatepark vid Brommaplan", description: "En riktig skatepark med ramper.", category: "ute", status: "sent_to_council", totalVotes: 31, councilReply: "Vi tar upp det på mötet i januari." }),
@@ -130,7 +145,78 @@ const ideasData: IdeasData = {
     modIdea(3, { title: "Gratis wifi i parken", category: "tech", status: "not_now", statusReason: "Kommunen bygger om parken först.", totalVotes: 9, authorHandle: null }),
     modIdea(4, { title: "Fotbollslag för tjejer", description: "Ring mig på 070 123 45 67 om du vill vara med!", visibility: "held", heldRule: "phone", authorHandle: "E21D" }),
     modIdea(5, { title: "Stäng skolan för alltid", category: "skola", visibility: "removed", removedReason: "not_bromma", totalVotes: 1, authorHandle: "C3F0" }),
+    modIdea(6, { title: "Filmkväll på fritidsgården", category: "kultur", status: "accepted", totalVotes: 22 }),
+    modIdea(7, { title: "Pingisturnering", category: "sport", status: "done", totalVotes: 18, outcome: "Turneringen blev av i november med 24 spelare." }),
   ],
+};
+
+/* Events (phase 10): sample rows; the dialogs open but save nothing. Dates are relative to today. */
+const day = (days: number, hour: number) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  d.setUTCHours(hour - 1, 0, 0, 0);
+  return d.toISOString();
+};
+const modEvent = (n: number, patch: Partial<ModEvent>): ModEvent => ({
+  id: `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`,
+  title: "",
+  titleEn: null,
+  description: null,
+  descriptionEn: null,
+  place: null,
+  startsAt: day(3, 18),
+  endsAt: null,
+  cancelledAt: null,
+  idea: null,
+  yes: 0,
+  no: 0,
+  invited: 0,
+  noAnswer: 0,
+  ...patch,
+});
+const eventsData: EventsData = {
+  upcoming: [
+    modEvent(1, {
+      title: "Bowlingkväll",
+      place: "Brommaplan",
+      startsAt: day(4, 18),
+      endsAt: day(4, 20),
+      description: "Vi bjuder på första serien.",
+      idea: { id: "i2", shortId: "idea2", title: "Bowlingkväll för unga", status: "planned", isPublic: true },
+      yes: 12,
+      no: 3,
+      invited: 21,
+      noAnswer: 9,
+    }),
+    modEvent(2, { title: "Ungdomsrådets möte", place: "Islandstorget", startsAt: day(9, 17), yes: 4, no: 0 }),
+  ],
+  past: [
+    modEvent(3, {
+      title: "Gamingturnering",
+      place: "Mariehälls fritidsgård",
+      startsAt: day(-6, 17),
+      idea: { id: "i8", shortId: "idea8", title: "Gamingturnering varje månad", status: "planned", isPublic: true },
+      yes: 18,
+      no: 2,
+      invited: 25,
+      noAnswer: 7,
+    }),
+    modEvent(4, {
+      title: "Pingisturnering",
+      startsAt: day(-30, 15),
+      idea: { id: "i7", shortId: "idea7", title: "Pingisturnering", status: "done", isPublic: true },
+      yes: 24,
+      no: 1,
+      invited: 30,
+      noAnswer: 5,
+    }),
+  ],
+  cancelled: [modEvent(5, { title: "Utomhusbio", place: "Parken", startsAt: day(2, 21), cancelledAt: day(-1, 10) })],
+  ideas: [
+    { id: "00000000-0000-4000-8000-000000000406", title: "Filmkväll på fritidsgården", status: "accepted" },
+    { id: "i2", title: "Bowlingkväll för unga", status: "planned" },
+  ],
+  preselectIdea: null,
 };
 
 const topFive: TopFiveData = {
@@ -172,13 +258,15 @@ async function sampleSearch(input: { ideaId: string; query: string }): Promise<M
   return { ok: true, source, ideas: q ? all.filter((i) => i.title.toLowerCase().includes(q)) : all };
 }
 
-export function ModeratorPreviewScreen({ tab }: { tab: QueueTab | "duplicates" | "ideas" | "top" }) {
+export function ModeratorPreviewScreen({ tab }: { tab: QueueTab | "duplicates" | "ideas" | "top" | "events" }) {
   const { t } = useI18n();
   const counts = { unreviewed: 3, held: 2, reported: 1, duplicates: null };
   return (
     <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
-      {tab === "ideas" ? (
+      {tab === "events" ? (
+        <ModeratorEventsScreen data={eventsData} preview />
+      ) : tab === "ideas" ? (
         <ModeratorIdeasScreen data={ideasData} preview basePath="/dev/moderator" />
       ) : tab === "top" ? (
         <ModeratorTopFiveScreen data={topFive} preview />

@@ -312,7 +312,7 @@
       "ev0Dark": "White text on the blue date badge (month)"
     },
     "emails": {
-      "title": "Emails and new screens (phase 9)",
+      "title": "Emails and new screens (phases 9 and 10)",
       "sub": "Development only. No email is sent from this page.",
       "digestOne": "Digest with one idea",
       "digestMany": "Digest with many ideas",
@@ -328,7 +328,10 @@
       "dryRunSub": "Shows what the next run would send. Nothing is sent and nothing changes.",
       "dryRunButton": "Run as a trial",
       "dryRunResult": "{n} emails would be sent.",
-      "dryRunError": "It did not work: {error}"
+      "dryRunError": "It did not work: {error}",
+      "invite": "Event invitation",
+      "eventChange": "Changed or cancelled event (to people who answered Yes)",
+      "inviteAnswer": "Answer the invitation (the page from the link in the email)"
     }
   },
   "months": [
@@ -455,7 +458,8 @@
       "admin": "Admin",
       "posts": "Questions and posts",
       "ideas": "Ideas",
-      "top": "Top 5 of the month"
+      "top": "Top 5 of the month",
+      "events": "Events"
     },
     "signOut": "Sign out",
     "roles": {
@@ -520,7 +524,9 @@
       "already": "This month has already been sent.",
       "none": "This person has no two-step verification set up.",
       "badReset": "This link no longer works. Ask for a new link on the sign-in page.",
-      "badEmail": "Write an email address that works, for example name@example.com."
+      "badEmail": "Write an email address that works, for example name@example.com.",
+      "closed": "The event has already started or is cancelled. The list is updated.",
+      "ideaNotReady": "The idea cannot get an event right now. It must be Accepted or Planned."
     },
     "queue": {
       "title": "Queue",
@@ -954,7 +960,12 @@
         "reasonNeeded": "Write why the idea is not happening right now.",
         "mail": "People who follow the idea and chose emails get an email at 17:00, at most one a day.",
         "save": "Save status",
-        "saved": "The status is changed."
+        "saved": "The status is changed.",
+        "outcome": "How did it go? (shown to everyone under Made it)",
+        "outcomeEn": "In English (optional)",
+        "outcomeNeeded": "Write how it went.",
+        "plannedNote": "Planned is set when you create an event from the idea.",
+        "doneNote": "Done is only for ideas that are Accepted or Planned."
       },
       "replyDialog": {
         "title": "The youth council's reply",
@@ -963,7 +974,8 @@
         "hint": "Empty the field and save to remove the reply. No email is sent for the reply.",
         "save": "Save reply",
         "saved": "The reply is saved."
-      }
+      },
+      "createEvent": "Create event"
     },
     "top": {
       "title": "Top 5 of the month",
@@ -1015,6 +1027,87 @@
       "doneTitle": "Your password is changed",
       "done": "Sign in with your new password.",
       "toSignIn": "Go to sign-in"
+    },
+    "events": {
+      "title": "Events",
+      "intro": "Create events from accepted ideas or on their own. Here you see how many answered Yes and No, never who.",
+      "new": "New event",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "cancelled": "Cancelled",
+      "emptyUpcoming": "No upcoming events. Create one with New event.",
+      "emptyPast": "No past events.",
+      "emptyCancelled": "No cancelled events.",
+      "columns": {
+        "event": "Event",
+        "when": "When",
+        "yes": "Yes",
+        "no": "No",
+        "noAnswer": "No answer",
+        "actions": "Actions"
+      },
+      "standalone": "Standalone event",
+      "fromIdea": "From the idea {title}",
+      "invitedN_one": "{n} invited",
+      "invitedN_other": "{n} invited",
+      "noInvites": "-",
+      "noInvitesHint": "Standalone events send no invitations.",
+      "cancelledOn": "Cancelled {date}",
+      "edit": "Edit",
+      "cancel": "Cancel event",
+      "markDone": "Mark the idea Done",
+      "ideaDone": "The idea is Done",
+      "ideaGone": "The idea is no longer visible",
+      "form": {
+        "titleNew": "New event",
+        "titleEdit": "Edit event",
+        "idea": "Idea",
+        "ideaNone": "None, standalone event",
+        "ideaHint": "Accepted ideas become Planned. People who follow the idea and chose invitations get an email with Yes and No.",
+        "ideaHintNone": "Standalone events send no invitations. Everyone can answer in the app.",
+        "ideaFixed": "From the idea {title}. The idea cannot change after the event is created.",
+        "noIdeas": "No ideas are Accepted or Planned right now.",
+        "title": "Title",
+        "titleEn": "Title in English (optional)",
+        "date": "Date",
+        "time": "Start time",
+        "endTime": "End time (optional)",
+        "timeNote": "Swedish time. An end time before the start time counts as the next day.",
+        "place": "Place (optional)",
+        "placePh": "For example Mariehäll youth centre",
+        "description": "Description (optional, shown to everyone)",
+        "descriptionEn": "Description in English (optional)",
+        "editNote": "If you change the time or place, people who answered Yes get a short email, if they chose event emails. Changing only the title or description sends nothing.",
+        "save": "Create event",
+        "saveEdit": "Save changes",
+        "created": "The event is created.",
+        "createdInvited_one": "The event is created. {n} invitation is being sent.",
+        "createdInvited_other": "The event is created. {n} invitations are being sent.",
+        "saved": "The event is saved.",
+        "savedNotified_one": "The event is saved. {n} person who answered Yes gets an email about the change.",
+        "savedNotified_other": "The event is saved. {n} people who answered Yes get an email about the change.",
+        "errors": {
+          "titleMissing": "Write a title.",
+          "tooLong": "At most {max} characters.",
+          "dateMissing": "Pick a date and a start time.",
+          "datePast": "The event cannot start before now.",
+          "dateTooFar": "The event can start at most {days} days ahead.",
+          "endInvalid": "The end time must be after the start time and at most {hours} hours later."
+        }
+      },
+      "cancelDialog": {
+        "title": "Cancel event",
+        "body": "The event disappears from Coming up and the answer links in the emails stop working. People who answered Yes and chose event emails get a short email saying it is cancelled.",
+        "bodyIdea": "If the idea has no other event, it becomes Accepted again.",
+        "keep": "Keep the event",
+        "confirm": "Cancel the event",
+        "done": "The event is cancelled."
+      },
+      "doneDialog": {
+        "title": "Mark the idea Done",
+        "save": "Mark as Done",
+        "saved": "The idea is Done and shows under Made it."
+      }
     }
   },
   "mergedTag": "Merged",
@@ -1050,8 +1143,8 @@
     "ownS": "When the status of an idea you wrote changes.",
     "voted": "Ideas I voted for",
     "votedS": "When the status of an idea you voted for changes, also if it was merged with another one.",
-    "events": "Event invites",
-    "eventsS": "When an idea you follow becomes an event.",
+    "events": "Events",
+    "eventsS": "When an idea you follow becomes an event, and when an event you said Yes to changes or is cancelled.",
     "note": "At most one email a day about ideas. You can turn it off whenever you like, here or with the link in every email.",
     "save": "Save",
     "saving": "Saving…",
@@ -1087,6 +1180,58 @@
       "why": "You get this email because you chose it in Hear Me Out.",
       "settings": "Change settings",
       "unsubscribe": "Unsubscribe"
+    },
+    "invite": {
+      "subject": "Invitation: {title}",
+      "greeting": "Hi!",
+      "intro": "An idea you follow is happening, and you are invited:",
+      "when": "{day} at {start}",
+      "whenRange": "{day} at {start} to {end}",
+      "yes": "Yes, I'm coming",
+      "no": "No",
+      "change": "You can change your answer in the app under Events."
+    },
+    "eventChange": {
+      "greeting": "Hi!",
+      "changedSubject": "Changed: {title}",
+      "cancelledSubject": "Cancelled: {title}",
+      "changedIntro": "An event you said Yes to has changed. This is how it looks now:",
+      "cancelledIntro": "An event you said Yes to is cancelled:",
+      "changedOutro": "Can't make it any more? Change your answer in the app under Events.",
+      "cancelledOutro": "You don't need to do anything. New events show up under Events in the app.",
+      "open": "Open Events"
     }
+  },
+  "rsvpErrors": {
+    "signedOut": "Sign in to answer.",
+    "closed": "You can no longer answer for this event.",
+    "notAllowed": "This account cannot answer events.",
+    "tooMany": "You have answered a lot of times. Wait a moment and try again.",
+    "notConfigured": "Event answers are not set up yet.",
+    "generic": "Your answer was not saved. Try again."
+  },
+  "rsvpSaved": {
+    "yes": "Great, you answered Yes.",
+    "no": "Okay, you answered No."
+  },
+  "addCalLabel": "Add {title} to your calendar",
+  "invite": {
+    "title": "Answer the invitation",
+    "intro": "Press the button to save your answer.",
+    "yes": "Yes, I'm coming",
+    "no": "No, I'm not coming",
+    "other": "I want to answer {answer} instead",
+    "answerYes": "Yes",
+    "answerNo": "No",
+    "current": "Your answer right now: {answer}",
+    "busy": "Saving…",
+    "doneYes": "Great, see you there! Your answer is saved.",
+    "doneNo": "Okay, thanks for answering. Your answer is saved.",
+    "change": "You can change your answer in the app under Events.",
+    "used": "You have already answered with this link. You can change your answer in the app under Events.",
+    "expired": "The event has already started, so you can no longer answer.",
+    "gone": "The link does not work. The event may be cancelled. Check Events in the app.",
+    "error": "Something went wrong. Try again in a moment.",
+    "toApp": "To the app"
   }
 }

@@ -5,15 +5,25 @@ import { z } from "zod";
 import { email as emailConfig, statuses, type Status } from "@/config/app";
 import { isLocale } from "@/i18n";
 import { maskEmail } from "@/lib/auth";
-import { afterFailure, renderStatusDigest, unsubscribeOneClickUrl, type DigestItem, type RenderedEmail } from "@/lib/email";
+import {
+  afterFailure,
+  renderEventChange,
+  renderEventInvite,
+  renderStatusDigest,
+  unsubscribeOneClickUrl,
+  type DigestItem,
+  type RenderedEmail,
+} from "@/lib/email";
+import { inviteAnswerUrl } from "@/lib/inviteLinks";
 import { createAdminClient } from "@/server/db/client";
-import { appUrlOrNull, emailMode, smtpSettings } from "./env";
+import { appUrlOrNull, emailMode, smtpSettings, tokenSigningSecret } from "./env";
 
 /*
  * The outbox sender (brief 5.14, plan P1-7, P1-8). Called by pg_cron through /api/cron/outbox.
  * 1. Takes at most email.batchPerRun due rows, within email.dailyCap per 24 hours (outbox_take).
- * 2. Builds each email from what is true now: an idea that was removed or merged since is left out, and a
- *    person who turned the emails off gets nothing.
+ * 2. Builds each email from what is true now: an idea that was removed or merged since is left out, an event
+ *    that was cancelled or has started is skipped (a cancel email is still sent before the start), and a person
+ *    who turned the emails off or no longer answers Ja gets nothing.
  * 3. Sends it (EMAIL_MODE=send) or only logs it (dry run, rows unchanged).
  * The address is read from auth.users by outbox_take and is never stored or logged in full.
  */
@@ -90,8 +100,101 @@ async function buildDigest(row: OutboxRow, appUrl: string): Promise<Built> {
   return { kind: "email", to: row.email, message, oneClick: unsubscribeOneClickUrl(links) };
 }
 
-async function build(row: OutboxRow, appUrl: string): Promise<Built> {
+const invitePayload = z.object({ event: z.uuid() });
+
+type InviteRow = {
+  token: string;
+  title: string;
+  title_en: string | null;
+  description: string | null;
+  description_en: string | null;
+  place: string | null;
+  starts_at: string;
+  ends_at: string | null;
+};
+
+/** An event invite (brief 5.14, plan Q1-7, Q1-8, Q2-8). */
+async function buildInvite(row: OutboxRow, appUrl: string, dryRun: boolean): Promise<Built> {
+  const parsed = invitePayload.safeParse(row.payload);
+  if (!parsed.success) return { kind: "nothing", why: "bad payload" };
+  const admin = createAdminClient();
+  const [{ data: prefs }, { data: profile }, invite] = await Promise.all([
+    admin.from("notification_prefs").select("event_invites").eq("user_id", row.user_id).maybeSingle<{ event_invites: boolean }>(),
+    admin
+      .from("profiles")
+      .select("role, active, notify_consent_at")
+      .eq("id", row.user_id)
+      .maybeSingle<{ role: string; active: boolean; notify_consent_at: string | null }>(),
+    admin.rpc("invite_email", { p_user: row.user_id, p_event: parsed.data.event }).maybeSingle<InviteRow>(),
+  ]);
+  if (invite.error) throw invite.error;
+  if (!prefs?.event_invites || !profile || profile.role !== "youth" || !profile.active || !profile.notify_consent_at) {
+    return { kind: "nothing", why: "turned off" };
+  }
+  if (!invite.data) return { kind: "nothing", why: "event cancelled, started or answered" };
+  if (!row.email || !row.unsubscribe_token) return { kind: "nothing", why: "no address" };
+
+  // The dry run writes no links that work, so it does not need the secret.
+  const secret = tokenSigningSecret() ?? (dryRun ? "dry-run-placeholder-secret-not-for-sending" : null);
+  if (!secret) throw new Error("Missing environment variable TOKEN_SIGNING_SECRET. Add it to .env.local (see README).");
+  const locale = isLocale(row.locale) ? row.locale : "sv";
+  const e = invite.data;
+  // One language for the event texts: English only when every text has an English version (as for posts, O4-5).
+  const english = locale === "en" && Boolean(e.title_en) && (!e.description || Boolean(e.description_en));
+  const links = { appUrl, unsubscribeToken: row.unsubscribe_token };
+  const message = renderEventInvite(
+    locale,
+    {
+      title: english && e.title_en ? e.title_en : e.title,
+      description: english && e.description_en ? e.description_en : e.description,
+      place: e.place,
+      startsAt: e.starts_at,
+      endsAt: e.ends_at,
+      yesUrl: inviteAnswerUrl(appUrl, e.token, "yes", secret, locale),
+      noUrl: inviteAnswerUrl(appUrl, e.token, "no", secret, locale),
+    },
+    links,
+  );
+  return { kind: "email", to: row.email, message, oneClick: unsubscribeOneClickUrl(links) };
+}
+
+const changePayload = z.object({ event: z.uuid(), change: z.enum(["changed", "cancelled"]) });
+
+type ChangeRow = { title: string; title_en: string | null; place: string | null; starts_at: string; ends_at: string | null };
+
+/**
+ * A new time or place, or a cancellation, for an event the person said Ja to (plan Q5). event_change_email only
+ * returns a row while the person still answers Ja, has event emails on and consent, and the event has not started.
+ */
+async function buildChange(row: OutboxRow, appUrl: string): Promise<Built> {
+  const parsed = changePayload.safeParse(row.payload);
+  if (!parsed.success) return { kind: "nothing", why: "bad payload" };
+  const { data, error } = await createAdminClient()
+    .rpc("event_change_email", { p_user: row.user_id, p_event: parsed.data.event, p_change: parsed.data.change })
+    .maybeSingle<ChangeRow>();
+  if (error) throw error;
+  if (!data) return { kind: "nothing", why: "turned off, answered Nej, started or cancelled since" };
+  if (!row.email || !row.unsubscribe_token) return { kind: "nothing", why: "no address" };
+  const locale = isLocale(row.locale) ? row.locale : "sv";
+  const links = { appUrl, unsubscribeToken: row.unsubscribe_token };
+  const message = renderEventChange(
+    locale,
+    {
+      change: parsed.data.change,
+      title: locale === "en" && data.title_en ? data.title_en : data.title,
+      place: data.place,
+      startsAt: data.starts_at,
+      endsAt: data.ends_at,
+    },
+    links,
+  );
+  return { kind: "email", to: row.email, message, oneClick: unsubscribeOneClickUrl(links) };
+}
+
+async function build(row: OutboxRow, appUrl: string, dryRun = false): Promise<Built> {
   if (row.kind === "status_digest") return buildDigest(row, appUrl);
+  if (row.kind === "event_invite") return buildInvite(row, appUrl, dryRun);
+  if (row.kind === "event_change") return buildChange(row, appUrl);
   return { kind: "nothing", why: `unknown kind ${row.kind}` };
 }
 
@@ -117,7 +220,7 @@ export async function runOutbox(options: { forceDryRun?: boolean } = {}): Promis
 
   if (mode === "dry-run") {
     for (const row of rows) {
-      const built = await build(row, appUrl);
+      const built = await build(row, appUrl, true);
       if (built.kind === "email") {
         summary.wouldSend += 1;
         console.info(`[email dry run] ${row.kind} #${row.id} (${row.locale ?? "sv"}) to ${maskEmail(built.to)}: ${built.message.subject}`);

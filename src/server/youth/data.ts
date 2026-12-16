@@ -10,6 +10,7 @@ import {
   type SourceKey,
   type Status,
 } from "@/config/app";
+import { isRsvpAnswer, type RsvpAnswer } from "@/lib/events";
 import { countsFrom, oneLanguage, shownResults, type MyAnswer } from "@/lib/posts";
 import { createAdminClient, createUserClient } from "@/server/db/client";
 import {
@@ -202,7 +203,7 @@ export async function getYouthData(): Promise<YouthData> {
   // Events from the start of today (Stockholm) stay under "På gång" until the day is over.
   const eventsFrom = new Date(now.getTime() - (Number(todayStart.hour) * 60 + Number(todayStart.minute)) * 60_000);
 
-  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds, myAnswers] = await Promise.all([
+  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds, myAnswers, myRsvps] = await Promise.all([
     db.from("public_ideas").select(ideaColumns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
     admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes }),
     db
@@ -219,6 +220,7 @@ export async function getYouthData(): Promise<YouthData> {
     db.from("public_poll_results").select("post_id, value, answers").overrideTypes<ResultRow[], { merge: false }>(),
     getMyVoteIds(),
     getMyAnswers(),
+    getMyRsvps(),
   ]);
 
   if (ideasRes.error || !ideasRes.data) fail("ideas", ideasRes.error);
@@ -262,6 +264,7 @@ export async function getYouthData(): Promise<YouthData> {
     place: e.place,
     startsAt: e.starts_at,
     ideaShortId: e.idea_short_id,
+    myAnswer: myRsvps.get(e.id) ?? null,
     isSeed: e.is_seed,
   }));
 
@@ -299,6 +302,23 @@ export async function getMyVoteIds(): Promise<string[]> {
     return data.map((v) => v.idea_id);
   } catch {
     return [];
+  }
+}
+
+/** The signed-in person's event answers (brief 5.11). Signed out, or when it fails: none. */
+async function getMyRsvps(): Promise<Map<string, RsvpAnswer>> {
+  try {
+    const db = await createUserClient();
+    const { data: auth } = await db.auth.getClaims();
+    if (!auth?.claims?.sub) return new Map();
+    const { data, error } = await db
+      .from("my_rsvps")
+      .select("event_id, answer")
+      .overrideTypes<{ event_id: string; answer: string }[], { merge: false }>();
+    if (error || !data) return new Map();
+    return new Map(data.flatMap((r) => (isRsvpAnswer(r.answer) ? [[r.event_id, r.answer] as const] : [])));
+  } catch {
+    return new Map();
   }
 }
 
