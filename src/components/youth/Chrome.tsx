@@ -202,12 +202,13 @@ export function SheetBody({ children, className }: { children: ReactNode; classN
   );
 }
 
-/* Development builds label seed content (brief rule 6). Production builds never show it. */
-const showSample = process.env.NODE_ENV !== "production";
-
+/*
+ * Seed content is always labelled, in every build (brief rule 6), so sample rows left in a database can never
+ * pass as real ones. Remove them before launch with supabase/remove-sample-content.sql.
+ */
 export function SampleTag({ isSeed, onColour, className }: { isSeed: boolean; onColour?: boolean; className?: string }) {
   const { t } = useI18n();
-  if (!showSample || !isSeed) return null;
+  if (!isSeed) return null;
   return (
     <Tag tone="neutral" onColour={onColour} className={className}>
       {t("sample")}

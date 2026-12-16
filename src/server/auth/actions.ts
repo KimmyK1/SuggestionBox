@@ -26,6 +26,16 @@ async function isYouth(userId: string): Promise<boolean> {
   return data?.role === "youth";
 }
 
+/**
+ * Deletes a youth account through the one safe database path (plan S3): public.delete_youth_account refuses staff
+ * accounts, deletes the person's ideas that were never public, then the auth user; the cascades do the rest.
+ */
+async function deleteYouthAccount(userId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("delete_youth_account", { p_user: userId, p_dry_run: false });
+  if (error) throw error;
+  return (data as { result?: string } | null)?.result === "deleted";
+}
+
 /** Server log line for the owner. Never includes the email address or the code. */
 function logAuthError(step: string, error: unknown) {
   const e = error as { code?: string; status?: number; message?: string } | null;
@@ -142,7 +152,7 @@ export async function cancelConsent(): Promise<AuthResult> {
     await current.supabase.auth.signOut({ scope: "local" });
     // Only a youth account is ever deleted here; staff accounts have no consent and must never be deleted this way.
     if (profile && profile.role === "youth" && !profile.privacy_consent_at && !hasConsent(profile)) {
-      await admin.auth.admin.deleteUser(current.user.id);
+      await deleteYouthAccount(current.user.id);
     }
     return { ok: true, viewer: signedOutViewer };
   } catch (error) {
@@ -163,9 +173,9 @@ export async function signOut(): Promise<AuthResult> {
 }
 
 /**
- * Deletes the account (brief 5.6). Deleting the auth user cascades in the database:
- * profile, notification preferences, RSVPs, followed ideas, invite tokens and queued emails are deleted;
- * votes, ideas, text answers and reports stay with the person removed (on delete set null).
+ * Deletes the account (brief 5.6, plan S3) through public.delete_youth_account: ideas still waiting for a moderator
+ * are deleted, then the auth user, which cascades: profile, notification preferences, RSVPs, followed ideas, invite
+ * tokens and queued emails are deleted; votes, other ideas, text answers and reports stay, unlinked (on delete set null).
  */
 export async function deleteAccount(): Promise<AuthResult> {
   try {
@@ -175,8 +185,7 @@ export async function deleteAccount(): Promise<AuthResult> {
     // Staff accounts are deactivated by an admin (brief 5.15), never deleted from the youth app.
     if (!(await isYouth(id))) return fail("generic");
     await current.supabase.auth.signOut({ scope: "local" });
-    const { error } = await createAdminClient().auth.admin.deleteUser(id);
-    if (error) throw error;
+    if (!(await deleteYouthAccount(id))) throw new Error("account was not deleted");
     return { ok: true, viewer: signedOutViewer };
   } catch (error) {
     logAuthError("delete account", error);

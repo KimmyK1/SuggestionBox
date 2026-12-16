@@ -8,6 +8,7 @@ import { ErrorLine } from "@/components/ui/Fields";
 import {
   renderEventChange,
   renderEventInvite,
+  renderInactivityNotice,
   renderStatusDigest,
   type DigestItem,
   type EventChangeEmail,
@@ -21,7 +22,8 @@ import { InviteAnswerScreen, type InviteAnswerState } from "./InviteAnswerScreen
 import { UnsubscribeScreen } from "./UnsubscribeScreen";
 
 /*
- * Development only (/dev/emails, phases 9 and 10): the status digest and the event invite in both languages,
+ * Development only (/dev/emails, phases 9, 10 and 12): the status digest, the event invite and the inactivity
+ * notice in both languages,
  * rendered by the same functions the sender uses, plus the Notiser sheet, the unsubscribe page and the invite
  * answer page in their states.
  * The sheets and the page are in preview mode: their buttons save nothing. The dry run only reads the queue.
@@ -171,6 +173,13 @@ export function EmailPreviewScreen() {
           <EmailFrame locale="en" email={renderEventChange("en", { ...changed, title: "Bowling night at Brommaplan" }, links)} />
           <EmailFrame locale="sv" email={renderEventChange("sv", { ...changed, change: "cancelled" }, links)} />
           <EmailFrame locale="en" email={renderEventChange("en", { ...changed, change: "cancelled", title: "Bowling night at Brommaplan" }, links)} />
+        </div>
+      </Section>
+
+      <Section title={t("dev.emails.inactivity")}>
+        <div className="flex flex-wrap gap-6">
+          <EmailFrame locale="sv" email={renderInactivityNotice("sv", "2027-01-15T03:17:00Z", links.appUrl)} />
+          <EmailFrame locale="en" email={renderInactivityNotice("en", "2027-01-15T03:17:00Z", links.appUrl)} />
         </div>
       </Section>
 

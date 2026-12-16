@@ -2,7 +2,7 @@
 
 A mobile web app where young people in Bromma (Stockholm) suggest ideas for their area and youth centres, vote on each other's ideas, and answer questions from the municipality, youth centres, politicians and the youth council (ungdomsrådet). Every month the 5 most-voted ideas go to the youth council, and its answer is shown on the idea for everyone to see.
 
-Status: phase 1 of 13 (setup). The youth screens come in phase 2.
+Status: all 13 phases are built. To go live, follow "Deploy (Vercel Hobby, free)" below.
 
 ## Run it locally
 
@@ -13,9 +13,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. In development the start page opens the design token test page at `/dev/tokens` (it returns 404 in production builds).
+Open http://localhost:3000 for the youth app and http://localhost:3000/moderator for the moderator area. Development builds also have review pages with sample screens: `/dev/tokens`, `/dev/ideas`, `/dev/questions`, `/dev/sign-in`, `/dev/emails` and `/dev/moderator`. They return 404 in production builds.
 
-Checks used after every phase:
+Checks:
 
 ```bash
 npm run typecheck
@@ -24,9 +24,9 @@ npm run build
 npm test
 ```
 
-`npm test` runs the unit tests (Vitest) for the server rules: the local hold rules and the validation of new ideas.
+`npm test` runs the unit tests (Vitest): hold rules, validation, the monthly cycle and ranking, merging, posts and polls, events and invite links, emails, statistics, retention, the moderator guards, and a check that Swedish and English have the same texts. The database rules are checked by the SQL files in `supabase/checks` (see each phase below).
 
-Phase 1 runs without any environment variables. Database code throws a clear error only when it is called without them.
+The app starts without environment variables, but every screen that reads data needs the Supabase values below.
 
 ## Environment variables
 
@@ -58,9 +58,52 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 
 1. Create a project at supabase.com. Region: **eu-north-1 (Stockholm)**. Plan: Free.
 2. Open the SQL editor and run `supabase/schema.sql`.
-3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
+3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked, and the app labels it "Exempelinnehåll" ("Sample content") in every build, production included. Remove it before real users arrive, see "Remove the sample content" below.
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
+
+### Remove the sample content
+
+Sample ideas take part in voting and in the monthly top 5 like real ideas, so remove them before real users arrive, and at the latest before the first of the month after launch. In the SQL editor, run `supabase/remove-sample-content.sql`. It first shows how many sample ideas, posts and events there are, deletes only rows marked as sample (their votes, answers and RSVPs go with them) and then shows the counts again, which should all be 0. It is safe to run again. Real ideas never change. To bring the samples back in a test project, run `seed.sql` again.
+
+### Data retention (phase 12)
+
+If you applied `schema.sql` before phase 12, run `supabase/updates/phase-12.sql` once in the SQL editor, after `phase-11.sql`, and then run `supabase/cron.sql` again (it replaces the job `hmo-modlog` with `hmo-retention`). The update itself deletes nothing: it adds columns, a table, functions and a guard. It is safe to run again. New projects already have it. No new keys. To check it, run `supabase/checks/phase-12.sql`: it makes test accounts and rows dated before the year 2000 and runs the job as if it were 15 June 1999, so no real row is ever old enough to be touched; it compares your real rows before and after, shows one PASS or FAIL row per check and then undoes everything.
+
+**What is kept for how long.** One job, `hmo-retention`, runs every night at 03:17 UTC and does every cleanup with the values in `retention` in `src/config/app.ts` (a unit test checks that `cron.sql` uses the same values):
+
+| Data | Kept | Then |
+|---|---|---|
+| Account that never finished sign-in | 24 hours | Deleted |
+| Youth account | 12 months after the last sign-in | Notice email 14 days before, then deleted. Nothing is deleted until the notice went out. |
+| Ideas waiting for a moderator | Until reviewed | Deleted with the account |
+| Votes, other ideas | As long as the idea | Kept, unlinked, when the account is deleted |
+| Ideas removed by a moderator | 12 months after the removal | Deleted (kept when in a past top 5, with an event or in a merge) |
+| Poll answers | 12 months after the poll closed | Unlinked from the person; hidden text answers lose their text |
+| Handled reports | 12 months | Deleted |
+| RSVPs and invite links | 90 days after the event | Deleted; the Ja, Nej and invited counts stay on the event |
+| Merge undo records | 8 days | Deleted |
+| Sent emails | 30 days | Deleted (cancelled and failed: 30 days after the last try) |
+| Moderation log | Original text 30 days, rows 12 months | Cleared, deleted |
+| Rate limit rows, posting limit rows | 1 hour, 7 days | Deleted |
+| Run reports (`retention_runs`) | 12 months | Deleted |
+
+The full list with reasons and edge cases is in `docs/plan.md`, section S.
+
+**Dry run.** `select public.run_retention();` in the SQL editor shows what the next run would do and changes nothing (the dry run is the default). The admin page has a section Datarensning with the same numbers, the rules and the latest runs; it only ever runs the dry run. The real runs are listed with `select ran_at, report from public.retention_runs order by ran_at desc;`.
+
+**Deleting accounts.** Every deletion (Radera konto, leaving the consent screen, the nightly job) goes through `public.delete_youth_account`, which refuses anything that looks like a staff account (role, staff name, two-step factor or an invite). On top of that, a guard in the database refuses to delete a moderator or admin from anywhere, also from the dashboard. Staff who leave are deactivated on the admin page. If a staff account really must be deleted, run this in the SQL editor with the account's id:
+
+```sql
+begin;
+set local hmo.allow_staff_delete = 'on';
+delete from auth.users where id = '<the id>';
+commit;
+```
+
+**Inactivity notice.** A service email, sent through the outbox even when the person turned emails off, in the person's language, with the date after which the account is deleted. Signing in again keeps the account and cancels a notice that has not gone out. Until the outbox job runs (deployment), notices wait in the outbox and no inactive account is deleted.
+
+**Consent text.** The privacy text now says that the app emails you once before an unused account is deleted. The consent version changed to `2026-12-v2`, so everyone sees the consent screen again at their next visit.
 
 ### Statistics (phase 11)
 
@@ -99,7 +142,7 @@ If you applied `schema.sql` before phase 9, run `supabase/updates/phase-9.sql` o
 
 **Dry run.** Emails are only sent when `EMAIL_MODE=send`. Without it, the sender only logs what it would send (masked addresses) and changes nothing. In development, `/dev/emails` shows the digest in Swedish and English, the Notiser sheet and the unsubscribe page, and has a "Kör på prov" button for the dry run.
 
-Set up, in this order:
+Set up, in this order (steps 4 to 7 need the public address; when you go live, follow "Deploy (Vercel Hobby, free)" instead, which covers them):
 
 1. **Brevo:** SMTP and API, SMTP tab, **Generate a new SMTP key**, name it `hear-me-out-app`. Keep the key that Supabase uses as it is. Check that the sender address you will use is verified (Senders, Domains and Dedicated IPs, Senders).
 2. **`.env.local`** (and later Vercel): `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER=<SMTP login from the SMTP tab>`, `SMTP_PASS=<the new key>`, `EMAIL_FROM=<verified sender>`, `EMAIL_FROM_NAME=Hear Me Out`, `APP_URL=http://localhost:3000` (the Vercel address in Vercel), `CRON_SECRET=<a long random string>`. Leave `EMAIL_MODE` out locally. Set `EMAIL_MODE=send` in Vercel only when you want real emails.
@@ -277,6 +320,147 @@ where lower(u.email) = lower('admin@example.org');
 
 Admins invite other moderators from `/moderator/admin`. There is no self sign-up for staff: a new account always starts as a youth account, and only an admin (or this snippet) can make it staff.
 
+## Deploy (Vercel Hobby, free)
+
+Everything below stays on free plans: Vercel Hobby with its free `*.vercel.app` address, Supabase Free and Brevo free. No custom domain is needed. Keys go into Vercel and Supabase only, never into this file or a chat. Do the steps in this order.
+
+### Before you start
+
+- The code Vercel builds is what is on GitHub. Commit and push your work to the `main` branch first.
+- You need two random values. Make each one on your own computer, for example in a terminal: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+  - `CRON_SECRET`: a new value for production. You will put the same value in Vercel and in Supabase Vault.
+  - `TOKEN_SIGNING_SECRET`: use the **same** value as in your `.env.local`. Both use the same database, so invite links made in one must work in the other.
+
+### 1. Vercel: create the project
+
+1. Sign in at vercel.com with GitHub and choose the **Hobby** plan.
+2. **Add New, Project**, pick this repository, **Import**. Vercel detects Next.js; leave the build settings as they are.
+3. Open **Environment Variables** on the same screen and add these (the values from your `.env.local`, apart from the two noted):
+
+   | Variable | Value |
+   |---|---|
+   | `SUPABASE_URL` | as in `.env.local` |
+   | `SUPABASE_PUBLISHABLE_KEY` | as in `.env.local` |
+   | `SUPABASE_SECRET_KEY` | as in `.env.local` |
+   | `SMTP_HOST` | `smtp-relay.brevo.com` |
+   | `SMTP_PORT` | `587` |
+   | `SMTP_USER` | as in `.env.local` |
+   | `SMTP_PASS` | as in `.env.local` (the app's own Brevo SMTP key) |
+   | `EMAIL_FROM` | as in `.env.local` |
+   | `EMAIL_FROM_NAME` | `Hear Me Out` |
+   | `APP_URL` | `https://<project name>.vercel.app` for now; you correct it in step 2 if the address differs |
+   | `CRON_SECRET` | the new production value |
+   | `TOKEN_SIGNING_SECRET` | the same value as in `.env.local` |
+
+   Leave `EMAIL_MODE` out for now. Without it the app sends no app emails (a dry run), so you can test safely.
+4. **Deploy.** The first build takes a few minutes.
+
+### 2. Vercel: address and region
+
+1. Open the project, **Settings, Domains**. The production address is listed there, for example `https://hear-me-out-bromma.vercel.app`. You may edit it to another free `*.vercel.app` name if one is free. This is "your app" in every step below.
+2. **Settings, Environment Variables:** make sure `APP_URL` is exactly that address, with `https://` and no slash at the end.
+3. **Settings, Functions, Function Region:** choose **Stockholm, Sweden (arn1)**, next to the database. Hobby allows one region, which is all the app needs.
+4. **Settings, Deployment Protection:** leave the default (only preview deployments are protected). The production address must stay public, because Supabase calls it to send emails.
+5. **Deployments:** open the menu on the latest deployment and press **Redeploy**. Changed variables and the region only apply to a new deployment.
+
+### 3. Supabase: addresses for sign-in links
+
+**Authentication, URL Configuration:**
+
+1. **Site URL:** `https://<your app>`.
+2. **Redirect URLs:** add `https://<your app>/moderator/valkommen` (invites) and `https://<your app>/moderator/nytt-losenord` (password reset). Keep the `http://localhost:3000/...` lines so local development still works.
+
+The youth sign-in uses a 6-digit code without a link, so it needs nothing here.
+
+### 4. Supabase: pg_net
+
+**Database, Extensions:** check that **pg_cron** is on and turn on **pg_net**. Both are free.
+
+### 5. Supabase: the two Vault secrets
+
+In the SQL editor, run this with your own two values. It creates the secrets, or updates them if they already exist:
+
+```sql
+do $$
+declare
+  v_url text := 'https://<your app>';                            -- no slash at the end
+  v_secret text := '<the same value as CRON_SECRET in Vercel>';
+begin
+  if exists (select 1 from vault.secrets where name = 'hmo_app_url') then
+    perform vault.update_secret((select id from vault.secrets where name = 'hmo_app_url'), v_url);
+  else
+    perform vault.create_secret(v_url, 'hmo_app_url');
+  end if;
+  if exists (select 1 from vault.secrets where name = 'hmo_cron_secret') then
+    perform vault.update_secret((select id from vault.secrets where name = 'hmo_cron_secret'), v_secret);
+  else
+    perform vault.create_secret(v_secret, 'hmo_cron_secret');
+  end if;
+end $$;
+```
+
+Afterwards, delete this query from the SQL editor's saved queries, so the secret is only kept in Vault.
+
+### 6. Supabase: the scheduled jobs
+
+Run `supabase/cron.sql` in the SQL editor. It creates or replaces `hmo-cycle`, `hmo-retention` and `hmo-outbox` and removes the old `hmo-modlog`. The outbox job calls the app every 5 minutes, only while an email is due.
+
+### 7. Test the connection (no email is sent)
+
+`EMAIL_MODE` is still not set, so the app only reports what it would send. In the SQL editor:
+
+```sql
+select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name = 'hmo_app_url') || '/api/cron/outbox',
+  headers := jsonb_build_object(
+    'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'hmo_cron_secret'),
+    'Content-Type', 'application/json'
+  ),
+  body := '{}'::jsonb,
+  timeout_milliseconds := 30000
+);
+```
+
+Wait a few seconds, then:
+
+```sql
+select status_code, content, error_msg from net._http_response order by id desc limit 1;
+```
+
+Expected: `200` and content with `"mode":"dry-run"`. A `401` means `hmo_cron_secret` and `CRON_SECRET` differ (or the production address is protected); a `503` means `CRON_SECRET` is missing in Vercel or you did not redeploy after adding it; a `404` or no answer means `hmo_app_url` is wrong.
+
+### 8. Check everything at once
+
+Run `supabase/checks/deployment.sql`. It only reads and never shows a secret. Every row should be PASS or INFO:
+
+- extensions, the two secrets, the three jobs, failed job runs in the last 24 hours;
+- the last answers from the app to pg_net;
+- late or failed emails in the outbox;
+- sample content still in the database;
+- the last run of the nightly cleanup (INFO until 03:17 UTC the first night).
+
+### 9. Remove the sample content
+
+Run `supabase/remove-sample-content.sql` before real users arrive (see "Remove the sample content" above). Run `deployment.sql` again: the sample row turns PASS.
+
+### 10. Turn on real app emails
+
+Only when you want app emails to go out (status digests, invites to events, the inactivity notice): in Vercel add `EMAIL_MODE` = `send`, then **Redeploy**. Sign-in codes, moderator invites and password resets go through Supabase and Brevo already and do not depend on this.
+
+To stop app emails again, remove `EMAIL_MODE` and redeploy. Waiting emails stay queued; nothing is lost.
+
+### What to check yourself afterwards
+
+1. Open `https://<your app>` on a phone: the youth app loads in Swedish, and dark mode works from settings.
+2. `https://<your app>/dev/tokens` shows a 404 page (development pages are off in production).
+3. Sign in with your own email and the 6-digit code, accept the terms, post a test idea, then delete it.
+4. `/moderator/login`: sign in as admin with password and authenticator code. The queue shows the test idea from step 3 while it exists.
+5. On `/moderator/admin`, invite a second address you own: the email link must open `https://<your app>/moderator/valkommen`, not localhost.
+6. On `/moderator/login`, use **Glömt lösenord** for a staff address: the link must open `https://<your app>/moderator/nytt-losenord`.
+7. On `/moderator/admin`, the Datarensning section shows the dry run of the nightly cleanup.
+8. After step 10, with your youth account turn on Notiser and vote for an idea (voters and authors follow an idea); then change that idea's status as a moderator on Idéer. The digest arrives after 17:00 Stockholm time. `net._http_response` shows `200` with `"mode":"send"`, and the outbox row is `sent`.
+9. The next morning, run `deployment.sql` again: the nightly cleanup row is PASS.
+
 ## External services
 
 | Service | Used for | Plan |
@@ -302,9 +486,8 @@ Scheduled jobs run inside Supabase with pg_cron (free), not Vercel Cron (Hobby r
 The jobs:
 
 - **Monthly cycle** (`hmo-cycle`, every hour at minute 7, phase 5): a cycle is a calendar month in Stockholm and closes at midnight on the 1st. The job ranks the closed month on the votes cast before midnight, stores the top 5 eligible ideas (at least 10 votes, ties to the idea that reached its count first) and sets them to Under granskning, which takes them out of Swipa and Topplista. It also opens the new month. Months before the job first ran are never closed. Staff review and send the top 5 on `/moderator/topp5` (phase 9). If the values in `src/config/app.ts` (`cycle`) change, change them in `cron.sql` too and run it again.
-- **Moderation log retention** (`hmo-modlog`, every night at 03:17 UTC, phase 6): the original text of edited ideas is cleared after 30 days and log rows are deleted after 12 months (`retention` in `src/config/app.ts`).
 - **Email outbox** (`hmo-outbox`, every 5 minutes, phase 9): calls `/api/cron/outbox` on the app with `CRON_SECRET`, only when an email is due. Each call sends at most 30 emails (`email.batchPerRun`). Needs pg_net and the two Vault secrets (see phase 9 above).
-- retention cleanup and inactive accounts (phase 12)
+- **Data retention** (`hmo-retention`, every night at 03:17 UTC, phase 12): every cleanup in one SQL job, see "Data retention (phase 12)" above. It replaces `hmo-modlog` from phase 6 (the moderation log rules are part of it). Plain SQL, so it works without pg_net. If the values in `retention` in `src/config/app.ts` change, change them in `cron.sql` too and run it again.
 
 ## Project structure
 
@@ -313,7 +496,7 @@ The jobs:
 - `src/config/app.ts` every setting that might change.
 - `src/i18n/sv.json`, `src/i18n/en.json` every piece of UI and email text.
 - `src/server` server-only code (database, rules, email, cycle).
-- `supabase/schema.sql`, `supabase/seed.sql`.
+- `supabase/schema.sql` the whole database for a new project. `supabase/updates/phase-N.sql` the same changes for a project made in an earlier phase. `supabase/checks/phase-N.sql` the PASS or FAIL checks. `supabase/cron.sql` the scheduled jobs. `supabase/seed.sql` and `supabase/remove-sample-content.sql` add and remove the sample content.
 
 ## Moderator area security
 
@@ -338,7 +521,8 @@ Open questions for the municipality. These are questions, not legal conclusions.
 - **Age:** as far as we know, 13 is the age Sweden set for consent to online services under GDPR. Is that right, and is it acceptable that people under 13 can browse but not sign in?
 - **Data controller:** who is the data controller, and who signs data processing agreements with the database host (Supabase) and the email service (Brevo)?
 - **Data location:** the database is in Stockholm (EU). Is Brevo acceptable as a sub-processor?
-- **Retention periods:** sign-in codes 10 minutes; inactive accounts deleted after 12 months, with a notice 14 days before; RSVPs deleted 90 days after the event; sent emails removed from the outbox after 30 days; original text in the moderation log cleared after 30 days, log rows kept 12 months. Are these acceptable?
+- **Retention periods:** sign-in codes 10 minutes; accounts that never finished sign-in deleted after 24 hours; inactive accounts deleted after 12 months, with a notice 14 days before; ideas still waiting for review deleted with the account; ideas removed by staff deleted 12 months after removal; poll answers unlinked 12 months after the poll closed; handled reports deleted after 12 months; RSVPs deleted 90 days after the event; sent emails removed from the outbox after 30 days; original text in the moderation log cleared after 30 days, log rows kept 12 months. Are these acceptable? (Full table in "Data retention (phase 12)".)
+- **Logs at the providers:** Supabase keeps its own auth logs (with IP addresses) and Vercel its request logs, for periods set by each provider and plan. Are those periods acceptable, or must they be shortened or covered in the agreements?
 - **Moderators:** who may be a moderator, how quickly must new ideas be reviewed (for example within one working day), and how are staff who leave removed?
 - **Accessibility:** which requirements apply under the Swedish law on accessibility of digital public services?
 - **Consent text:** who approves the information and consent text?

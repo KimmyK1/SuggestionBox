@@ -1,6 +1,6 @@
 -- Hear Me Out (Bromma): SEED DATA for development and demos.
 -- Content comes from the design file (Version A). Every row is marked is_seed = true,
--- and development builds label it "Exempelinnehåll" in the app.
+-- and the app labels it "Exempelinnehåll" in every build. Remove it before launch with remove-sample-content.sql.
 -- Run after schema.sql (or after the update files up to phase-8.sql). Do not run in production.
 --
 -- Votes and answers are inserted without a user (user_id null), the same way votes from deleted

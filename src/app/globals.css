@@ -298,51 +298,52 @@
   --ease-switch: cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
+/* Dark surfaces moved from green to green-black (owner, phase 13); category and accent colours are unchanged. */
 :root[data-theme="dark"] {
-  --color-page: #0d1712;
-  --color-bg: #0f1714;
-  --color-surface: #17221d;
-  --color-sheet: #1a2621;
-  --color-soft: #1b2822;
-  --color-option-on: #1e3128;
-  --color-group: #141f1a;
-  --color-input: #131d18;
-  --color-gen: #141f1a;
+  --color-page: #0a0d0c;
+  --color-bg: #0c100e;
+  --color-surface: #151a18;
+  --color-sheet: #171d1a;
+  --color-soft: #191f1c;
+  --color-option-on: #1d2622;
+  --color-group: #121715;
+  --color-input: #111614;
+  --color-gen: #121715;
   --color-gen-line: rgba(255, 255, 255, 0.09);
-  --color-mx: #17221d;
+  --color-mx: #151a18;
 
   --color-line: rgba(255, 255, 255, 0.09);
   --color-line-hover: rgba(255, 255, 255, 0.18);
   --color-line-strong: rgba(255, 255, 255, 0.14);
 
-  --color-header: #13201a;
+  --color-header: #0f1412;
   --color-header-line: rgba(255, 255, 255, 0.09);
   --color-header-btn: rgba(255, 255, 255, 0.05);
   --color-header-btn-line: rgba(255, 255, 255, 0.09);
-  --color-header-btn-ink: #e6eee9;
-  --color-wordmark: #e6eee9;
+  --color-header-btn-ink: #e8ecea;
+  --color-wordmark: #e8ecea;
   --color-wordmark-sub: #7fb89a;
-  --color-nav: #13201a;
-  --color-nav-off: #7d8e85;
+  --color-nav: #0f1412;
+  --color-nav-off: #838c87;
 
-  --color-seg-track: #1c2a23;
-  --color-seg-off: #93a59b;
-  --color-toggle-track: #1c2a23;
-  --color-toggle-on: #2a3b33;
-  --color-switch-off: #33443b;
+  --color-seg-track: #1a201d;
+  --color-seg-off: #9ba49f;
+  --color-toggle-track: #1a201d;
+  --color-toggle-on: #28302c;
+  --color-switch-off: #313a35;
   --color-radio: rgba(255, 255, 255, 0.3);
 
-  --color-ink: #e6eee9;
-  --color-muted: #93a59b;
-  --color-body: #c6d3cb;
-  --color-placeholder: #6e8077;
+  --color-ink: #e8ecea;
+  --color-muted: #9ba49f;
+  --color-body: #cad2cd;
+  --color-placeholder: #737d78;
 
   --color-primary: #5dbe8c;
   --color-primary-hover: #72cc9d;
   --color-on-primary: #0c1a12;
-  --color-mint: #1e3128;
+  --color-mint: #1b2721;
   --color-mint-text: #86d6aa;
-  --color-success-soft: #182a21;
+  --color-success-soft: #141e19;
   --color-success-line: rgba(93, 190, 140, 0.2);
 
   --color-amber: #f0913a;
@@ -365,13 +366,13 @@
   --color-on-amber: #0c1a12; /* contrast, design white */
 
   --color-bar-track: rgba(255, 255, 255, 0.08);
-  --color-result-bar: #3b5046;
+  --color-result-bar: #37423d;
   --color-tag-neutral: rgba(255, 255, 255, 0.08);
   --color-grab: rgba(255, 255, 255, 0.18);
   --color-step-todo: rgba(255, 255, 255, 0.1);
   --color-step-todo-text: #7c8e85; /* contrast, design #6f8178 */
-  --color-toast: #e6eee9;
-  --color-on-toast: #0f1714;
+  --color-toast: #e8ecea;
+  --color-on-toast: #0c100e;
   --color-scrim: rgba(0, 0, 0, 0.55);
   --color-scrim-ob: rgba(0, 0, 0, 0.55);
 
@@ -692,4 +693,11 @@
   50% {
     transform: scale(1.12) rotate(var(--r));
   }
+}
+
+/* "färre än 5" outlines on Statistik: thin dashes disappear on the dark surface, so dark mode adds a faint fill
+   and a heavier stroke (owner, phase 11). Light mode keeps the plain outline. */
+:root[data-theme="dark"] .few-outline {
+  fill-opacity: 0.18;
+  stroke-width: 2px;
 }

@@ -302,7 +302,7 @@ export function SwipeDeck() {
 
   return (
     <>
-      <div className="deck relative mb-4 min-h-[260px] flex-1">
+      <div className="deck relative mb-9 min-h-[260px] flex-1">
         {next && <DeckCard key={`u:${next.id}`} item={next} under innerRef={underRef} />}
         <DeckCard
           key={`c:${current.id}`}

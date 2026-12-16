@@ -351,11 +351,14 @@ export function NewIdeaSheet({
             <span>{t("privacyLine")}</span>
           </div>
 
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? t("posting") : t("post")}
-          </Button>
-          <div id="idea-error">
-            <ErrorLine message={errorText} />
+          {/* Stays in view while the form scrolls, so Posta is visible on short phones (brief 11: main action visible). */}
+          <div className="sticky bottom-0 z-[2] -mx-5 -mb-[calc(30px+env(safe-area-inset-bottom))] bg-sheet px-5 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? t("posting") : t("post")}
+            </Button>
+            <div id="idea-error">
+              <ErrorLine message={errorText} />
+            </div>
           </div>
         </form>
       </SheetBody>

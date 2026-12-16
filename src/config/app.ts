@@ -139,17 +139,39 @@ export const email = {
   resetsPerIpPerHour: 10,
 };
 
-/* Retention (brief section 9, defaults to confirm with the municipality). */
+/*
+ * Retention (brief section 9, plan section S, defaults to confirm with the municipality).
+ * The nightly job hmo-retention in supabase/cron.sql uses the same values (a unit test checks that they agree).
+ */
 export const retention = {
+  /** Sign-in codes expire in Supabase Auth; the app never stores them. */
   signInCodeMinutes: 10,
+  /** An account that never finished sign-in (no consent) is deleted after this long without activity. */
+  unfinishedAccountHours: 24,
+  /** An account is deleted after this long without signing in... */
   inactiveAccountMonths: 12,
+  /** ...and gets a notice email this many days before. Nothing is deleted until the notice went out. */
   inactiveNoticeDaysBefore: 14,
+  /** RSVPs and invite links are deleted this long after the event; the counts stay on the event. */
   rsvpDaysAfterEvent: 90,
+  /** Sent emails are deleted this long after sending; cancelled and failed ones after the last try. */
   outboxDaysAfterSend: 30,
   moderationBeforeTextDays: 30,
   moderationLogMonths: 12,
   rateLimitEventsHours: 1,
+  /** The weekly posting limit looks back 7 days. */
+  postLogDays: 7,
+  /** Handled reports are deleted this long after they were handled. */
+  reportMonths: 12,
+  /** Poll answers are unlinked from the person this long after the poll closed. */
+  answerUnlinkMonths: 12,
+  /** Ideas removed by a moderator are deleted this long after the removal (not when in a top 5, an event or a merge). */
+  removedIdeaMonths: 12,
   mergeUndoDays: 7,
+  /** At most this many accounts of each kind are deleted per night. */
+  maxAccountsPerRun: 50,
+  /** Reports of earlier runs are kept this long. */
+  runReportMonths: 12,
 };
 
 /* Local hold rules (brief 5.8). Simple text matching on the server. */
@@ -260,7 +282,7 @@ export const stats = {
 
 /* Privacy text version. Bump when the consent text changes. */
 export const privacy = {
-  consentVersion: "2026-12-v1",
+  consentVersion: "2026-12-v2",
   minAge: 13,
   /**
    * Filled in when the municipality confirms. Until then development builds

@@ -247,3 +247,48 @@ export function renderEventChange(locale: Locale, event: EventChangeEmail, links
   );
   return { subject: t(`email.eventChange.${key}Subject`, { title: event.title }), text: text + foot.text, html };
 }
+
+/** "15 januari 2027" / "15 January 2027", in Stockholm time. */
+export function longDate(locale: Locale, iso: string): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "sv-SE", {
+    timeZone: "Europe/Stockholm",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+/**
+ * The notice before an inactive account is deleted (brief 9, plan S4-11). A service message: sent even when the
+ * person turned emails off, so it has no unsubscribe link, only a note saying why it came. appUrl has no trailing slash.
+ */
+export function renderInactivityNotice(locale: Locale, deleteAfter: string, appUrl: string): RenderedEmail {
+  const { t } = createTranslator(locale);
+  const date = longDate(locale, deleteAfter);
+  const text = [
+    t("email.inactivity.greeting"),
+    "",
+    t("email.inactivity.intro", { date }),
+    "",
+    t("email.inactivity.keep"),
+    `${t("email.inactivity.open")}: ${appUrl}/`,
+    "",
+    t("email.inactivity.what"),
+    "",
+    "--",
+    t("email.inactivity.why"),
+  ].join("\n");
+  const html = page(
+    locale,
+    `<p style="margin:0 0 12px">${escapeHtml(t("email.inactivity.greeting"))}</p>` +
+      `<p style="margin:0 0 16px">${escapeHtml(t("email.inactivity.intro", { date }))}</p>` +
+      `<p style="margin:0 0 16px">${escapeHtml(t("email.inactivity.keep"))}</p>` +
+      `<p style="margin:0 0 16px"><a href="${escapeHtml(`${appUrl}/`)}" style="display:inline-block;padding:12px 20px;` +
+      `border-radius:12px;font-weight:bold;text-decoration:none;background:#17402e;color:#ffffff">` +
+      `${escapeHtml(t("email.inactivity.open"))}</a></p>` +
+      `<p style="margin:0;color:#3c5147">${escapeHtml(t("email.inactivity.what"))}</p>` +
+      `<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #d6e4db;color:#5f7268;font-size:13px;line-height:1.5">` +
+      `${escapeHtml(t("email.inactivity.why"))}</p>`,
+  );
+  return { subject: t("email.inactivity.subject"), text, html };
+}

@@ -6,7 +6,7 @@ import { parsePeriod } from "@/lib/stats";
 /*
  * Development only: the moderator queue with sample rows (phase 6) and the Dubbletter tab (phase 7, ?flik=dubbletter),
  * Idéer (?flik=ideer) and Månadens topp 5 (?flik=topp5) from phase 9, Events (?flik=events) from phase 10, Statistik
- * (?flik=statistik, &period=manader for 12 months) from phase 11,
+ * (?flik=statistik, &period=manader for 12 months) from phase 11, Datarensning on the admin page (?flik=rensning) from phase 12,
  * for review before polishing. 404 in production.
  */
 export default async function ModeratorPreviewPage({ searchParams }: PageProps<"/dev/moderator">) {
@@ -24,6 +24,8 @@ export default async function ModeratorPreviewPage({ searchParams }: PageProps<"
             ? "events"
             : slug === "statistik"
               ? "stats"
-              : queueTabFromSlug(slug);
+              : slug === "rensning"
+                ? "retention"
+                : queueTabFromSlug(slug);
   return <ModeratorPreviewScreen tab={tab} period={parsePeriod(period)} />;
 }

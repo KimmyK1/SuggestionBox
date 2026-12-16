@@ -12,13 +12,42 @@ select cron.schedule(
   $$select public.run_cycle_jobs(interval '3 months', 10, 5, 'Europe/Stockholm')$$
 );
 
--- Moderation log retention (brief section 9), every night at 03:17 UTC: original texts of edited ideas
--- are cleared after 30 days, log rows are deleted after 12 months.
--- Values mirror src/config/app.ts (retention.moderationBeforeTextDays, retention.moderationLogMonths).
+-- Data retention (brief section 9, plan section S), every night at 03:17 UTC. One job for every cleanup: accounts
+-- that never finished sign-in, inactive accounts (after the notice email), RSVPs after events, old answers, reports,
+-- removed ideas, merge undo records, the email outbox, the moderation log, rate limit rows and the posting log.
+-- Plain SQL, no pg_net. Each run stores a report with counts in retention_runs.
+-- Values mirror src/config/app.ts (retention); a unit test checks that they agree.
+-- To see what it would do without changing anything (a dry run), run in the SQL editor:
+--   select public.run_retention();
+-- It replaces the phase 6 job hmo-modlog (the moderation log rules are part of this job now).
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'hmo-modlog') then
+    perform cron.unschedule('hmo-modlog');
+  end if;
+end;
+$$;
 select cron.schedule(
-  'hmo-modlog',
+  'hmo-retention',
   '17 3 * * *',
-  $$select public.purge_moderation_log(30, 12)$$
+  $$select public.run_retention(
+    p_dry_run => false,
+    p_unfinished_hours => 24,
+    p_inactive_months => 12,
+    p_notice_days => 14,
+    p_rsvp_days => 90,
+    p_outbox_days => 30,
+    p_modlog_text_days => 30,
+    p_modlog_months => 12,
+    p_rate_limit_hours => 1,
+    p_post_log_days => 7,
+    p_report_months => 12,
+    p_answer_months => 12,
+    p_removed_idea_months => 12,
+    p_merge_undo_days => 7,
+    p_max_accounts => 50,
+    p_runs_months => 12
+  )$$
 );
 
 -- Email outbox (phase 9, plan P1-7), every 5 minutes: when an email is due, calls the app's sender route through

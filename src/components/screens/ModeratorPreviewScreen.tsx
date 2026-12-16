@@ -22,6 +22,8 @@ import { ModeratorQueueScreen } from "./ModeratorQueueScreen";
 import { ModeratorTopFiveScreen } from "./ModeratorTopFiveScreen";
 import { ModeratorStatsScreen } from "./ModeratorStatsScreen";
 import { buildStats, type RawStats, type StatsPeriod } from "@/lib/stats";
+import { parseRetentionReport, type RetentionOverview } from "@/lib/retention";
+import { RetentionSection } from "@/components/moderator/RetentionSection";
 
 /*
  * Development only (/dev/moderator): the moderator frame and queue with sample rows (phase 6) and the
@@ -306,11 +308,33 @@ async function sampleSearch(input: { ideaId: string; query: string }): Promise<M
   return { ok: true, source, ideas: q ? all.filter((i) => i.title.toLowerCase().includes(q)) : all };
 }
 
+/* Datarensning (phase 12): a dry run with something to do, and an empty one before the first night. */
+const retentionSample: RetentionOverview = {
+  preview: parseRetentionReport({
+    dry_run: true,
+    at: "2026-12-16T14:00:00Z",
+    unfinished_accounts: 3,
+    notices_queued: 2,
+    events_closed: 1,
+    rsvps_deleted: 14,
+    invite_links_deleted: 9,
+    emails_deleted: 41,
+    rate_limit_rows_deleted: 120,
+    post_log_rows_deleted: 6,
+    inactive_waiting: 4,
+  }),
+  runs: [
+    { at: "2026-12-16T03:17:00Z", total: 37 },
+    { at: "2026-12-15T03:17:00Z", total: 1 },
+  ],
+};
+const retentionEmpty: RetentionOverview = { preview: parseRetentionReport({ dry_run: true }), runs: [] };
+
 export function ModeratorPreviewScreen({
   tab,
   period = "veckor",
 }: {
-  tab: QueueTab | "duplicates" | "ideas" | "top" | "events" | "stats";
+  tab: QueueTab | "duplicates" | "ideas" | "top" | "events" | "stats" | "retention";
   period?: StatsPeriod;
 }) {
   const { t } = useI18n();
@@ -318,7 +342,13 @@ export function ModeratorPreviewScreen({
   return (
     <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
-      {tab === "stats" ? (
+      {tab === "retention" ? (
+        <>
+          <RetentionSection overview={retentionSample} />
+          <RetentionSection overview={retentionEmpty} />
+          <RetentionSection overview={{ preview: null, runs: [] }} />
+        </>
+      ) : tab === "stats" ? (
         <ModeratorStatsScreen data={buildStats(sampleStats(period), period, new Date("2026-12-16T14:00:00Z"))} basePath="/dev/moderator?flik=statistik" />
       ) : tab === "events" ? (
         <ModeratorEventsScreen data={eventsData} preview />

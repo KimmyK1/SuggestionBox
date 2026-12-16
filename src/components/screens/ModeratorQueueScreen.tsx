@@ -210,8 +210,8 @@ export function ModeratorQueueScreen({
                       {idea.authorHandle ? t("mod.user", { code: idea.authorHandle }) : t("mod.deletedUser")}
                     </td>
                     <td className="py-3.5 pr-4 whitespace-nowrap text-muted">{formatDateTime(idea.createdAt, locale)}</td>
-                    <td className="py-3 pr-4">
-                      <div className="flex flex-wrap justify-end gap-1.5">
+                    <td className="w-px py-3 pr-4 whitespace-nowrap">
+                      <div className="flex justify-end gap-1.5">
                         {tab === "held" ? (
                           <RowButton
                             tone="primary"

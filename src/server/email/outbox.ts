@@ -2,13 +2,14 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 import { z } from "zod";
-import { email as emailConfig, statuses, type Status } from "@/config/app";
+import { email as emailConfig, retention, statuses, type Status } from "@/config/app";
 import { isLocale } from "@/i18n";
 import { maskEmail } from "@/lib/auth";
 import {
   afterFailure,
   renderEventChange,
   renderEventInvite,
+  renderInactivityNotice,
   renderStatusDigest,
   unsubscribeOneClickUrl,
   type DigestItem,
@@ -37,6 +38,7 @@ type OutboxRow = {
   email: string | null;
   locale: string | null;
   unsubscribe_token: string | null;
+  created_at: string;
 };
 
 export type OutboxSummary = {
@@ -58,7 +60,10 @@ const digestPayload = z.object({
     .max(200),
 });
 
-type Built = { kind: "email"; to: string; message: RenderedEmail; oneClick: string } | { kind: "nothing"; why: string };
+/** oneClick is null for service messages, which have no unsubscribe (the inactivity notice). */
+type Built =
+  | { kind: "email"; to: string; message: RenderedEmail; oneClick: string | null }
+  | { kind: "nothing"; why: string };
 
 async function buildDigest(row: OutboxRow, appUrl: string): Promise<Built> {
   const parsed = digestPayload.safeParse(row.payload);
@@ -191,10 +196,31 @@ async function buildChange(row: OutboxRow, appUrl: string): Promise<Built> {
   return { kind: "email", to: row.email, message, oneClick: unsubscribeOneClickUrl(links) };
 }
 
+/**
+ * The notice before an inactive account is deleted (brief 9, plan S4-11 to S4-14). A service message: sent whatever
+ * the notification settings say. inactivity_notice_email returns nothing once the person signed in again.
+ */
+async function buildInactivityNotice(row: OutboxRow, appUrl: string): Promise<Built> {
+  const { data, error } = await createAdminClient()
+    .rpc("inactivity_notice_email", {
+      p_user: row.user_id,
+      p_queued_at: row.created_at,
+      p_inactive_months: retention.inactiveAccountMonths,
+      p_notice_days: retention.inactiveNoticeDaysBefore,
+    })
+    .maybeSingle<{ delete_after: string }>();
+  if (error) throw error;
+  if (!data) return { kind: "nothing", why: "active again" };
+  if (!row.email) return { kind: "nothing", why: "no address" };
+  const message = renderInactivityNotice(isLocale(row.locale) ? row.locale : "sv", data.delete_after, appUrl);
+  return { kind: "email", to: row.email, message, oneClick: null };
+}
+
 async function build(row: OutboxRow, appUrl: string, dryRun = false): Promise<Built> {
   if (row.kind === "status_digest") return buildDigest(row, appUrl);
   if (row.kind === "event_invite") return buildInvite(row, appUrl, dryRun);
   if (row.kind === "event_change") return buildChange(row, appUrl);
+  if (row.kind === "inactivity_notice") return buildInactivityNotice(row, appUrl);
   return { kind: "nothing", why: `unknown kind ${row.kind}` };
 }
 
@@ -273,10 +299,9 @@ export async function runOutbox(options: { forceDryRun?: boolean } = {}): Promis
           subject: built.message.subject,
           text: built.message.text,
           html: built.message.html,
-          headers: {
-            "List-Unsubscribe": `<${built.oneClick}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
+          headers: built.oneClick
+            ? { "List-Unsubscribe": `<${built.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+            : {},
         });
         await done(row.id, "sent", null, null);
         summary.sent += 1;

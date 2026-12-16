@@ -5,17 +5,20 @@ import { useState, useTransition, type FormEvent } from "react";
 import { moderator } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, formatDateTime, ModDialog, PageHeader, RowButton, StatusLine } from "@/components/moderator/ModUi";
+import { RetentionSection } from "@/components/moderator/RetentionSection";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, TextInput } from "@/components/ui/Fields";
 import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { ModActionResult, StaffMember } from "@/lib/moderator";
+import type { RetentionOverview } from "@/lib/retention";
 import { inviteModerator, resendInvite, resetTwoFactor, setModeratorActive } from "@/server/moderator/actions";
 
 /*
  * Admin (NEW, brief 5.15): invite moderators by email, deactivate and reactivate them, see their last sign-in.
  * "Skicka ny inbjudan" shows for moderators who never used their link (it lasts 10 minutes).
+ * Datarensning (phase 12) shows the retention rules and a dry run of the nightly job, read only.
  */
-export function ModeratorAdminScreen({ members }: { members: StaffMember[] }) {
+export function ModeratorAdminScreen({ members, retention }: { members: StaffMember[]; retention: RetentionOverview }) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -156,6 +159,8 @@ export function ModeratorAdminScreen({ members }: { members: StaffMember[] }) {
           </tbody>
         </table>
       </Card>
+
+      <RetentionSection overview={retention} />
 
       <ModDialog open={confirm !== null} title={t("mod.admin.deactivateTitle")} onClose={() => setConfirm(null)}>
         {confirm && (

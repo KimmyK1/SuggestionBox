@@ -252,9 +252,9 @@
     "points": [
       "Your email is never shown to other young people and never next to your ideas or votes.",
       "The youth centre staff who moderate cannot see your email address.",
-      "We only use it to sign you in and, if you want, to send you updates.",
+      "We only use it to sign you in, to tell you before an unused account is deleted and, if you want, to send you updates.",
       "Staff read new ideas and remove anything that breaks the rules, for example names, phone numbers, threats or mean content.",
-      "If you do not sign in for 12 months, your account is deleted automatically.",
+      "If you do not sign in for 12 months, your account is deleted automatically. You get an email 14 days before.",
       "You can delete your account at any time in Settings."
     ],
     "responsible": "Responsible: {organisation}. Questions: {contact}.",
@@ -312,7 +312,7 @@
       "ev0Dark": "White text on the blue date badge (month)"
     },
     "emails": {
-      "title": "Emails and new screens (phases 9 and 10)",
+      "title": "Emails and new screens (phases 9, 10 and 12)",
       "sub": "Development only. No email is sent from this page.",
       "digestOne": "Digest with one idea",
       "digestMany": "Digest with many ideas",
@@ -331,7 +331,8 @@
       "dryRunError": "It did not work: {error}",
       "invite": "Event invitation",
       "eventChange": "Changed or cancelled event (to people who answered Yes)",
-      "inviteAnswer": "Answer the invitation (the page from the link in the email)"
+      "inviteAnswer": "Answer the invitation (the page from the link in the email)",
+      "inactivity": "Notice before an inactive account is deleted (phase 12)"
     }
   },
   "months": [
@@ -395,7 +396,8 @@
     "deleteList": [
       "Your account and your email address are deleted.",
       "Your email choices and your answers about coming to events are deleted.",
-      "Your votes still count. Your ideas and answers to questions stay, but they are no longer linked to you.",
+      "Ideas that staff have not looked at yet are deleted.",
+      "Your votes still count. Your other ideas and your answers to questions stay, but they are no longer linked to you.",
       "This cannot be undone."
     ],
     "deleteConfirm": "Delete my account",
@@ -417,9 +419,9 @@
     "points": [
       "Your email is never shown to other young people and never next to your ideas or votes.",
       "The youth centre staff who moderate cannot see your email address.",
-      "We only use it to sign you in and, if you want, to send you updates.",
+      "We only use it to sign you in, to tell you before an unused account is deleted and, if you want, to send you updates.",
       "Staff read new ideas and remove anything that breaks the rules, for example names, phone numbers, threats or mean content.",
-      "If you do not sign in for 12 months, your account is deleted automatically.",
+      "If you do not sign in for 12 months, your account is deleted automatically. You get an email 14 days before.",
       "You can delete your account at any time in Settings."
     ],
     "responsible": "Responsible: {organisation}. Questions: {contact}."
@@ -699,7 +701,69 @@
       "resetMfa": "Reset two-step verification",
       "resetTitle": "Reset two-step verification",
       "resetBody": "{name} is signed out everywhere and sets up their authenticator app again with a new QR code at the next sign-in. Only do this when you know the person asked for it themselves, for example after losing their phone.",
-      "resetDone": "Two-step verification is reset. The person sets it up again at the next sign-in."
+      "resetDone": "Two-step verification is reset. The person sets it up again at the next sign-in.",
+      "retention": {
+        "title": "Data cleanup",
+        "intro": "Every night old data is deleted by the rules below. This page changes nothing: the numbers come from a dry run.",
+        "rulesTitle": "How long data is kept",
+        "rules": {
+          "unfinished_one": "Accounts that never finished signing in are deleted after {n} hour.",
+          "unfinished_other": "Accounts that never finished signing in are deleted after {n} hours.",
+          "inactive_one": "Accounts that have not signed in for {n} month are deleted.",
+          "inactive_other": "Accounts that have not signed in for {n} months are deleted.",
+          "notice_one": "An email goes out {n} day before. No account is deleted before the email went out.",
+          "notice_other": "An email goes out {n} days before. No account is deleted before the email went out.",
+          "heldIdeas_one": "Ideas waiting for review are deleted with the account. Other ideas, votes and answers stay, not linked to the person.",
+          "heldIdeas_other": "Ideas waiting for review are deleted with the account. Other ideas, votes and answers stay, not linked to the person.",
+          "rsvps_one": "Event answers and invite links are deleted {n} day after the event. The number of Yes and No is kept.",
+          "rsvps_other": "Event answers and invite links are deleted {n} days after the event. The number of Yes and No is kept.",
+          "answers_one": "Answers to questions are unlinked from the person {n} month after the question closed.",
+          "answers_other": "Answers to questions are unlinked from the person {n} months after the question closed.",
+          "reports_one": "Handled reports are deleted after {n} month.",
+          "reports_other": "Handled reports are deleted after {n} months.",
+          "removedIdeas_one": "Removed ideas are deleted {n} month after the removal, except when they are in a top 5, have an event or are merged.",
+          "removedIdeas_other": "Removed ideas are deleted {n} months after the removal, except when they are in a top 5, have an event or are merged.",
+          "outbox_one": "Sent emails are deleted from the queue after {n} day.",
+          "outbox_other": "Sent emails are deleted from the queue after {n} days.",
+          "logText_one": "Original text of edits in the log is deleted after {n} day.",
+          "logText_other": "Original text of edits in the log is deleted after {n} days.",
+          "logRows_one": "Log rows are deleted after {n} month.",
+          "logRows_other": "Log rows are deleted after {n} months.",
+          "rateLimits_one": "Blocks against too many tries are deleted after {n} hour.",
+          "rateLimits_other": "Blocks against too many tries are deleted after {n} hours.",
+          "postLog_one": "The records behind the weekly idea limit are deleted after {n} day.",
+          "postLog_other": "The records behind the weekly idea limit are deleted after {n} days."
+        },
+        "previewTitle": "The next run would do this",
+        "previewEmpty": "Nothing to clean up right now.",
+        "previewError": "The dry run could not be read right now.",
+        "lastTitle": "Latest runs",
+        "lastEmpty": "The job has not run yet.",
+        "counts": {
+          "unfinished_accounts": "Unfinished accounts deleted",
+          "inactive_accounts": "Inactive accounts deleted",
+          "notices_queued": "Deletion notices sent",
+          "notices_cancelled": "Deletion notices stopped (the person signed in again)",
+          "held_ideas_deleted": "Ideas waiting for review deleted with the account",
+          "events_closed": "Events get their answers stored as numbers",
+          "rsvps_deleted": "Event answers deleted",
+          "invite_links_deleted": "Invite links deleted",
+          "answers_unlinked": "Answers to questions unlinked from the person",
+          "reports_deleted": "Handled reports deleted",
+          "removed_ideas_deleted": "Removed ideas deleted",
+          "merge_followers_deleted": "Undo records of merges deleted",
+          "emails_deleted": "Old emails deleted from the queue",
+          "log_texts_cleared": "Original texts in the log deleted",
+          "log_rows_deleted": "Log rows deleted",
+          "rate_limit_rows_deleted": "Old blocks deleted",
+          "post_log_rows_deleted": "Old idea limit records deleted",
+          "run_reports_deleted": "Old run reports deleted"
+        },
+        "waiting_one": "{n} account waits until the next night (at most {max} per night).",
+        "waiting_other": "{n} accounts wait until the next night (at most {max} per night).",
+        "lastRow_one": "{n} change",
+        "lastRow_other": "{n} changes"
+      }
     },
     "duplicates": {
       "empty": "No similar ideas right now.",
@@ -1292,6 +1356,15 @@
       "changedOutro": "Can't make it any more? Change your answer in the app under Events.",
       "cancelledOutro": "You don't need to do anything. New events show up under Events in the app.",
       "open": "Open Events"
+    },
+    "inactivity": {
+      "subject": "Your Hear Me Out account will be deleted soon",
+      "greeting": "Hi!",
+      "intro": "You have not signed in to Hear Me Out for almost a year. If you do not sign in, your account is deleted after {date}.",
+      "keep": "Want to keep your account? Sign in with your email and it stays.",
+      "open": "Open Hear Me Out",
+      "what": "If the account is deleted, your email address and your settings are removed. Your votes still count and your ideas stay, but they are no longer linked to you.",
+      "why": "This is a service message about your account. You get it even if you turned off emails from the app."
     }
   },
   "rsvpErrors": {

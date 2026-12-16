@@ -4,7 +4,9 @@ import { createTranslator } from "@/i18n";
 import {
   afterFailure,
   escapeHtml,
+  longDate,
   orderDigestItems,
+  renderInactivityNotice,
   renderStatusDigest,
   retryDelayMinutes,
   trimAppUrl,
@@ -94,4 +96,29 @@ describe("retries", () => {
 describe("notification choices", () => {
   it("are all off by default", () => expect(anyOn(noNotifications)).toBe(false));
   it("count as on when one is on", () => expect(anyOn({ own: false, voted: true, events: false })).toBe(true));
+});
+
+describe("inactivity notice", () => {
+  it.each(["sv", "en"] as const)("is a service message in %s with the date and no unsubscribe link", (locale) => {
+    const { t } = createTranslator(locale);
+    const mail = renderInactivityNotice(locale, "2027-01-15T03:17:00Z", "https://example.test");
+    expect(mail.subject).toBe(t("email.inactivity.subject"));
+    expect(mail.text).toContain(locale === "sv" ? "15 januari 2027" : "15 January 2027");
+    expect(mail.html).toContain(locale === "sv" ? "15 januari 2027" : "15 January 2027");
+    expect(mail.text).toContain("https://example.test/");
+    expect(mail.text).toContain(t("email.inactivity.why"));
+    expect(mail.text + mail.html).not.toContain("/mejl/avsluta");
+    expect(mail.text + mail.html).not.toContain(t("email.footer.unsubscribe"));
+  });
+
+  it("uses Stockholm time for the date", () => {
+    // 23:30 UTC on 14 January is already 15 January in Stockholm.
+    expect(longDate("sv", "2027-01-14T23:30:00Z")).toBe("15 januari 2027");
+  });
+
+  it("escapes the link", () => {
+    const mail = renderInactivityNotice("sv", "2027-01-15T03:17:00Z", 'https://example.test/"x');
+    expect(mail.html).not.toContain('"x/"');
+    expect(mail.html).toContain("&quot;x");
+  });
 });

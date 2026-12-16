@@ -252,9 +252,9 @@
     "points": [
       "Din e-post visas aldrig för andra ungdomar och aldrig bredvid dina idéer eller röster.",
       "Personalen på fritidsgården som modererar ser inte din e-postadress.",
-      "Vi använder den bara för att logga in dig och, om du själv vill, för att skicka uppdateringar.",
+      "Vi använder den bara för att logga in dig, för att säga till innan ett konto som inte används raderas och, om du själv vill, för att skicka uppdateringar.",
       "Personalen läser nya idéer och tar bort sådant som bryter mot reglerna, till exempel namn, telefonnummer, hot eller elaka saker.",
-      "Loggar du inte in på 12 månader raderas ditt konto automatiskt.",
+      "Loggar du inte in på 12 månader raderas ditt konto automatiskt. Du får ett mejl 14 dagar innan.",
       "Du kan radera ditt konto när du vill under Inställningar."
     ],
     "responsible": "Ansvarig: {organisation}. Frågor: {contact}.",
@@ -312,7 +312,7 @@
       "ev0Dark": "Vit text på blå datumbricka (månad)"
     },
     "emails": {
-      "title": "Mejl och nya skärmar (fas 9 och 10)",
+      "title": "Mejl och nya skärmar (fas 9, 10 och 12)",
       "sub": "Visas bara i utvecklingsläge. Inga mejl skickas från den här sidan.",
       "digestOne": "Sammanfattning med en idé",
       "digestMany": "Sammanfattning med många idéer",
@@ -331,7 +331,8 @@
       "dryRunError": "Det gick inte: {error}",
       "invite": "Inbjudan till event",
       "eventChange": "Ändrat eller inställt event (till dem som svarat Ja)",
-      "inviteAnswer": "Svara på inbjudan (sidan från länken i mejlet)"
+      "inviteAnswer": "Svara på inbjudan (sidan från länken i mejlet)",
+      "inactivity": "Påminnelse innan ett inaktivt konto raderas (fas 12)"
     }
   },
   "months": [
@@ -395,7 +396,8 @@
     "deleteList": [
       "Ditt konto och din e-postadress raderas.",
       "Dina mejlval och dina svar om du kommer på events raderas.",
-      "Dina röster räknas fortfarande. Dina idéer och svar på frågor ligger kvar, men de är inte längre kopplade till dig.",
+      "Idéer som personalen inte har tittat på än raderas.",
+      "Dina röster räknas fortfarande. Dina andra idéer och dina svar på frågor ligger kvar, men de är inte längre kopplade till dig.",
       "Det går inte att ångra."
     ],
     "deleteConfirm": "Radera mitt konto",
@@ -417,9 +419,9 @@
     "points": [
       "Din e-post visas aldrig för andra ungdomar och aldrig bredvid dina idéer eller röster.",
       "Personalen på fritidsgården som modererar ser inte din e-postadress.",
-      "Vi använder den bara för att logga in dig och, om du själv vill, för att skicka uppdateringar.",
+      "Vi använder den bara för att logga in dig, för att säga till innan ett konto som inte används raderas och, om du själv vill, för att skicka uppdateringar.",
       "Personalen läser nya idéer och tar bort sådant som bryter mot reglerna, till exempel namn, telefonnummer, hot eller elaka saker.",
-      "Loggar du inte in på 12 månader raderas ditt konto automatiskt.",
+      "Loggar du inte in på 12 månader raderas ditt konto automatiskt. Du får ett mejl 14 dagar innan.",
       "Du kan radera ditt konto när du vill under Inställningar."
     ],
     "responsible": "Ansvarig: {organisation}. Frågor: {contact}."
@@ -699,7 +701,69 @@
       "resetMfa": "Nollställ tvåstegsverifiering",
       "resetTitle": "Nollställ tvåstegsverifiering",
       "resetBody": "{name} loggas ut överallt och ställer in sin autentiseringsapp igen med en ny QR-kod vid nästa inloggning. Gör det bara om du vet att det är personen själv som har bett om det, till exempel efter en borttappad telefon.",
-      "resetDone": "Tvåstegsverifieringen är nollställd. Personen ställer in den igen vid nästa inloggning."
+      "resetDone": "Tvåstegsverifieringen är nollställd. Personen ställer in den igen vid nästa inloggning.",
+      "retention": {
+        "title": "Datarensning",
+        "intro": "Varje natt raderas gamla uppgifter enligt reglerna nedan. Den här sidan ändrar ingenting: siffrorna kommer från en provkörning.",
+        "rulesTitle": "Så länge sparas uppgifter",
+        "rules": {
+          "unfinished_one": "Konton där inloggningen aldrig blev klar raderas efter {n} timme.",
+          "unfinished_other": "Konton där inloggningen aldrig blev klar raderas efter {n} timmar.",
+          "inactive_one": "Konton som inte har loggat in på {n} månad raderas.",
+          "inactive_other": "Konton som inte har loggat in på {n} månader raderas.",
+          "notice_one": "Ett mejl skickas {n} dag innan. Inget konto raderas innan mejlet har gått iväg.",
+          "notice_other": "Ett mejl skickas {n} dagar innan. Inget konto raderas innan mejlet har gått iväg.",
+          "heldIdeas_one": "Idéer som väntar på granskning raderas med kontot. Andra idéer, röster och svar ligger kvar utan koppling till personen.",
+          "heldIdeas_other": "Idéer som väntar på granskning raderas med kontot. Andra idéer, röster och svar ligger kvar utan koppling till personen.",
+          "rsvps_one": "Svar om events och inbjudningslänkar raderas {n} dag efter eventet. Antalet Ja och Nej sparas.",
+          "rsvps_other": "Svar om events och inbjudningslänkar raderas {n} dagar efter eventet. Antalet Ja och Nej sparas.",
+          "answers_one": "Svar på frågor kopplas bort från personen {n} månad efter att frågan stängde.",
+          "answers_other": "Svar på frågor kopplas bort från personen {n} månader efter att frågan stängde.",
+          "reports_one": "Hanterade anmälningar raderas efter {n} månad.",
+          "reports_other": "Hanterade anmälningar raderas efter {n} månader.",
+          "removedIdeas_one": "Borttagna idéer raderas {n} månad efter att de togs bort, utom när de finns i en topp 5, har ett event eller är ihopslagna.",
+          "removedIdeas_other": "Borttagna idéer raderas {n} månader efter att de togs bort, utom när de finns i en topp 5, har ett event eller är ihopslagna.",
+          "outbox_one": "Skickade mejl raderas ur kön efter {n} dag.",
+          "outbox_other": "Skickade mejl raderas ur kön efter {n} dagar.",
+          "logText_one": "Originaltext från redigeringar i loggen raderas efter {n} dag.",
+          "logText_other": "Originaltext från redigeringar i loggen raderas efter {n} dagar.",
+          "logRows_one": "Loggrader raderas efter {n} månad.",
+          "logRows_other": "Loggrader raderas efter {n} månader.",
+          "rateLimits_one": "Spärrar mot för många försök raderas efter {n} timme.",
+          "rateLimits_other": "Spärrar mot för många försök raderas efter {n} timmar.",
+          "postLog_one": "Underlaget för gränsen på idéer per vecka raderas efter {n} dag.",
+          "postLog_other": "Underlaget för gränsen på idéer per vecka raderas efter {n} dagar."
+        },
+        "previewTitle": "Nästa körning skulle göra det här",
+        "previewEmpty": "Inget att rensa just nu.",
+        "previewError": "Provkörningen gick inte att läsa just nu.",
+        "lastTitle": "Senaste körningar",
+        "lastEmpty": "Jobbet har inte körts än.",
+        "counts": {
+          "unfinished_accounts": "Ofärdiga konton raderas",
+          "inactive_accounts": "Inaktiva konton raderas",
+          "notices_queued": "Mejl om radering skickas",
+          "notices_cancelled": "Mejl om radering stoppas (personen loggade in igen)",
+          "held_ideas_deleted": "Idéer som väntade på granskning raderas med kontot",
+          "events_closed": "Events får sina svar sparade som antal",
+          "rsvps_deleted": "Svar om events raderas",
+          "invite_links_deleted": "Inbjudningslänkar raderas",
+          "answers_unlinked": "Svar på frågor kopplas bort från personen",
+          "reports_deleted": "Hanterade anmälningar raderas",
+          "removed_ideas_deleted": "Borttagna idéer raderas",
+          "merge_followers_deleted": "Ångra-uppgifter för sammanslagningar raderas",
+          "emails_deleted": "Gamla mejl raderas ur kön",
+          "log_texts_cleared": "Originaltexter i loggen raderas",
+          "log_rows_deleted": "Loggrader raderas",
+          "rate_limit_rows_deleted": "Gamla spärrar raderas",
+          "post_log_rows_deleted": "Gammalt underlag för idégränsen raderas",
+          "run_reports_deleted": "Gamla körningsrapporter raderas"
+        },
+        "waiting_one": "{n} konto väntar till nästa natt (högst {max} per natt).",
+        "waiting_other": "{n} konton väntar till nästa natt (högst {max} per natt).",
+        "lastRow_one": "{n} ändring",
+        "lastRow_other": "{n} ändringar"
+      }
     },
     "duplicates": {
       "empty": "Inga liknande idéer just nu.",
@@ -1292,6 +1356,15 @@
       "changedOutro": "Kan du inte komma längre? Ändra ditt svar i appen under Events.",
       "cancelledOutro": "Du behöver inte göra något. Nya event dyker upp under Events i appen.",
       "open": "Öppna Events"
+    },
+    "inactivity": {
+      "subject": "Ditt konto i Hear Me Out raderas snart",
+      "greeting": "Hej!",
+      "intro": "Du har inte loggat in i Hear Me Out på nästan ett år. Om du inte loggar in raderas ditt konto efter den {date}.",
+      "keep": "Vill du behålla kontot? Logga in med din e-post, så finns det kvar.",
+      "open": "Öppna Hear Me Out",
+      "what": "Om kontot raderas försvinner din e-postadress och dina inställningar. Dina röster räknas fortfarande och dina idéer ligger kvar, men de är inte längre kopplade till dig.",
+      "why": "Det här är ett servicemeddelande om ditt konto. Du får det även om du har stängt av mejl från appen."
     }
   },
   "rsvpErrors": {

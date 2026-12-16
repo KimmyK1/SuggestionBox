@@ -341,10 +341,12 @@ function BarChart({
                   width={barW - 1.5}
                   height={Math.max(0, y(0) - y(statsConfig.minCount) - 1.5)}
                   rx={3}
-                  fill="none"
+                  fill={color}
+                  fillOpacity={0}
                   stroke={color}
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
+                  className="few-outline"
                   opacity={p.current ? 0.6 : 1}
                 />
               ) : p.value > 0 ? (
@@ -376,7 +378,7 @@ function BarChart({
       <figcaption className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <svg width="14" height="12" aria-hidden="true">
-            <rect x="1" y="1" width="12" height="10" rx="2" fill="none" stroke={color} strokeWidth="1.5" strokeDasharray="3 2" />
+            <rect x="1" y="1" width="12" height="10" rx="2" fill={color} fillOpacity={0} stroke={color} strokeWidth="1.5" strokeDasharray="3 2" className="few-outline" />
           </svg>
           {fmt.few}
         </span>
@@ -451,10 +453,12 @@ function HBars({ rows, fmt }: { rows: { key: string; label: string; value: Shown
                   width={Math.max(share * 100 - 0.8, 1)}
                   height="6.8"
                   rx="3.4"
-                  fill="none"
+                  fill={r.color}
+                  fillOpacity={0}
                   stroke={r.color}
                   strokeWidth="1.2"
                   strokeDasharray="2.4 1.6"
+                  className="few-outline"
                   vectorEffect="non-scaling-stroke"
                 />
               ) : r.value > 0 ? (
