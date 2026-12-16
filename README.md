@@ -61,6 +61,16 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
 
+### Questions, polls and info posts (phase 8)
+
+If you applied `schema.sql` before phase 8, run `supabase/updates/phase-8.sql` once in the SQL editor, after `phase-7.sql`. It adds English scale labels and length checks to posts, the functions for creating, publishing, closing and deleting posts (each one checks the account and writes the moderation log in the same transaction), the function that saves a poll answer, and a change to `public_poll_results` so an open poll's counts are only shown to someone who answered it. It is safe to run again. New projects already have it. No new scheduled job.
+
+To check it, run `supabase/checks/phase-8.sql` in the SQL editor. It makes test accounts and posts, answers, edits, closes and deletes, shows one PASS or FAIL row per check and then undoes everything.
+
+The app needs `phase-8.sql` before it is used with this code: the Frågor tab reads the new columns.
+
+Moderators find the page under Frågor och inlägg (`/moderator/fragor`). Deadlines are typed in Stockholm time. A poll closes by itself at its deadline; no job is needed.
+
 ### Merging duplicate ideas (phase 7)
 
 If you applied `schema.sql` before phase 7, run `supabase/updates/phase-7.sql` once in the SQL editor, after `phase-6.sql`. It adds the similarity search (pg_trgm with the synonym list from `src/config/app.ts`), the merge, dismiss and undo functions (each one checks the account and writes the moderation log in the same transaction), the lookup that sends a merged idea's link to the idea it was merged into, and the changes to voting and Mina idéer that count a merged family's voters once. It is safe to run again. New projects already have it. No new scheduled job.

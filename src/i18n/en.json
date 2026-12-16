@@ -433,7 +433,8 @@
     "nav": {
       "queue": "Queue",
       "log": "Log",
-      "admin": "Admin"
+      "admin": "Admin",
+      "posts": "Questions and posts"
     },
     "signOut": "Sign out",
     "roles": {
@@ -606,7 +607,15 @@
         "reactivate": "Reactivated",
         "merge": "Merged",
         "dismiss_merge": "Dismissed suggestion",
-        "undo_merge": "Undid merge"
+        "undo_merge": "Undid merge",
+        "post_create": "Created a question or post",
+        "post_edit": "Changed a question or post",
+        "post_publish": "Published",
+        "post_close": "Closed",
+        "post_unschedule": "Made a draft again",
+        "post_delete": "Deleted a question or post",
+        "answer_hide": "Hid a text answer",
+        "answer_unhide": "Showed a text answer again"
       },
       "kept": "Kept",
       "merged": "Merged"
@@ -693,6 +702,172 @@
       "title": "Undo merge",
       "body": "The ideas become separate again with their own votes. A changed text on the kept idea is not changed back.",
       "confirm": "Undo the merge"
+    },
+    "posts": {
+      "title": "Questions and posts",
+      "intro": "Questions from the youth council, polls and info for young people. Everything shows in the app under Questions, and The youth council asks shows first among the idea cards.",
+      "tabsLabel": "Show",
+      "tabs": {
+        "active": "Active",
+        "drafts": "Drafts",
+        "closed": "Closed"
+      },
+      "empty": {
+        "active": "No active questions or posts.",
+        "drafts": "No drafts.",
+        "closed": "Nothing closed yet."
+      },
+      "new": "New question or post",
+      "columns": {
+        "title": "Title",
+        "kind": "Type",
+        "status": "Status",
+        "dates": "Open",
+        "answers": "Answers",
+        "actions": "Actions"
+      },
+      "kinds": {
+        "council_question": "The youth council asks",
+        "poll": "Poll",
+        "info": "Info"
+      },
+      "kindHints": {
+        "council_question": "Young people answer with an idea. Shows first among the idea cards.",
+        "poll": "Young people answer in the app. Results show once they have answered.",
+        "info": "Text only, no answer. Pinned at the top of Questions."
+      },
+      "answerTypes": {
+        "choice": "One choice",
+        "scale": "Scale 1 to 5",
+        "text": "Short text"
+      },
+      "phases": {
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "ideasN_one": "{n} idea",
+      "ideasN_other": "{n} ideas",
+      "sample": "Sample content",
+      "noDate": "No time",
+      "until": "until {date}",
+      "from": "from {date}",
+      "actions": {
+        "edit": "Edit",
+        "publish": "Publish",
+        "close": "Close",
+        "unschedule": "Make a draft",
+        "delete": "Delete",
+        "results": "Results"
+      },
+      "done": {
+        "saved": "Saved.",
+        "published": "Published.",
+        "closed": "Closed.",
+        "unscheduled": "Back as a draft.",
+        "deleted": "Deleted.",
+        "hidden": "The answer is hidden.",
+        "unhidden": "The answer is shown again."
+      },
+      "closeDialog": {
+        "title": "Close {title}?",
+        "body": "Nobody can answer after that, and the results show for everyone who opens the question. A closed question cannot be opened again.",
+        "bodyInfo": "The post disappears from Questions in the app.",
+        "confirm": "Close"
+      },
+      "deleteDialog": {
+        "title": "Delete {title}?",
+        "body": "This cannot be undone. The title is kept in the log for 30 days.",
+        "confirm": "Delete"
+      },
+      "errors": {
+        "dates": "Check the dates: the closing must be in the future, after the opening and at most {days} days later.",
+        "locked": "This can no longer be changed. The page is up to date.",
+        "inUse": "Answers or ideas are linked to it. Close it instead."
+      },
+      "form": {
+        "newTitle": "New question or post",
+        "editTitle": "Edit",
+        "back": "Back to the list",
+        "kind": "Type",
+        "source": "Sender",
+        "title": "Title",
+        "titleHint": "The question or heading, {min} to {max} characters.",
+        "titleEn": "Title in English (optional)",
+        "body": "Text",
+        "bodyEn": "Text in English (optional)",
+        "answerType": "Answer type",
+        "options": "Answer options",
+        "optionsHint": "{min} to {max} options.",
+        "option": "Option {n}",
+        "optionEn": "Option {n} in English (optional)",
+        "addOption": "Add an option",
+        "removeOption": "Remove option {n}",
+        "scaleLow": "Text at 1 (optional)",
+        "scaleHigh": "Text at 5 (optional)",
+        "scaleLowEn": "Text at 1 in English (optional)",
+        "scaleHighEn": "Text at 5 in English (optional)",
+        "whatNext": "What happens next?",
+        "whatNextHint": "Say what the answers are used for. Can be changed after the question closes.",
+        "whatNextEn": "What happens next? in English (optional)",
+        "estSeconds": "Rough time in seconds (optional)",
+        "estHint": "Empty: {n} seconds.",
+        "opens": "Opens (optional)",
+        "opensHint": "Empty: when you publish.",
+        "closes": "Closes",
+        "closesInfo": "Shown until",
+        "date": "Date",
+        "time": "Time",
+        "save": "Save draft",
+        "saveChanges": "Save changes",
+        "savePublish": "Save and publish",
+        "english": "English shows for people who chose English. Empty: Swedish shows.",
+        "locked": {
+          "kind": "The type and answer type cannot change after publishing.",
+          "options": "The options are locked because the question already has answers. English can be added.",
+          "opens": "Already opened.",
+          "closes": "The question has closed. The dates do not change."
+        },
+        "fieldErrors": {
+          "kind": "Pick a type and an answer type.",
+          "source": "Pick a sender.",
+          "title": "The title needs {min} to {max} characters.",
+          "titleEn": "The English title can have at most {max} characters.",
+          "body": "The text can have at most {max} characters.",
+          "bodyEn": "The English text can have at most {max} characters.",
+          "options": "Write {min} to {max} different options in Swedish, at most {optionMax} characters each.",
+          "scale": "The texts at 1 and 5 can have at most {max} characters.",
+          "whatNext": "What happens next? can have at most {max} characters.",
+          "whatNextEn": "What happens next? in English can have at most {max} characters.",
+          "estSeconds": "Write a whole number from 1 to {max}.",
+          "opens": "Fill in both date and time, or leave both empty.",
+          "closes": "The closing must be in the future, after the opening and at most {days} days later."
+        },
+        "englishMissing": "English is missing, so the post is shown in Swedish to everyone."
+      },
+      "results": {
+        "title": "Results",
+        "back": "Back to the list",
+        "edit": "Edit",
+        "noAnswers": "No answers yet.",
+        "councilNote": "Answers to The youth council asks come in as ideas in the queue. {ideas} linked to the question.",
+        "infoNote": "A post has no answers.",
+        "texts": "Text answers",
+        "textsIntro": "Nobody can see who answered. Answers that look like they contain personal details are marked.",
+        "marked": "Marked: {rule}",
+        "newer": "Newer",
+        "older": "Older",
+        "hide": "Hide",
+        "hiddenTag": "Hidden: {reason}",
+        "hiddenNote": "Comment: {note}",
+        "unhide": "Show again"
+      },
+      "hideDialog": {
+        "title": "Hide text answer",
+        "note": "The answer is kept but shown as hidden here. The person who answered notices nothing. It is logged in Log, and only an admin can show it again.",
+        "confirm": "Hide the answer"
+      }
     }
   },
   "mergedTag": "Merged",
@@ -705,5 +880,20 @@
     "postAnyway": "Post anyway",
     "back": "Edit my idea",
     "votedToast": "Your vote is saved."
+  },
+  "resultsLater": "Results show when more people have answered.",
+  "resultsTooFew": "Too few people answered to show a result.",
+  "answered": "Answered",
+  "infoTag": "Info",
+  "sendingAnswer": "Sending…",
+  "answerErrors": {
+    "invalid": "Your answer could not be sent. Try again.",
+    "closed": "This question has closed.",
+    "empty": "Write a few words first.",
+    "signedOut": "Sign in to answer.",
+    "notAllowed": "This account cannot answer questions.",
+    "tooMany": "You have answered a lot in a short time. Wait a moment.",
+    "notConfigured": "Answering is not available right now.",
+    "generic": "Something went wrong. Try again."
   }
 }

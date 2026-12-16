@@ -147,6 +147,9 @@ export const holdRules = {
 export type HoldRule = (typeof holdRules.rules)[number];
 
 /* Reasons a moderator can pick when removing an idea (brief 5.8). Labels in i18n. */
+/* Reasons a moderator can pick when hiding a text answer to a poll (plan O4-3). Labels in i18n (removeReasons). */
+export const answerHideReasons = ["personal_details", "bullying", "hate", "other"] as const;
+
 export const removeReasons = ["personal_details", "bullying", "hate", "not_bromma", "duplicate", "other"] as const;
 
 /* Reasons a youth can pick when reporting an idea (decision Q8). Labels in i18n. Owner to confirm. */
@@ -277,3 +280,29 @@ export const storageKeys = {
 
 /* Estimated answer time per question type, in seconds, when a moderator leaves it empty. */
 export const defaultEstSeconds = { choice: 15, scale: 10, text: 60 } as const;
+
+/* Questions, polls and info posts (brief 5.10, 5.15 point 4, plan section O). The database checks the same limits. */
+export const posts = {
+  titleMin: 4,
+  titleMax: 140,
+  bodyMax: 600,
+  whatNextMax: 400,
+  optionsMin: 2,
+  optionsMax: 6,
+  optionMax: 80,
+  scaleLabelMax: 40,
+  /** "ca N sek" a moderator can enter. */
+  estSecondsMax: 600,
+  /** Latest deadline, counted from the opening. */
+  maxOpenDays: 120,
+  /** Default deadline for a new post, in days from today. */
+  defaultOpenDays: 7,
+  /** Text answers per page on the results page. */
+  textAnswersPageSize: 50,
+  /** Young people see the counts of a poll only once this many have answered (plan O4-1). */
+  resultsMinAnswers: 5,
+  /** Note a moderator may add when hiding a text answer. */
+  hideNoteMax: 300,
+  /** Answers a person may send per hour (each poll takes one answer only, this only stops scripts). */
+  answersPerHour: 60,
+};

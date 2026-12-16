@@ -4,6 +4,7 @@
  */
 
 import { categories, cycle, places, sources, type CategoryKey, type Locale, type SourceKey, type Status } from "@/config/app";
+import type { MyAnswer } from "@/lib/posts";
 
 /** User or moderator text with an optional English version. Swedish is shown when English is missing. */
 export type Text = { sv: string; en: string | null };
@@ -42,8 +43,8 @@ export type Question = {
   title: Text;
   answerType: "choice" | "scale" | "text" | null;
   options: Text[];
-  scaleLow: string | null;
-  scaleHigh: string | null;
+  scaleLow: Text | null;
+  scaleHigh: Text | null;
   whatNext: Text | null;
   estSeconds: number;
   /** Calendar days (Stockholm) until it closes. 0 means it closes today. Null when it has no deadline. */
@@ -51,9 +52,23 @@ export type Question = {
   closed: boolean;
   /**
    * Answer counts per option (choice) or per value 1 to 5 (scale).
-   * Only sent when the viewer may see results: the poll is closed (or, from phase 8, answered).
+   * Only sent when the viewer may see results: the poll is closed, or the viewer answered it.
    */
   results: number[] | null;
+  /** The person may see the results but too few have answered yet (plan O4-1). */
+  fewAnswers: boolean;
+  /** The signed-in person's own answer (null signed out or not answered). */
+  myAnswer: MyAnswer | null;
+  isSeed: boolean;
+};
+
+/** Info post (brief 5.10, Q28): pinned at the top of Frågor until it expires. No answer. */
+export type InfoPost = {
+  id: string;
+  source: SourceKey;
+  title: Text;
+  body: Text | null;
+  publishedAt: string;
   isSeed: boolean;
 };
 
@@ -85,6 +100,8 @@ export type YouthData = {
   /** Ideas the signed-in person has voted for (empty when signed out). */
   votedIds: string[];
   polls: Question[];
+  /** Info posts that have not expired, newest first. */
+  info: InfoPost[];
   events: EventItem[];
   madeIt: IdeaItem[];
   notNow: IdeaItem[];

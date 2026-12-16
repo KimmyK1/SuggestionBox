@@ -10,6 +10,7 @@ import {
   type SourceKey,
   type Status,
 } from "@/config/app";
+import { countsFrom, oneLanguage, shownResults, type MyAnswer } from "@/lib/posts";
 import { createAdminClient, createUserClient } from "@/server/db/client";
 import {
   calendarDaysBetween,
@@ -17,6 +18,7 @@ import {
   stockholmParts,
   type EventItem,
   type IdeaItem,
+  type InfoPost,
   type Question,
   type Text,
   type YouthData,
@@ -56,10 +58,14 @@ type PostRow = {
   source: string;
   title: string;
   title_en: string | null;
+  body: string | null;
+  body_en: string | null;
   answer_type: "choice" | "scale" | "text" | null;
   options: unknown;
   scale_low: string | null;
   scale_high: string | null;
+  scale_low_en: string | null;
+  scale_high_en: string | null;
   what_next: string | null;
   what_next_en: string | null;
   est_seconds: number | null;
@@ -82,6 +88,11 @@ type EventRow = {
 };
 
 type ResultRow = { post_id: string; value: number; answers: number };
+type MyAnswerRow = { post_id: string; choice_index: number | null; scale_value: number | null };
+
+export const postColumns =
+  "id, kind, source, title, title_en, body, body_en, answer_type, options, scale_low, scale_high, scale_low_en, " +
+  "scale_high_en, what_next, what_next_en, est_seconds, opens_at, closes_at, status, is_seed";
 
 export const ideaColumns =
   "id, short_id, title, description, category, place, status, status_reason, status_reason_en, council_reply, " +
@@ -115,7 +126,7 @@ export function toIdea(row: IdeaRow, rank?: RankRow): IdeaItem {
 }
 
 /** Options are stored as plain strings or as { sv, en } objects. */
-function toOptions(value: unknown): Text[] {
+export function toOptions(value: unknown): Text[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((o): Text[] => {
     if (typeof o === "string") return [{ sv: o, en: null }];
@@ -127,35 +138,55 @@ function toOptions(value: unknown): Text[] {
   });
 }
 
-function toQuestion(row: PostRow, now: Date, results: ResultRow[]): Question {
+function toMyAnswer(row: MyAnswerRow | undefined): MyAnswer | null {
+  if (!row) return null;
+  if (row.choice_index !== null) return { kind: "choice", value: row.choice_index };
+  if (row.scale_value !== null) return { kind: "scale", value: row.scale_value };
+  return { kind: "text" };
+}
+
+export function toQuestion(row: PostRow, now: Date, results: ResultRow[], mine?: MyAnswerRow): Question {
   const closed = row.status === "closed" || (row.closes_at !== null && new Date(row.closes_at) <= now);
   const options = toOptions(row.options);
-  let counts: number[] | null = null;
-  // Signed-out visitors see results only for closed polls (brief 5.10). Text answers are never public.
-  if (closed && (row.answer_type === "choice" || row.answer_type === "scale")) {
-    const size = row.answer_type === "scale" ? 5 : options.length;
-    const offset = row.answer_type === "scale" ? 1 : 0;
-    counts = Array.from({ length: size }, () => 0);
-    for (const r of results) {
-      if (r.post_id === row.id && r.value - offset >= 0 && r.value - offset < size) counts[r.value - offset] = r.answers;
-    }
-  }
-  return {
+  const myAnswer = toMyAnswer(mine);
+  // Counts show once the poll is closed or the person answered it (brief 5.10). The view only returns
+  // counts the viewer may see, so this only decides whether "no answers yet" is shown as zeros.
+  const counts =
+    closed || myAnswer
+      ? countsFrom(row.answer_type, options.length, results.filter((r) => r.post_id === row.id))
+      : null;
+  // Under posts.resultsMinAnswers answers nothing is sent, only that there are too few (plan O4-1).
+  const shown = shownResults(counts);
+  // One language per post (plan O4-5): Swedish throughout when any English text is missing.
+  return oneLanguage({
     id: row.id,
     kind: row.kind === "council_question" ? "council_question" : "poll",
     source: (sourceKeys.includes(row.source) ? row.source : "kom") as SourceKey,
     title: { sv: row.title, en: row.title_en || null },
     answerType: row.answer_type,
     options,
-    scaleLow: row.scale_low,
-    scaleHigh: row.scale_high,
+    scaleLow: text(row.scale_low, row.scale_low_en),
+    scaleHigh: text(row.scale_high, row.scale_high_en),
     whatNext: text(row.what_next, row.what_next_en),
     estSeconds: row.est_seconds ?? (row.answer_type ? defaultEstSeconds[row.answer_type] : defaultEstSeconds.choice),
     daysLeft: row.closes_at && !closed ? Math.max(0, calendarDaysBetween(now, row.closes_at)) : null,
     closed,
-    results: counts,
+    results: shown.results,
+    fewAnswers: shown.fewAnswers,
+    myAnswer,
     isSeed: row.is_seed,
-  };
+  });
+}
+
+function toInfo(row: PostRow): InfoPost {
+  return oneLanguage({
+    id: row.id,
+    source: (sourceKeys.includes(row.source) ? row.source : "kom") as SourceKey,
+    title: { sv: row.title, en: row.title_en || null },
+    body: text(row.body, row.body_en),
+    publishedAt: row.opens_at ?? "",
+    isSeed: row.is_seed,
+  });
 }
 
 function fail(what: string, error: { message: string } | null): never {
@@ -171,15 +202,12 @@ export async function getYouthData(): Promise<YouthData> {
   // Events from the start of today (Stockholm) stay under "På gång" until the day is over.
   const eventsFrom = new Date(now.getTime() - (Number(todayStart.hour) * 60 + Number(todayStart.minute)) * 60_000);
 
-  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds] = await Promise.all([
+  const [ideasRes, rankRes, postsRes, eventsRes, resultsRes, votedIds, myAnswers] = await Promise.all([
     db.from("public_ideas").select(ideaColumns).in("status", ["new", "done", "not_now"]).overrideTypes<IdeaRow[], { merge: false }>(),
     admin.rpc("cycle_ranking", { p_window: `${cycle.voteWindowMonths} months`, p_min_votes: cycle.minVotes }),
     db
       .from("public_posts")
-      .select(
-        "id, kind, source, title, title_en, answer_type, options, scale_low, scale_high, what_next, what_next_en, est_seconds, opens_at, closes_at, status, is_seed",
-      )
-      .in("kind", ["council_question", "poll"])
+      .select(postColumns)
       .order("opens_at", { ascending: false, nullsFirst: false })
       .overrideTypes<PostRow[], { merge: false }>(),
     db
@@ -190,6 +218,7 @@ export async function getYouthData(): Promise<YouthData> {
       .overrideTypes<EventRow[], { merge: false }>(),
     db.from("public_poll_results").select("post_id, value, answers").overrideTypes<ResultRow[], { merge: false }>(),
     getMyVoteIds(),
+    getMyAnswers(),
   ]);
 
   if (ideasRes.error || !ideasRes.data) fail("ideas", ideasRes.error);
@@ -212,7 +241,15 @@ export async function getYouthData(): Promise<YouthData> {
   const byChange = (a: IdeaItem, b: IdeaItem) =>
     (b.statusChangedAt ?? b.postedAt).localeCompare(a.statusChangedAt ?? a.postedAt);
 
-  const questions = postsRes.data.map((p) => toQuestion(p, now, resultsRes.data));
+  const mineById = new Map(myAnswers.map((a) => [a.post_id, a]));
+  const questions = postsRes.data
+    .filter((p) => p.kind !== "info")
+    .map((p) => toQuestion(p, now, resultsRes.data, mineById.get(p.id)));
+  // Info posts stay pinned until their "Visas till" (decision Q28).
+  const info = postsRes.data
+    .filter((p) => p.kind === "info" && p.status === "published" && (!p.closes_at || new Date(p.closes_at) > now))
+    .map(toInfo)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const councilQuestion = questions.find((q) => q.kind === "council_question" && !q.closed) ?? null;
   const polls = questions
     .filter((q) => q.kind === "poll")
@@ -239,6 +276,7 @@ export async function getYouthData(): Promise<YouthData> {
     councilQuestion,
     competing,
     polls,
+    info,
     events,
     votedIds,
     madeIt: rows.filter((r) => r.status === "done").map((r) => toIdea(r)).sort(byChange),
@@ -259,6 +297,21 @@ export async function getMyVoteIds(): Promise<string[]> {
       return [];
     }
     return data.map((v) => v.idea_id);
+  } catch {
+    return [];
+  }
+}
+
+/** The signed-in person's answers (which polls, and the option or value; never the text). Signed out: none. */
+async function getMyAnswers(): Promise<MyAnswerRow[]> {
+  try {
+    const db = await createUserClient();
+    const { data, error } = await db
+      .from("my_answers")
+      .select("post_id, choice_index, scale_value")
+      .overrideTypes<MyAnswerRow[], { merge: false }>();
+    if (error || !data) return [];
+    return data;
   } catch {
     return [];
   }

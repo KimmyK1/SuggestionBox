@@ -115,6 +115,8 @@ export function IdeasPreviewScreen() {
               daysLeft: 3,
               closed: false,
               results: null,
+              fewAnswers: false,
+              myAnswer: null,
               isSeed: false,
             }}
             onClose={noop}

@@ -31,7 +31,7 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
   const { t, locale } = useI18n();
 
   const actionLabel = (action: string) =>
-    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1 }
+    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1, post_create: 1, post_edit: 1, post_publish: 1, post_close: 1, post_unschedule: 1, post_delete: 1, answer_hide: 1, answer_unhide: 1 }
       ? t(`mod.log.actions.${action}` as Parameters<typeof t>[0])
       : action;
 

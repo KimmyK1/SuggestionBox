@@ -65,6 +65,33 @@ describe("moderator server actions", () => {
   });
 });
 
+describe("moderator post actions (Frågor och inlägg)", () => {
+  const source = read("server/moderator/postActions.ts");
+  const actions = exportedFunctions(source);
+  const adminOnly = ["unhideAnswer"];
+  it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
+  it("has the expected actions", () =>
+    expect(actions.map((a) => a.name).sort()).toEqual(["closePost", "deletePost", "hideAnswer", "publishPost", "savePost", "unhideAnswer"]));
+  it.each(actions.map((a) => [a.name, a.body] as const))("%s checks the role before anything else", (name, body) => {
+    const firstLine = body.split("\n").find((line, n) => n > 0 && line.trim() !== "")?.trim();
+    expect(firstLine).toBe(
+      adminOnly.includes(name) ? "const staff = await requireStaffAction({ admin: true });" : "const staff = await requireStaffAction();",
+    );
+    expect(body).toContain('if (!staff) return { ok: false, error: "session" };');
+  });
+  it("passes the checked account to the database", () => {
+    for (const { body } of actions) expect(body).toContain("p_actor: staff.userId");
+  });
+});
+
+describe("youth answers", () => {
+  const source = read("server/posts/actions.ts");
+  it("verify the youth account and never take a user id from the client", () => {
+    expect(source).toContain("await youthAccount()");
+    expect(source).toContain("p_user: account.userId");
+  });
+});
+
 describe("moderator sign-in actions", () => {
   const source = read("server/moderator/authActions.ts");
   const actions = exportedFunctions(source);

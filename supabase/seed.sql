@@ -1,7 +1,7 @@
 -- Hear Me Out (Bromma): SEED DATA for development and demos.
 -- Content comes from the design file (Version A). Every row is marked is_seed = true,
 -- and development builds label it "Exempelinnehåll" in the app.
--- Run after schema.sql. Do not run in production.
+-- Run after schema.sql (or after the update files up to phase-8.sql). Do not run in production.
 --
 -- Votes and answers are inserted without a user (user_id null), the same way votes from deleted
 -- accounts are stored. They count, once each, without fake accounts.
@@ -26,34 +26,53 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Council question and polls (design objects T.q and QS)
 -- ---------------------------------------------------------------------------
-insert into public.posts (id, kind, source, title, body, answer_type, options, scale_low, scale_high, what_next, est_seconds, opens_at, closes_at, status, is_seed) values
+-- Every sample post has all its English texts, so the English app shows them in English (plan O4-5).
+insert into public.posts (id, kind, source, title, title_en, answer_type, options, scale_low, scale_low_en, scale_high,
+  scale_high_en, what_next, what_next_en, est_seconds, opens_at, closes_at, status, is_seed) values
   ('00000000-0000-4000-a000-000000000001', 'council_question', 'council',
-   'Vad saknas i Bromma på helgerna?', null, null, null, null, null, null, null,
+   'Vad saknas i Bromma på helgerna?', 'What is missing in Bromma at weekends?',
+   null, null, null, null, null, null, null, null, null,
    now() - interval '4 days', pg_temp.sthlm(3, '23:59'), 'published', true),
   ('00000000-0000-4000-a000-000000000011', 'poll', 'kom',
-   'Var känner du dig otrygg i Bromma på kvällen?', null, 'choice',
-   '["Brommaplan", "Vid busshållplatser", "I parker", "På vägen hem från skolan", "Ingenstans"]'::jsonb, null, null,
-   'Svaren används när stadsdelen planerar ny belysning 2027.', 30,
+   'Var känner du dig otrygg i Bromma på kvällen?', 'Where do you feel unsafe in Bromma in the evening?', 'choice',
+   '[{"sv": "Brommaplan", "en": "Brommaplan"}, {"sv": "Vid busshållplatser", "en": "At bus stops"},
+     {"sv": "I parker", "en": "In parks"}, {"sv": "På vägen hem från skolan", "en": "On the way home from school"},
+     {"sv": "Ingenstans", "en": "Nowhere"}]'::jsonb,
+   null, null, null, null,
+   'Svaren används när stadsdelen planerar ny belysning 2027.',
+   'The answers are used when the district plans new street lighting in 2027.', 30,
    now() - interval '9 days', pg_temp.sthlm(5, '23:59'), 'published', true),
   ('00000000-0000-4000-a000-000000000012', 'poll', 'fg',
-   'Vilka kvällar vill du att fritidsgården har öppet längre?', null, 'choice',
-   '["Vardagar", "Fredagar", "Lördagar", "Söndagar"]'::jsonb, null, null,
-   'Personalen bestämmer nya öppettider i januari.', 15,
+   'Vilka kvällar vill du att fritidsgården har öppet längre?', 'Which evenings should the youth centre stay open later?', 'choice',
+   '[{"sv": "Vardagar", "en": "Weekdays"}, {"sv": "Fredagar", "en": "Fridays"},
+     {"sv": "Lördagar", "en": "Saturdays"}, {"sv": "Söndagar", "en": "Sundays"}]'::jsonb,
+   null, null, null, null,
+   'Personalen bestämmer nya öppettider i januari.', 'The staff decide the new opening hours in January.', 15,
    now() - interval '11 days', pg_temp.sthlm(3, '23:59'), 'published', true),
   ('00000000-0000-4000-a000-000000000013', 'poll', 'pol',
-   'Hur viktigt är det för dig med fler gratis aktiviteter på helger?', null, 'scale', null,
-   'Inte viktigt', 'Jätteviktigt',
-   'Svaren tas med till stadsdelsnämndens möte i februari.', 10,
+   'Hur viktigt är det för dig med fler gratis aktiviteter på helger?', 'How important are more free activities at weekends to you?',
+   'scale', null, 'Inte viktigt', 'Not important', 'Jätteviktigt', 'Very important',
+   'Svaren tas med till stadsdelsnämndens möte i februari.', 'The answers are taken to the district committee meeting in February.', 10,
    now() - interval '6 days', pg_temp.sthlm(8, '23:59'), 'published', true),
   ('00000000-0000-4000-a000-000000000014', 'poll', 'kom',
-   'Vad skulle få dig att testa en aktivitet du aldrig gjort förut?', null, 'text', null, null, null,
-   'Vi läser alla svar och sammanfattar dem på ungdomsrådets nästa möte.', 60,
+   'Vad skulle få dig att testa en aktivitet du aldrig gjort förut?', 'What would make you try an activity you have never done before?',
+   'text', null, null, null, null, null,
+   'Vi läser alla svar och sammanfattar dem på ungdomsrådets nästa möte.',
+   'We read every answer and sum them up at the next youth council meeting.', 60,
    now() - interval '4 days', pg_temp.sthlm(10, '23:59'), 'published', true),
   ('00000000-0000-4000-a000-000000000015', 'poll', 'fg',
-   'Gamingturnering eller filmkväll i december?', null, 'choice',
-   '["Gamingturnering", "Filmkväll"]'::jsonb, null, null,
-   'Det blev gamingturnering, fredag 11 december på Mariehäll.', 10,
+   'Gamingturnering eller filmkväll i december?', 'Gaming tournament or film night in December?', 'choice',
+   '[{"sv": "Gamingturnering", "en": "Gaming tournament"}, {"sv": "Filmkväll", "en": "Film night"}]'::jsonb,
+   null, null, null, null,
+   'Det blev gamingturnering, fredag 11 december på Mariehäll.', 'It is a gaming tournament, Friday 11 December at Mariehäll.', 10,
    now() - interval '20 days', now() - interval '2 days', 'closed', true);
+
+-- Info post (phase 8): pinned at the top of Frågor until it expires.
+insert into public.posts (id, kind, source, title, title_en, body, body_en, opens_at, closes_at, status, is_seed) values
+  ('00000000-0000-4000-a000-000000000021', 'info', 'fg',
+   'Fritidsgården har julstängt 24 till 26 december', 'The youth centre is closed 24 to 26 December',
+   'Vi öppnar igen fredag 27 december klockan 15. God jul!', 'We open again on Friday 27 December at 3 pm. Merry Christmas!',
+   now() - interval '1 day', pg_temp.sthlm(12, '23:59'), 'published', true);
 
 -- Poll answers (aggregated counts from the design, inserted as unlinked rows).
 insert into public.answers (post_id, choice_index, created_at)

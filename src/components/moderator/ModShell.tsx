@@ -28,6 +28,7 @@ export function ModShell({
   const path = usePathname();
   const items: { href: string; label: string; icon: IconName; badge?: number }[] = [
     { href: moderatorPaths.queue, label: t("mod.nav.queue"), icon: "check", badge: queueTotal },
+    { href: moderatorPaths.posts, label: t("mod.nav.posts"), icon: "q" },
     { href: moderatorPaths.log, label: t("mod.nav.log"), icon: "vote" },
     ...(role === "admin" ? [{ href: moderatorPaths.admin, label: t("mod.nav.admin"), icon: "lock" as const }] : []),
   ];

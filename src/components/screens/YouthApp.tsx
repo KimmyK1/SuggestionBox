@@ -38,6 +38,8 @@ import { emptyDraft, type IdeaDraft, type MyIdea } from "@/lib/ideas";
 import { signedOutViewer } from "@/lib/auth";
 import { getMyIdeas } from "@/server/ideas/actions";
 import { castVote, removeVote } from "@/server/votes/actions";
+import { answerQuestion } from "@/server/posts/actions";
+import { questionBadge, withLocalAnswer, type AnswerInput, type AnswerResult, type LocalAnswers } from "@/lib/posts";
 import { hasVoted, pendingOverrides, withOwnVote, type VoteOverrides, type VoteResult } from "@/lib/votes";
 
 /*
@@ -96,6 +98,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   if (votes.base !== serverVoted) setVotes({ base: serverVoted, over: pendingOverrides(serverVoted, votes.over) });
   const voteOverrides = votes.base === serverVoted ? votes.over : pendingOverrides(serverVoted, votes.over);
   const refreshTimer = useRef(0);
+  /* Poll answers sent in this visit (brief 5.10), shown at once and kept until the loaded data has them. */
+  const [localAnswers, setLocalAnswers] = useState<LocalAnswers>({});
 
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -205,6 +209,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     (next: Viewer) => {
       setViewer(next);
       setMyIdeas(null); // the list belongs to the person who was signed in
+      setLocalAnswers({});
       viewerRef.current = next;
       if (next.needsConsent) {
         showTop({ kind: "consent" });
@@ -226,6 +231,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         setViewer(result.viewer);
         setMyIdeas(null); // the list belongs to the person who was signed in
         setVotes((v) => ({ ...v, over: {} }));
+        setLocalAnswers({});
         toast(t("auth.signedOutToast"));
         router.refresh();
       } else toast(t(`auth.errors.${result.error}`));
@@ -239,6 +245,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       hideTop();
       hideSheet();
       setVotes((v) => ({ ...v, over: {} }));
+      setLocalAnswers({});
       toast(t("auth.deletedToast"));
       router.refresh();
     },
@@ -327,6 +334,29 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   }, [setVote]);
   const voted = useCallback((id: string) => hasVoted(id, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
   const live = useCallback((idea: IdeaItem) => withOwnVote(idea, serverVoted, voteOverrides), [serverVoted, voteOverrides]);
+
+  /* Poll answers (brief 5.10, plan O1-14 to O1-17). */
+  const submitRef = useRef<(q: Question, input: AnswerInput) => Promise<AnswerResult>>(async () => ({ ok: false, error: "generic" }));
+  const submitAnswer = useCallback(
+    async (q: Question, input: AnswerInput): Promise<AnswerResult> => {
+      const result: AnswerResult = await answerQuestion(input).catch(() => ({ ok: false, error: "generic" }) as const);
+      if (result.ok) {
+        setLocalAnswers((a) => ({ ...a, [q.id]: { myAnswer: result.myAnswer, results: result.results, fewAnswers: result.fewAnswers } }));
+        router.refresh(); // the badge, the lists and the results for everyone else who answered
+      } else if (result.error === "signedOut") signInAgain(() => void submitRef.current(q, input));
+      else if (result.error === "closed") router.refresh();
+      return result;
+    },
+    [router, signInAgain],
+  );
+  useEffect(() => {
+    submitRef.current = submitAnswer;
+  }, [submitAnswer]);
+  const polls = useMemo(() => data.polls.map((q) => withLocalAnswer(q, localAnswers)), [data.polls, localAnswers]);
+  const latestQuestion = useCallback(
+    (q: Question) => polls.find((p) => p.id === q.id) ?? withLocalAnswer(q, localAnswers),
+    [polls, localAnswers],
+  );
 
   /* Duplicate hint (decision Q9): a vote for a similar idea instead of posting. */
   const voteInstead = useCallback((idea: IdeaItem) => setVote(idea, true), [setVote]);
@@ -434,7 +464,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         return t("report.title");
     }
   };
-  const openQuestions = data.polls.filter((q) => !q.closed).length;
+  const openQuestions = questionBadge(polls);
 
   const value = useMemo<YouthContextValue>(
     () => ({
@@ -447,6 +477,9 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       covered,
       openDetail,
       openQuestion: (question) => showSheet({ kind: "question", question }),
+      polls,
+      latestQuestion,
+      submitAnswer,
       openSettings: () => showSheet({ kind: "settings" }),
       openEvent,
       eventFocus,
@@ -472,7 +505,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       live,
       setVote,
     }),
-    [voted, live, setVote, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
+    [voted, live, setVote, polls, latestQuestion, submitAnswer, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (

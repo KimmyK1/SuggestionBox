@@ -27,6 +27,7 @@ import type {
 } from "@/lib/moderator";
 import { createAdminClient } from "@/server/db/client";
 import { anonymousHandle, type StaffContext } from "./guard";
+import { postTitles } from "./postsData";
 
 /*
  * Data for the moderator pages. Read with the secret key, so every function takes the StaffContext that
@@ -240,13 +241,15 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
       ...merges.flatMap((m) => [m.main_idea_id, ...m.idea_ids]),
     ]),
   ];
-  const [staffRes, ideasRes] = await Promise.all([
+  const postIds = [...new Set(rows.filter((r) => r.target_type === "post" && r.target_id).map((r) => r.target_id as string))];
+  const [staffRes, ideasRes, posts] = await Promise.all([
     staffIds.length
       ? db.from("profiles").select("id, display_name").in("id", staffIds).overrideTypes<{ id: string; display_name: string | null }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
     ideaIds.length
       ? db.from("ideas").select("id, title, short_id").in("id", ideaIds).overrideTypes<{ id: string; title: string; short_id: string }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
+    postTitles(postIds),
   ]);
   if (staffRes.error) fail("log names", staffRes.error);
   if (ideasRes.error) fail("log ideas", ideasRes.error);
@@ -259,16 +262,19 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
     entries: rows.map((r) => {
       const idea = r.target_type === "idea" && r.target_id ? ideas.get(r.target_id) : undefined;
       const staffName = r.target_type === "staff" && r.target_id ? (names.get(r.target_id) ?? null) : null;
+      // A deleted post's title is only in its log row (kept 30 days, like edited idea text).
+      const isPost = r.target_type === "post";
+      const postTitle = isPost && r.target_id ? (posts.get(r.target_id) ?? parseBefore(r.before_text)?.title ?? null) : null;
       return {
         id: r.id,
         createdAt: r.created_at,
         actorName: r.actor_id ? (names.get(r.actor_id) ?? null) : null,
         action: r.action,
         targetType: r.target_type,
-        targetLabel: idea?.title ?? staffName,
+        targetLabel: idea?.title ?? staffName ?? postTitle,
         targetShortId: idea?.short_id ?? null,
         reason: r.reason,
-        before: parseBefore(r.before_text),
+        before: isPost ? null : parseBefore(r.before_text),
         mergeTitles: (() => {
           const m = r.target_type === "merge" && r.target_id ? mergeById.get(r.target_id) : undefined;
           return m ? [m.main_idea_id, ...m.idea_ids].map((id) => ideas.get(id)?.title ?? "?") : null;

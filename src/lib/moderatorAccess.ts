@@ -10,6 +10,7 @@ export const moderatorPaths = {
   queue: "/moderator/ko",
   log: "/moderator/logg",
   admin: "/moderator/admin",
+  posts: "/moderator/fragor",
 } as const;
 
 export type StaffRole = "moderator" | "admin";

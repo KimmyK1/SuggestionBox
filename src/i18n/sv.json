@@ -433,7 +433,8 @@
     "nav": {
       "queue": "Kö",
       "log": "Logg",
-      "admin": "Admin"
+      "admin": "Admin",
+      "posts": "Frågor och inlägg"
     },
     "signOut": "Logga ut",
     "roles": {
@@ -606,7 +607,15 @@
         "reactivate": "Aktiverade",
         "merge": "Slog ihop",
         "dismiss_merge": "Avfärdade förslag",
-        "undo_merge": "Ångrade sammanslagning"
+        "undo_merge": "Ångrade sammanslagning",
+        "post_create": "Skapade fråga eller inlägg",
+        "post_edit": "Ändrade fråga eller inlägg",
+        "post_publish": "Publicerade",
+        "post_close": "Stängde",
+        "post_unschedule": "Gjorde till utkast",
+        "post_delete": "Tog bort fråga eller inlägg",
+        "answer_hide": "Dolde ett textsvar",
+        "answer_unhide": "Visade ett textsvar igen"
       },
       "kept": "Behölls",
       "merged": "Ihopslagna"
@@ -693,6 +702,172 @@
       "title": "Ångra sammanslagning",
       "body": "Idéerna blir egna idéer igen med sina egna röster. En ändrad text på idén som behölls ändras inte tillbaka.",
       "confirm": "Ångra sammanslagningen"
+    },
+    "posts": {
+      "title": "Frågor och inlägg",
+      "intro": "Frågor från Ungdomsrådet, enkäter och info till ungdomarna. Allt syns i appen under Frågor, och Ungdomsrådet undrar visas först bland idékorten.",
+      "tabsLabel": "Visa",
+      "tabs": {
+        "active": "Aktiva",
+        "drafts": "Utkast",
+        "closed": "Stängda"
+      },
+      "empty": {
+        "active": "Inga aktiva frågor eller inlägg.",
+        "drafts": "Inga utkast.",
+        "closed": "Inget stängt än."
+      },
+      "new": "Ny fråga eller inlägg",
+      "columns": {
+        "title": "Rubrik",
+        "kind": "Typ",
+        "status": "Status",
+        "dates": "Öppen",
+        "answers": "Svar",
+        "actions": "Åtgärder"
+      },
+      "kinds": {
+        "council_question": "Ungdomsrådet undrar",
+        "poll": "Enkät",
+        "info": "Info"
+      },
+      "kindHints": {
+        "council_question": "Ungdomarna svarar med en idé. Visas först bland idékorten.",
+        "poll": "Ungdomarna svarar i appen. Resultaten visas när de har svarat.",
+        "info": "Bara text, inget svar. Ligger överst under Frågor."
+      },
+      "answerTypes": {
+        "choice": "Ett val",
+        "scale": "Skala 1 till 5",
+        "text": "Kort text"
+      },
+      "phases": {
+        "draft": "Utkast",
+        "scheduled": "Schemalagd",
+        "open": "Öppen",
+        "closed": "Stängd"
+      },
+      "ideasN_one": "{n} idé",
+      "ideasN_other": "{n} idéer",
+      "sample": "Exempelinnehåll",
+      "noDate": "Ingen tid",
+      "until": "till {date}",
+      "from": "från {date}",
+      "actions": {
+        "edit": "Redigera",
+        "publish": "Publicera",
+        "close": "Stäng",
+        "unschedule": "Gör till utkast",
+        "delete": "Ta bort",
+        "results": "Resultat"
+      },
+      "done": {
+        "saved": "Sparat.",
+        "published": "Publicerat.",
+        "closed": "Stängt.",
+        "unscheduled": "Tillbaka som utkast.",
+        "deleted": "Borttaget.",
+        "hidden": "Svaret är dolt.",
+        "unhidden": "Svaret visas igen."
+      },
+      "closeDialog": {
+        "title": "Stäng {title}?",
+        "body": "Ingen kan svara efter det, och resultaten visas för alla som öppnar frågan. En stängd fråga går inte att öppna igen.",
+        "bodyInfo": "Inlägget försvinner från Frågor i appen.",
+        "confirm": "Stäng"
+      },
+      "deleteDialog": {
+        "title": "Ta bort {title}?",
+        "body": "Det går inte att ångra. Titeln sparas i loggen i 30 dagar.",
+        "confirm": "Ta bort"
+      },
+      "errors": {
+        "dates": "Kontrollera datumen: stängningen ska vara i framtiden, efter öppningen och högst {days} dagar senare.",
+        "locked": "Det här går inte att ändra längre. Sidan är uppdaterad.",
+        "inUse": "Det finns svar eller idéer kopplade hit. Stäng den i stället."
+      },
+      "form": {
+        "newTitle": "Ny fråga eller inlägg",
+        "editTitle": "Redigera",
+        "back": "Till listan",
+        "kind": "Typ",
+        "source": "Avsändare",
+        "title": "Rubrik",
+        "titleHint": "Frågan eller rubriken, {min} till {max} tecken.",
+        "titleEn": "Rubrik på engelska (valfritt)",
+        "body": "Text",
+        "bodyEn": "Text på engelska (valfritt)",
+        "answerType": "Svarstyp",
+        "options": "Svarsalternativ",
+        "optionsHint": "{min} till {max} alternativ.",
+        "option": "Alternativ {n}",
+        "optionEn": "Alternativ {n} på engelska (valfritt)",
+        "addOption": "Lägg till alternativ",
+        "removeOption": "Ta bort alternativ {n}",
+        "scaleLow": "Text vid 1 (valfritt)",
+        "scaleHigh": "Text vid 5 (valfritt)",
+        "scaleLowEn": "Text vid 1 på engelska (valfritt)",
+        "scaleHighEn": "Text vid 5 på engelska (valfritt)",
+        "whatNext": "Vad händer sen?",
+        "whatNextHint": "Berätta vad svaren används till. Kan ändras efter att frågan har stängt.",
+        "whatNextEn": "Vad händer sen? på engelska (valfritt)",
+        "estSeconds": "Ungefärlig tid i sekunder (valfritt)",
+        "estHint": "Tomt: {n} sekunder.",
+        "opens": "Öppnar (valfritt)",
+        "opensHint": "Tomt: när du publicerar.",
+        "closes": "Stänger",
+        "closesInfo": "Visas till",
+        "date": "Datum",
+        "time": "Tid",
+        "save": "Spara utkast",
+        "saveChanges": "Spara ändringar",
+        "savePublish": "Spara och publicera",
+        "english": "Engelska visas för den som valt English. Tomt: svenska visas.",
+        "locked": {
+          "kind": "Typen och svarstypen kan inte ändras efter publicering.",
+          "options": "Alternativen är låsta eftersom frågan redan har svar. Engelska kan läggas till.",
+          "opens": "Har redan öppnat.",
+          "closes": "Frågan har stängt. Datumen ändras inte."
+        },
+        "fieldErrors": {
+          "kind": "Välj typ och svarstyp.",
+          "source": "Välj avsändare.",
+          "title": "Rubriken ska ha {min} till {max} tecken.",
+          "titleEn": "Rubriken på engelska får ha högst {max} tecken.",
+          "body": "Texten får ha högst {max} tecken.",
+          "bodyEn": "Texten på engelska får ha högst {max} tecken.",
+          "options": "Skriv {min} till {max} olika alternativ på svenska, högst {optionMax} tecken var.",
+          "scale": "Texterna vid 1 och 5 får ha högst {max} tecken.",
+          "whatNext": "Vad händer sen? får ha högst {max} tecken.",
+          "whatNextEn": "Vad händer sen? på engelska får ha högst {max} tecken.",
+          "estSeconds": "Skriv ett heltal från 1 till {max}.",
+          "opens": "Fyll i både datum och tid, eller lämna båda tomma.",
+          "closes": "Stängningen ska vara i framtiden, efter öppningen och högst {days} dagar senare."
+        },
+        "englishMissing": "Engelska saknas, inlägget visas på svenska för alla."
+      },
+      "results": {
+        "title": "Resultat",
+        "back": "Till listan",
+        "edit": "Redigera",
+        "noAnswers": "Inga svar än.",
+        "councilNote": "Svar på Ungdomsrådet undrar kommer in som idéer i kön. {ideas} har kopplats till frågan.",
+        "infoNote": "Ett inlägg har inga svar.",
+        "texts": "Textsvar",
+        "textsIntro": "Ingen kan se vem som har svarat. Svar som ser ut att innehålla personuppgifter är markerade.",
+        "marked": "Markerad: {rule}",
+        "newer": "Nyare",
+        "older": "Äldre",
+        "hide": "Dölj",
+        "hiddenTag": "Dolt: {reason}",
+        "hiddenNote": "Kommentar: {note}",
+        "unhide": "Visa igen"
+      },
+      "hideDialog": {
+        "title": "Dölj textsvar",
+        "note": "Svaret sparas men visas som dolt här. Den som svarade märker ingenting. Det loggas i Logg, och bara en admin kan visa det igen.",
+        "confirm": "Dölj svaret"
+      }
     }
   },
   "mergedTag": "Ihopslagen",
@@ -705,5 +880,20 @@
     "postAnyway": "Posta ändå",
     "back": "Ändra min idé",
     "votedToast": "Din röst är sparad."
+  },
+  "resultsLater": "Resultatet visas när fler har svarat.",
+  "resultsTooFew": "För få svarade för att visa ett resultat.",
+  "answered": "Besvarad",
+  "infoTag": "Info",
+  "sendingAnswer": "Skickar…",
+  "answerErrors": {
+    "invalid": "Det gick inte att skicka svaret. Försök igen.",
+    "closed": "Frågan har stängt.",
+    "empty": "Skriv några ord först.",
+    "signedOut": "Logga in för att svara.",
+    "notAllowed": "Det här kontot kan inte svara på frågor.",
+    "tooMany": "Du har svarat på många frågor på kort tid. Vänta en stund.",
+    "notConfigured": "Det går inte att svara just nu.",
+    "generic": "Något gick fel. Försök igen."
   }
 }

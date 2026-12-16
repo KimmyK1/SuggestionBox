@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { Viewer } from "@/lib/auth";
 import type { MyIdea } from "@/lib/ideas";
 import type { IdeaItem, Question, YouthData } from "@/lib/youth";
+import type { AnswerInput, AnswerResult } from "@/lib/posts";
 
 export type Tab = "vote" | "questions" | "events" | "mine";
 export type VoteMode = "deck" | "board";
@@ -53,6 +54,15 @@ export type YouthContextValue = {
   covered: boolean;
   openDetail: (idea: IdeaItem, options?: { fromUrl?: boolean }) => void;
   openQuestion: (question: Question) => void;
+  /** Polls with the answers given in this visit (until the loaded data has them). */
+  polls: Question[];
+  /** The newest version of a question: with the person's answer and results once given. */
+  latestQuestion: (question: Question) => Question;
+  /**
+   * Sends a poll answer for the signed-in person (brief 5.10). If the session has ended, sign-in opens and the
+   * answer is sent afterwards. Call only when signed in; use whenSignedIn around it.
+   */
+  submitAnswer: (question: Question, input: AnswerInput) => Promise<AnswerResult>;
   /** Closes any sheet and shows this event in Events, På gång ("Se eventet" in the idea detail). */
   openEvent: (eventId: string) => void;
   /** The event that openEvent asked Events to scroll to, until the card has done it. */
