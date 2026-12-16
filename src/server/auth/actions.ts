@@ -6,6 +6,7 @@ import { signedOutViewer, type AuthError, type AuthResult } from "@/lib/auth";
 import { createAdminClient, createUserClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
 import { clientIp, takeRateLimit } from "./rateLimit";
+import { clearSharedCookies, isSharedRequest, startSharedSignIn } from "./shared";
 import { currentUser, hasConsent, viewerFor } from "./viewer";
 
 /*
@@ -82,15 +83,18 @@ export async function requestCode(input: { email: string; locale: string }): Pro
   }
 }
 
-export async function verifyCode(input: { email: string; code: string }): Promise<AuthResult> {
+/** shared: the "Delad enhet" switch on the sign-in sheet (plan U4). */
+export async function verifyCode(input: { email: string; code: string; shared?: boolean }): Promise<AuthResult> {
   const email = emailSchema.safeParse(input.email);
   const code = codeSchema.safeParse(input.code);
   if (!email.success) return fail("invalidEmail");
   if (!code.success) return fail("badCode");
   if (!hasSupabaseEnv()) return fail("notConfigured");
 
+  const shared = input.shared === true;
+
   try {
-    const supabase = await createUserClient();
+    const supabase = await createUserClient({ shared });
     const { data, error } = await supabase.auth.verifyOtp({ email: email.data, token: code.data, type: "email" });
     if (error || !data.user) {
       if (error?.status === 429) return fail("tooMany");
@@ -103,7 +107,8 @@ export async function verifyCode(input: { email: string; code: string }): Promis
       .from("profiles")
       .update({ session_started_at: now, last_active_at: now })
       .eq("id", data.user.id);
-    return { ok: true, viewer: await viewerFor(data.user.id, data.user.email) };
+    await startSharedSignIn(shared);
+    return { ok: true, viewer: await viewerFor(data.user.id, data.user.email, shared) };
   } catch (error) {
     logAuthError("verify code", error);
     return fail("generic");
@@ -124,11 +129,11 @@ export async function acceptConsent(input: { ageConfirmed: boolean; locale: stri
         privacy_consent_version: privacy.consentVersion,
         privacy_consent_at: now,
         locale: localeSchema.catch("sv").parse(input.locale),
-        theme: themeSchema.catch("light").parse(input.theme),
+        theme: themeSchema.catch("dark").parse(input.theme),
       })
       .eq("id", current.user.id);
     if (error) throw error;
-    return { ok: true, viewer: await viewerFor(current.user.id, current.user.email) };
+    return { ok: true, viewer: await viewerFor(current.user.id, current.user.email, await isSharedRequest()) };
   } catch (error) {
     logAuthError("consent", error);
     return fail("generic");
@@ -150,6 +155,7 @@ export async function cancelConsent(): Promise<AuthResult> {
       .eq("id", current.user.id)
       .maybeSingle();
     await current.supabase.auth.signOut({ scope: "local" });
+    await clearSharedCookies();
     // Only a youth account is ever deleted here; staff accounts have no consent and must never be deleted this way.
     if (profile && profile.role === "youth" && !profile.privacy_consent_at && !hasConsent(profile)) {
       await deleteYouthAccount(current.user.id);
@@ -165,6 +171,7 @@ export async function signOut(): Promise<AuthResult> {
   try {
     const current = await currentUser();
     if (current) await current.supabase.auth.signOut({ scope: "local" });
+    await clearSharedCookies();
     return { ok: true, viewer: signedOutViewer };
   } catch (error) {
     logAuthError("sign out", error);
@@ -185,6 +192,7 @@ export async function deleteAccount(): Promise<AuthResult> {
     // Staff accounts are deactivated by an admin (brief 5.15), never deleted from the youth app.
     if (!(await isYouth(id))) return fail("generic");
     await current.supabase.auth.signOut({ scope: "local" });
+    await clearSharedCookies();
     if (!(await deleteYouthAccount(id))) throw new Error("account was not deleted");
     return { ok: true, viewer: signedOutViewer };
   } catch (error) {

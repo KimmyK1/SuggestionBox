@@ -7,6 +7,7 @@ import { CodeSheet } from "./CodeSheet";
 import { ConsentSheet } from "./ConsentSheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { SignInSheet } from "./SignInSheet";
+import { AppHeader, SharedWarning } from "@/components/youth/Chrome";
 
 /*
  * Development only (/dev/sign-in): the new sign-in screens side by side, for review before polishing.
@@ -48,6 +49,13 @@ export function SignInPreviewScreen() {
         <Frame label={`4. ${t("auth.deleteTitle")}`}>
           <DeleteAccountSheet onClose={noop} onDeleted={noop} />
         </Frame>
+        <figure className="m-0">
+          <figcaption className="mb-2 text-label text-muted">5. {t("auth.shared")} (phase 14): header and warning</figcaption>
+          <div className="relative h-[260px] w-[390px] overflow-hidden rounded-[24px] border border-line bg-bg">
+            <AppHeader onSettings={noop} onSharedSignOut={noop} />
+            <SharedWarning secondsLeft={42} />
+          </div>
+        </figure>
       </div>
     </main>
   );

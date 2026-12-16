@@ -9,11 +9,11 @@ import { InfoBox } from "@/components/ui/Boxes";
 import { Button } from "@/components/ui/Button";
 import { Counter } from "@/components/ui/Fields";
 import { Icon } from "@/components/ui/Icon";
-import { Option, ScaleButtons } from "@/components/ui/Option";
+import { CheckOption, Option, ScaleButtons } from "@/components/ui/Option";
 import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
 import { useYouth } from "@/components/youth/YouthContext";
 import { charCount } from "@/lib/ideas";
-import { percentages, type AnswerInput } from "@/lib/posts";
+import { answerPicked, resultShares, type AnswerInput } from "@/lib/posts";
 import { pick, sourceOf, type Question } from "@/lib/youth";
 import { useClosesText } from "./QuestionsScreen";
 
@@ -21,6 +21,7 @@ import { useClosesText } from "./QuestionsScreen";
  * Question sheet (brief 5.10). Open and not answered: the answer controls, the privacy line and Skicka svar
  * (sign-in first when needed). Answered: the thank-you box and, for choice and scale polls, the result bars with
  * the person's own answer marked (plan O1-17). Closed: the results for everyone. Answers cannot be changed (Q7).
+ * Multiple choice (phase 14): checkboxes, and each bar is the share of the people who picked that option.
  */
 export function QuestionSheet({ question }: { question: Question }) {
   const { t, tp, locale } = useI18n();
@@ -30,13 +31,16 @@ export function QuestionSheet({ question }: { question: Question }) {
   const src = sourceOf(q.source);
   const whatNext = pick(q.whatNext, locale);
   const [choice, setChoice] = useState<number | null>(null);
+  const [picked, setPicked] = useState<readonly number[]>([]);
+  const togglePick = (k: number) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k].sort((a, b) => a - b)));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const total = q.results?.reduce((a, b) => a + b, 0) ?? 0;
-  const shares = q.results ? percentages(q.results) : [];
-  const mine = q.myAnswer && q.myAnswer.kind !== "text" ? q.myAnswer : null;
+  const multi = q.answerType === "multi";
+  // People who answered. For multiple choice the counts add up to more than that, so the server sends it.
+  const total = (multi ? q.respondents : null) ?? q.results?.reduce((a, b) => a + b, 0) ?? 0;
+  const shares = q.results ? resultShares(q.answerType, q.results, total) : [];
   const done = q.closed || Boolean(q.myAnswer);
 
   const label = (k: number) => {
@@ -47,15 +51,17 @@ export function QuestionSheet({ question }: { question: Question }) {
     if (k === 4 && high) return `5 · ${high}`;
     return String(k + 1);
   };
-  /** Bar index of the person's own answer: the option index, or the scale value 1 to 5 minus one. */
-  const mineIndex = mine ? (mine.kind === "scale" ? mine.value - 1 : mine.value) : -1;
+  /** Whether bar k is the person's own answer: the option index, or the scale value 1 to 5 minus one. */
+  const isMine = (k: number) => answerPicked(q.myAnswer, q.answerType === "scale" ? k + 1 : k);
 
   const send = () => {
     if (busy) return;
     const input: AnswerInput | null =
       q.answerType === "choice" && choice !== null
         ? { postId: q.id, choice }
-        : q.answerType === "scale" && choice !== null
+        : multi && picked.length > 0
+          ? { postId: q.id, choices: [...picked] }
+          : q.answerType === "scale" && choice !== null
           ? { postId: q.id, scale: choice }
           : q.answerType === "text" && text.trim()
             ? { postId: q.id, text }
@@ -97,10 +103,11 @@ export function QuestionSheet({ question }: { question: Question }) {
             )}
             {q.results && total > 0 && (
               <div aria-live="polite">
-                <p className="mb-3 text-[13px] font-medium text-muted">{tp("answersN", total)}</p>
+                <p className="mb-3 text-[13px] font-medium text-muted">{multi ? tp("peopleN", total) : tp("answersN", total)}</p>
                 {q.results.map((v, k) => (
-                  <ResultBar key={k} label={label(k)} value={`${shares[k]}%`} share={v / total} mine={k === mineIndex} />
+                  <ResultBar key={k} label={label(k)} value={`${shares[k]}%`} share={v / total} mine={isMine(k)} />
                 ))}
+                {multi && <p className="mb-3 text-[13px] leading-[1.45] font-medium text-muted">{t("multiResultsNote")}</p>}
               </div>
             )}
             {q.fewAnswers && (
@@ -111,6 +118,18 @@ export function QuestionSheet({ question }: { question: Question }) {
           </>
         ) : (
           <>
+            {multi && (
+              <div role="group" aria-label={pick(q.title, locale)} aria-describedby={`multi-hint-${q.id}`}>
+                <p id={`multi-hint-${q.id}`} className="mb-2.5 text-[13px] font-medium text-muted">
+                  {t("multiHint")}
+                </p>
+                {q.options.map((o, k) => (
+                  <CheckOption key={k} on={picked.includes(k)} onClick={() => togglePick(k)} disabled={busy}>
+                    {pick(o, locale)}
+                  </CheckOption>
+                ))}
+              </div>
+            )}
             {q.answerType === "choice" && (
               <div role="radiogroup" aria-label={pick(q.title, locale)}>
                 {q.options.map((o, k) => (

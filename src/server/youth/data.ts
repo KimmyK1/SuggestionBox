@@ -13,9 +13,11 @@ import {
 import { isRsvpAnswer, type RsvpAnswer } from "@/lib/events";
 import { countsFrom, oneLanguage, shownResults, type MyAnswer } from "@/lib/posts";
 import { createAdminClient, createUserClient } from "@/server/db/client";
+import { getLocale } from "@/i18n/server";
 import {
   calendarDaysBetween,
   cycleDaysLeft,
+  pick,
   stockholmParts,
   type EventItem,
   type IdeaItem,
@@ -61,7 +63,7 @@ type PostRow = {
   title_en: string | null;
   body: string | null;
   body_en: string | null;
-  answer_type: "choice" | "scale" | "text" | null;
+  answer_type: "choice" | "multi" | "scale" | "text" | null;
   options: unknown;
   scale_low: string | null;
   scale_high: string | null;
@@ -88,8 +90,8 @@ type EventRow = {
   is_seed: boolean;
 };
 
-type ResultRow = { post_id: string; value: number; answers: number };
-type MyAnswerRow = { post_id: string; choice_index: number | null; scale_value: number | null };
+type ResultRow = { post_id: string; value: number; answers: number; respondents?: number };
+type MyAnswerRow = { post_id: string; choice_index: number | null; choice_indexes?: number[] | null; scale_value: number | null };
 
 export const postColumns =
   "id, kind, source, title, title_en, body, body_en, answer_type, options, scale_low, scale_high, scale_low_en, " +
@@ -142,6 +144,7 @@ export function toOptions(value: unknown): Text[] {
 function toMyAnswer(row: MyAnswerRow | undefined): MyAnswer | null {
   if (!row) return null;
   if (row.choice_index !== null) return { kind: "choice", value: row.choice_index };
+  if (row.choice_indexes) return { kind: "multi", values: row.choice_indexes };
   if (row.scale_value !== null) return { kind: "scale", value: row.scale_value };
   return { kind: "text" };
 }
@@ -152,12 +155,12 @@ export function toQuestion(row: PostRow, now: Date, results: ResultRow[], mine?:
   const myAnswer = toMyAnswer(mine);
   // Counts show once the poll is closed or the person answered it (brief 5.10). The view only returns
   // counts the viewer may see, so this only decides whether "no answers yet" is shown as zeros.
-  const counts =
-    closed || myAnswer
-      ? countsFrom(row.answer_type, options.length, results.filter((r) => r.post_id === row.id))
-      : null;
+  const mineRows = results.filter((r) => r.post_id === row.id);
+  const counts = closed || myAnswer ? countsFrom(row.answer_type, options.length, mineRows) : null;
   // Under posts.resultsMinAnswers answers nothing is sent, only that there are too few (plan O4-1).
-  const shown = shownResults(counts);
+  // Multiple choice: people, not picked options, count towards the minimum and the shares (phase 14).
+  const people = row.answer_type === "multi" ? Math.max(0, ...mineRows.map((r) => r.respondents ?? 0)) : undefined;
+  const shown = shownResults(counts, undefined, people);
   // One language per post (plan O4-5): Swedish throughout when any English text is missing.
   return oneLanguage({
     id: row.id,
@@ -174,6 +177,7 @@ export function toQuestion(row: PostRow, now: Date, results: ResultRow[], mine?:
     closed,
     results: shown.results,
     fewAnswers: shown.fewAnswers,
+    respondents: shown.respondents ?? null,
     myAnswer,
     isSeed: row.is_seed,
   });
@@ -217,7 +221,8 @@ export async function getYouthData(): Promise<YouthData> {
       .gte("starts_at", eventsFrom.toISOString())
       .order("starts_at", { ascending: true })
       .overrideTypes<EventRow[], { merge: false }>(),
-    db.from("public_poll_results").select("post_id, value, answers").overrideTypes<ResultRow[], { merge: false }>(),
+    // "*" so the app also works before phase-14.sql added respondents (the column is then simply missing).
+    db.from("public_poll_results").select("*").overrideTypes<ResultRow[], { merge: false }>(),
     getMyVoteIds(),
     getMyAnswers(),
     getMyRsvps(),
@@ -328,7 +333,8 @@ async function getMyAnswers(): Promise<MyAnswerRow[]> {
     const db = await createUserClient();
     const { data, error } = await db
       .from("my_answers")
-      .select("post_id, choice_index, scale_value")
+      // "*" so this also works before phase-14.sql added choice_indexes.
+      .select("*")
       .overrideTypes<MyAnswerRow[], { merge: false }>();
     if (error || !data) return [];
     return data;
@@ -366,4 +372,21 @@ export async function resolveIdeaLink(shortId: string): Promise<IdeaLink | null>
   if (data.kind === "removed") return { kind: "removed" };
   if (!data.short_id) return null;
   return data.kind === "merged" ? { kind: "merged", shortId: data.short_id } : { kind: "idea", shortId: data.short_id };
+}
+
+/**
+ * The title of one public event in the visitor's language, for the page title of a shared link (phase 14).
+ * Null for an unknown, cancelled or hidden event, and when the database cannot be reached.
+ */
+export async function getPublicEventTitle(id: string): Promise<string | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  try {
+    const db = await createUserClient();
+    const { data } = await db.from("public_events").select("title, title_en").eq("id", id).maybeSingle<{ title: string; title_en: string | null }>();
+    if (!data) return null;
+    const locale = await getLocale();
+    return pick({ sv: data.title, en: data.title_en }, locale);
+  } catch {
+    return null;
+  }
 }

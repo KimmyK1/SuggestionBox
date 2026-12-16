@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, JetBrains_Mono } from "next/font/google";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { getLocale, getTranslator } from "@/i18n/server";
-import { themeBootScript } from "@/components/ui/theme";
+import { defaultTheme, themeBootScript } from "@/components/ui/theme";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${figtree.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang={locale} data-theme={defaultTheme === "dark" ? "dark" : undefined} className={`${figtree.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

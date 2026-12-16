@@ -144,3 +144,58 @@ describe("matcher", () => {
     for (const path of ["/moderator", "/moderator/ko", "/moderator/login", "/moderator/admin"]) expect(pattern.test(path)).toBe(true);
   });
 });
+
+describe("shared device sign-in (plan U4)", () => {
+  beforeEach(() => {
+    state.claims = youthSession();
+    state.profile = { role: "youth", active: true };
+  });
+  const shared = (path: string, extra: string) =>
+    new NextRequest(new URL(path, "http://localhost:3000"), { headers: { cookie: `sb-test-auth-token=x; hmo_shared=1; ${extra}` } });
+  const minutesAgo = (m: number) => Math.floor(Date.now() / 1000) - m * 60;
+
+  it("goes on while active, and moves the activity clock", async () => {
+    const res = await proxy(shared("/", `hmo_seen=${minutesAgo(5)}`));
+    expect(state.signedOut).toBe(false);
+    const seen = res.cookies.get("hmo_seen");
+    expect(Number(seen?.value)).toBeGreaterThanOrEqual(minutesAgo(0));
+    expect(seen?.httpOnly).toBe(true);
+    expect(seen?.maxAge).toBeUndefined();
+  });
+  it("does not write the clock again within a minute", async () => {
+    const res = await proxy(shared("/", `hmo_seen=${minutesAgo(0)}`));
+    expect(res.cookies.get("hmo_seen")).toBeUndefined();
+  });
+  it("ends after 30 minutes without activity and removes the shared cookies", async () => {
+    const res = await proxy(shared("/", `hmo_seen=${minutesAgo(31)}`));
+    expect(state.signedOut).toBe(true);
+    for (const name of ["hmo_shared", "hmo_seen", "hmo_hidden"]) expect(res.cookies.get(name)?.value).toBe("");
+  });
+  it("ends when the activity cookie is missing or broken", async () => {
+    await proxy(shared("/", "hmo_seen=abc"));
+    expect(state.signedOut).toBe(true);
+  });
+  it("ends when the page was hidden 5 minutes or more", async () => {
+    await proxy(shared("/", `hmo_seen=${minutesAgo(1)}; hmo_hidden=${Date.now() - 6 * 60_000}`));
+    expect(state.signedOut).toBe(true);
+  });
+  it("goes on after a short look at another app", async () => {
+    await proxy(shared("/", `hmo_seen=${minutesAgo(1)}; hmo_hidden=${Date.now() - 2 * 60_000}`));
+    expect(state.signedOut).toBe(false);
+  });
+  it("ends at once after a sign-out the server did not hear about (hidden time 1)", async () => {
+    await proxy(shared("/", `hmo_seen=${minutesAgo(0)}; hmo_hidden=1`));
+    expect(state.signedOut).toBe(true);
+  });
+  it("a normal sign-in is never timed out", async () => {
+    await proxy(new NextRequest(new URL("/", "http://localhost:3000"), { headers: { cookie: `sb-test-auth-token=x; hmo_seen=${minutesAgo(600)}` } }));
+    expect(state.signedOut).toBe(false);
+  });
+  it("does not apply in the moderator area", async () => {
+    state.claims = staffSession();
+    state.profile = { role: "moderator", active: true };
+    const res = await proxy(shared("/moderator/ko", `hmo_seen=${minutesAgo(600)}`));
+    expect(state.signedOut).toBe(false);
+    expect(res.status).toBe(200);
+  });
+});

@@ -11,6 +11,7 @@ import { createAdminClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
 import { clientIp, takeRateLimit } from "@/server/auth/rateLimit";
 import { readSession } from "./guard";
+import { clearSharedCookies } from "@/server/auth/shared";
 
 /*
  * Moderator sign-in (brief 5.15): email and password, then a TOTP code (Supabase Auth MFA).
@@ -71,6 +72,8 @@ export async function moderatorSignIn(input: { email: string; password: string }
     if (!allowed) return fail("tooMany");
     if (!passwordSchema.safeParse(password).success) return fail("badSignIn");
 
+    // A staff sign-in is never a shared-device sign-in (plan U4), even after one on the same browser.
+    await clearSharedCookies();
     const session = await readSession();
     if (!session) return fail("notConfigured");
     const { data, error } = await session.supabase.auth.signInWithPassword({ email: email.data, password });

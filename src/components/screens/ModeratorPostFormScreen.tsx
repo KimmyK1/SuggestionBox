@@ -12,7 +12,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Counter, FieldLabel, TextArea, TextInput } from "@/components/ui/Fields";
 import { charCount } from "@/lib/ideas";
 import { moderatorPaths } from "@/lib/moderatorAccess";
-import { answerTypes, formEnglishMissing, postKinds, postListTabs, postTabOf, type EditablePost, type PostForm } from "@/lib/posts";
+import { answerTypes, formEnglishMissing, hasOptions, postKinds, postListTabs, postTabOf, type EditablePost, type PostForm } from "@/lib/posts";
 import type { PostField } from "@/server/posts/validate";
 import { publishPost, savePost } from "@/server/moderator/postActions";
 
@@ -208,7 +208,7 @@ export function ModeratorPostFormScreen({ post }: { post: EditablePost }) {
             <p className="mt-3 text-[13px] text-muted">{t("mod.posts.form.english")}</p>
           </Section>
 
-          {isPoll && form.answerType === "choice" && (
+          {isPoll && hasOptions(form.answerType) && (
             <Section title={t("mod.posts.form.options")} hint={t("mod.posts.form.optionsHint", { min: limitsFor.optionsMin, max: limitsFor.optionsMax })}>
               {form.options.map((o, i) => (
                 <div key={i} className="mb-3 grid grid-cols-[1fr_1fr_auto] items-end gap-2">

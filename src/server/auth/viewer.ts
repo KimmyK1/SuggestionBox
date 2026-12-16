@@ -5,6 +5,7 @@ import { privacy } from "@/config/app";
 import { maskEmail, signedOutViewer, type Viewer } from "@/lib/auth";
 import { createAdminClient, createUserClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
+import { isSharedRequest } from "./shared";
 
 type ProfileRow = {
   role?: string;
@@ -22,7 +23,7 @@ export function hasConsent(profile: ProfileRow | null): boolean {
 }
 
 /** Builds the viewer for a verified user id. The profile is read with the secret key, so the id must be verified first. */
-export async function viewerFor(userId: string, email: string | undefined): Promise<Viewer> {
+export async function viewerFor(userId: string, email: string | undefined, shared = false): Promise<Viewer> {
   const { data: profile } = await createAdminClient()
     .from("profiles")
     .select("role, active, age_confirmed_at, privacy_consent_version, privacy_consent_at")
@@ -32,7 +33,7 @@ export async function viewerFor(userId: string, email: string | undefined): Prom
   // sees the consent screen, Mina idéer or the account settings.
   if (!profile || !profile.active || profile.role !== "youth") return signedOutViewer;
   const consent = hasConsent(profile);
-  return { signedIn: consent, needsConsent: !consent, maskedEmail: email ? maskEmail(email) : null };
+  return { signedIn: consent, needsConsent: !consent, maskedEmail: email ? maskEmail(email) : null, shared };
 }
 
 /** The signed-in person for this request, from the session cookies (the token is verified). */
@@ -43,7 +44,7 @@ export async function getViewer(): Promise<Viewer> {
     const { data } = await supabase.auth.getClaims();
     const claims = data?.claims;
     if (!claims?.sub) return signedOutViewer;
-    return await viewerFor(claims.sub, typeof claims.email === "string" ? claims.email : undefined);
+    return await viewerFor(claims.sub, typeof claims.email === "string" ? claims.email : undefined, await isSharedRequest());
   } catch {
     return signedOutViewer;
   }

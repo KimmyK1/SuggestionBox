@@ -9,7 +9,7 @@ type ToggleProps<T extends string> = {
   label: string;
 };
 
-/** Two-way toggle (.tg), for example Bara idén / Räkna med mig. */
+/** Two-way toggle (.tg), for example Bara idén / Jag vill hjälpa till att planera. */
 export function Toggle<T extends string>({ options, value, onChange, label }: ToggleProps<T>) {
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-seg bg-toggle-track p-[3px]">

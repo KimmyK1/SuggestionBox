@@ -81,7 +81,7 @@
   "cat": "Kategori",
   "help": "Vill du hjälpa till att göra det av?",
   "just": "Bara idén",
-  "count": "Räkna med mig",
+  "count": "Jag vill hjälpa till att planera",
   "privacyLine": "Din e-post visas aldrig för andra. Idéer som bryter mot reglerna tas bort av personalen.",
   "post": "Posta",
   "err": "Skriv en rubrik och välj en kategori.",
@@ -200,6 +200,10 @@
   "yourAns": "Ditt svar",
   "answersN_one": "{n} svar",
   "answersN_other": "{n} svar",
+  "peopleN_one": "{n} person svarade",
+  "peopleN_other": "{n} personer svarade",
+  "multiHint": "Välj ett eller flera svar.",
+  "multiResultsNote": "Man kunde välja flera svar, så procenten blir tillsammans mer än 100.",
   "nextQ": "Vad händer sen?",
   "txtThanks": "Ditt svar är skickat och läses av den som frågade.",
   "pickFirst": "Välj ett svar först.",
@@ -211,9 +215,12 @@
   "categories": {
     "sport": "Sport",
     "kultur": "Kultur",
+    "konst": "Konst",
+    "musik": "Musik",
     "ute": "Utomhus",
     "tech": "Gaming/Tech",
     "social": "Socialt",
+    "halsa": "Hälsa",
     "transport": "Transport",
     "skola": "Skola",
     "annat": "Annat"
@@ -371,6 +378,13 @@
     "sendCode": "Skicka kod",
     "sending": "Skickar…",
     "emailNever": "Din e-post visas aldrig för andra.",
+    "shared": "Delad enhet",
+    "sharedS": "Till exempel en iPad på fritidsgården. Du loggas ut efter {min} minuter utan aktivitet eller när appen stängs.",
+    "sharedLabel": "Delad enhet",
+    "sharedSignOut": "Logga ut",
+    "sharedWarnTitle": "Du loggas ut snart",
+    "sharedWarnBody": "Tryck någonstans för att fortsätta vara inloggad.",
+    "sharedWarnLeft": "{n} s",
     "ageNote": "Du behöver vara 13 år eller äldre för att logga in.",
     "codeTitle": "Skriv in koden",
     "codeSentTo": "Vi har skickat en kod med {n} siffror till",
@@ -847,6 +861,7 @@
       },
       "answerTypes": {
         "choice": "Ett val",
+        "multi": "Flerval",
         "scale": "Skala 1 till 5",
         "text": "Kort text"
       },
@@ -1398,5 +1413,12 @@
     "gone": "Länken fungerar inte. Eventet kan vara inställt. Titta under Events i appen.",
     "error": "Något gick fel. Försök igen om en stund.",
     "toApp": "Till appen"
+  },
+  "share": {
+    "button": "Dela",
+    "label": "Dela {title}",
+    "copied": "Länken är kopierad",
+    "failed": "Det gick inte att dela. Kopiera adressen i webbläsaren i stället.",
+    "eventGone": "Eventet finns inte längre. Det kan vara inställt eller redan ha varit."
   }
 }

@@ -18,10 +18,15 @@ export const routes = {
   events: "/events",
   mine: "/mina-ideer",
   idea: (shortId: string) => `/i/${shortId}`,
+  /** Shared link to one event (phase 14). */
+  event: (eventId: string) => `/events/${encodeURIComponent(eventId)}`,
 } as const;
 
 export function locationFromPath(path: string): { tab: Tab; mode: VoteMode } | null {
-  switch (path.replace(/\/+$/, "") || "/") {
+  const clean = path.replace(/\/+$/, "") || "/";
+  // /events/[id] opens Events (its /kalender file is a download, never a page).
+  if (/^\/events\/[^/]+$/.test(clean)) return { tab: "events", mode: "deck" };
+  switch (clean) {
     case routes.deck:
       return { tab: "vote", mode: "deck" };
     case routes.board:
@@ -65,7 +70,7 @@ export type YouthContextValue = {
    */
   submitAnswer: (question: Question, input: AnswerInput) => Promise<AnswerResult>;
   /** Closes any sheet and shows this event in Events, På gång ("Se eventet" in the idea detail). */
-  openEvent: (eventId: string) => void;
+  openEvent: (eventId: string, options?: { fromUrl?: boolean }) => void;
   /** The event that openEvent asked Events to scroll to, until the card has done it. */
   eventFocus: string | null;
   clearEventFocus: () => void;

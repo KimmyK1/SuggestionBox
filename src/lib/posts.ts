@@ -7,9 +7,20 @@ import { cycle, posts as postLimits, type SourceKey } from "@/config/app";
 import type { Question, Text } from "@/lib/youth";
 
 export type PostKind = "council_question" | "poll" | "info";
-export type AnswerType = "choice" | "scale" | "text";
+/** "multi" is the multiple-choice poll (flervalsfråga, phase 14): one or more options. */
+export type AnswerType = "choice" | "multi" | "scale" | "text";
 export const postKinds: readonly PostKind[] = ["council_question", "poll", "info"];
-export const answerTypes: readonly AnswerType[] = ["choice", "scale", "text"];
+export const answerTypes: readonly AnswerType[] = ["choice", "multi", "scale", "text"];
+
+/** Answer types that have a list of options (choice and multiple choice). */
+export function hasOptions(answerType: AnswerType | null | undefined): answerType is "choice" | "multi" {
+  return answerType === "choice" || answerType === "multi";
+}
+
+/** Answer types with counts that young people may see (never text). */
+export function hasCounts(answerType: AnswerType | null | undefined): answerType is "choice" | "multi" | "scale" {
+  return hasOptions(answerType) || answerType === "scale";
+}
 
 /** Utkast, Schemalagd, Öppen, Stängd (plan O1-5). */
 export type PostPhase = "draft" | "scheduled" | "open" | "closed";
@@ -81,10 +92,20 @@ export function defaultDeadline(now: Date): { date: string; time: string } {
  * ------------------------------------------------------------------------- */
 
 /** The person's own answer. Text answers are never sent back, only that one was given. */
-export type MyAnswer = { kind: "choice" | "scale"; value: number } | { kind: "text" };
+export type MyAnswer =
+  | { kind: "choice" | "scale"; value: number }
+  | { kind: "multi"; values: number[] }
+  | { kind: "text" };
 
-/** What answering returns: counts per option (choice) or value 1 to 5 (scale), null for text polls. */
-export type AnswerInput = { postId: string; choice?: number; scale?: number; text?: string };
+/** Whether the person's own answer picked this option (choice or multiple choice) or value (scale). */
+export function answerPicked(answer: MyAnswer | null, value: number): boolean {
+  if (!answer) return false;
+  if (answer.kind === "multi") return answer.values.includes(value);
+  return answer.kind !== "text" && answer.value === value;
+}
+
+/** What answering returns: counts per option (choice, multi) or value 1 to 5 (scale), null for text polls. */
+export type AnswerInput = { postId: string; choice?: number; choices?: number[]; scale?: number; text?: string };
 export type AnswerError = "invalid" | "closed" | "empty" | "signedOut" | "notAllowed" | "tooMany" | "notConfigured" | "generic";
 export type AnswerResult = ({ ok: true; myAnswer: MyAnswer } & ShownResults) | { ok: false; error: AnswerError };
 
@@ -95,19 +116,38 @@ export type LocalAnswers = Readonly<Record<string, { myAnswer: MyAnswer } & Show
 export function withLocalAnswer(q: Question, local: LocalAnswers): Question {
   const mine = local[q.id];
   if (!mine || q.myAnswer) return q;
-  return { ...q, myAnswer: mine.myAnswer, results: mine.results, fewAnswers: mine.fewAnswers };
+  return { ...q, myAnswer: mine.myAnswer, results: mine.results, fewAnswers: mine.fewAnswers, respondents: mine.respondents };
 }
 
 /**
  * What young people may see of the counts (plan O4-1): nothing until posts.resultsMinAnswers people have
  * answered, so nobody can work out how a single person answered. Moderators always see the counts.
  * Null counts (not allowed to see them, or a text poll) stay null without the "too few" note.
+ * respondents is the number of people who answered. For single choice and scale it is the sum of the counts; a
+ * multiple-choice poll must pass it, since one person can pick several options (phase 14). The minimum is
+ * always about people, never about picked options.
  */
-export type ShownResults = { results: number[] | null; fewAnswers: boolean };
-export function shownResults(counts: readonly number[] | null, min: number = postLimits.resultsMinAnswers): ShownResults {
-  if (!counts) return { results: null, fewAnswers: false };
-  const total = counts.reduce((a, b) => a + b, 0);
-  return total >= min ? { results: [...counts], fewAnswers: false } : { results: null, fewAnswers: true };
+export type ShownResults = { results: number[] | null; fewAnswers: boolean; respondents?: number | null };
+export function shownResults(
+  counts: readonly number[] | null,
+  min: number = postLimits.resultsMinAnswers,
+  respondents?: number | null,
+): ShownResults {
+  if (!counts) return { results: null, fewAnswers: false, respondents: null };
+  const people = respondents ?? counts.reduce((a, b) => a + b, 0);
+  return people >= min ? { results: [...counts], fewAnswers: false, respondents: people } : { results: null, fewAnswers: true, respondents: null };
+}
+
+/**
+ * The share shown next to each bar. Single choice and scale: shares of all answers, adding up to 100.
+ * Multiple choice: the share of the people who answered that picked the option, so they can add up to more
+ * than 100 (phase 14).
+ */
+export function resultShares(answerType: AnswerType | null, counts: readonly number[], respondents?: number | null): number[] {
+  if (answerType !== "multi") return percentages(counts);
+  const people = respondents ?? 0;
+  if (people <= 0) return counts.map(() => 0);
+  return counts.map((c) => Math.round((Math.min(c, people) / people) * 100));
 }
 
 /* ---------------------------------------------------------------------------
@@ -126,10 +166,10 @@ type PostTexts = {
   whatNext?: Text | null;
 };
 
-/** The texts a post shows: options only on choice polls, end labels only on scale polls. */
+/** The texts a post shows: options only on choice and multiple-choice polls, end labels only on scale polls. */
 function usedTexts(p: PostTexts): Text[] {
   const used: (Text | null | undefined)[] = [p.title, p.body, p.whatNext];
-  if (p.answerType === "choice") used.push(...(p.options ?? []));
+  if (hasOptions(p.answerType)) used.push(...(p.options ?? []));
   if (p.answerType === "scale") used.push(p.scaleLow, p.scaleHigh);
   return used.filter((x): x is Text => Boolean(x && x.sv));
 }
@@ -160,7 +200,7 @@ export function formEnglishMissing(f: PostForm): boolean {
   const pairs: [string, string][] = [[f.title, f.titleEn]];
   if (f.kind === "info") pairs.push([f.body, f.bodyEn]);
   else pairs.push([f.whatNext, f.whatNextEn]);
-  if (f.kind === "poll" && f.answerType === "choice") pairs.push(...f.options.map((o): [string, string] => [o.sv, o.en]));
+  if (f.kind === "poll" && hasOptions(f.answerType)) pairs.push(...f.options.map((o): [string, string] => [o.sv, o.en]));
   if (f.kind === "poll" && f.answerType === "scale") pairs.push([f.scaleLow, f.scaleLowEn], [f.scaleHigh, f.scaleHighEn]);
   return pairs.some(([sv, en]) => has(sv) && !has(en));
 }
@@ -292,6 +332,8 @@ export type PostActionResult = { ok: true; draft?: boolean } | { ok: false; erro
 export type PostResults = {
   post: ModPost & { options: Text[]; scaleLow: string | null; scaleHigh: string | null };
   counts: number[] | null;
+  /** People who answered (for multiple-choice shares; the same as the sum of counts otherwise). */
+  respondents: number;
   texts: TextAnswer[];
   /** Text answers not hidden (the heading count). */
   visibleTexts: number;
@@ -315,7 +357,7 @@ export function resultLabels(
   scaleLow: string | null,
   scaleHigh: string | null,
 ): string[] {
-  if (answerType === "choice") return [...options];
+  if (hasOptions(answerType)) return [...options];
   if (answerType === "scale") {
     return [1, 2, 3, 4, 5].map((n) =>
       n === 1 && scaleLow ? `1 · ${scaleLow}` : n === 5 && scaleHigh ? `5 · ${scaleHigh}` : String(n),
@@ -324,13 +366,13 @@ export function resultLabels(
   return [];
 }
 
-/** Counts from rows of (value, answers): option index from 0, or scale value 1 to 5. */
+/** Counts from rows of (value, answers): option index from 0 (choice, multi), or scale value 1 to 5. */
 export function countsFrom(
   answerType: AnswerType | null,
   optionCount: number,
   rows: readonly { value: number; answers: number }[],
 ): number[] | null {
-  if (answerType !== "choice" && answerType !== "scale") return null;
+  if (!hasCounts(answerType)) return null;
   const size = answerType === "scale" ? 5 : optionCount;
   const offset = answerType === "scale" ? 1 : 0;
   const counts = Array.from({ length: size }, () => 0);

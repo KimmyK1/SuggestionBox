@@ -113,18 +113,24 @@
   /* Categories */
   --color-cat-sport: #1e6b47;
   --color-cat-kultur: #6a3a8a;
+  --color-cat-konst: #a8326e; /* phase 14 */
+  --color-cat-musik: #b0283f; /* phase 14 */
   --color-cat-ute: #2b7363;
   --color-cat-tech: #24345e;
   --color-cat-social: #c24e28;
+  --color-cat-halsa: #0e6f85; /* phase 14 */
   --color-cat-transport: #1d5c9e;
   --color-cat-skola: #8a6812;
   --color-cat-annat: #454b54;
   /* Category text on tints (chips, rank badges). Same as the fill unless adjusted. */
   --color-cat-sport-text: #1e6b47;
   --color-cat-kultur-text: #6a3a8a;
+  --color-cat-konst-text: #a8326e;
+  --color-cat-musik-text: #b0283f;
   --color-cat-ute-text: #2b7363;
   --color-cat-tech-text: #24345e;
   --color-cat-social-text: #b14725; /* contrast, design #c24e28 */
+  --color-cat-halsa-text: #0e6f85;
   --color-cat-transport-text: #1d5c9e;
   --color-cat-skola-text: #856511; /* contrast, design #8a6812 */
   --color-cat-annat-text: #454b54;
@@ -379,9 +385,12 @@
   /* Four dark fills darkened slightly so white text passes (contrast, decision: option B). */
   --color-cat-sport: #298659; /* design #2a8a5c */
   --color-cat-kultur: #8752b0;
+  --color-cat-konst: #b8407e; /* phase 14, white text 5.2:1 */
+  --color-cat-musik: #c23a4f; /* phase 14, white text 5.2:1 */
   --color-cat-ute: #2c8471; /* design #2f8c77 */
   --color-cat-tech: #3e5596;
   --color-cat-social: #c3552d; /* design #d2643c */
+  --color-cat-halsa: #1a7f96; /* phase 14, white text 4.7:1 */
   --color-cat-transport: #2f74c0;
   --color-cat-skola: #937119; /* design #a47e1c */
   --color-cat-annat: #5c636e;

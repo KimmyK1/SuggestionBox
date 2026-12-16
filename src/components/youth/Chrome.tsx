@@ -9,21 +9,59 @@ import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/components/ui/cn";
 import type { Tab } from "./YouthContext";
 
-/* App header: wordmark with "Bromma" under it, settings gear on the right. */
-export function AppHeader({ onSettings }: { onSettings: () => void }) {
+/*
+ * App header: wordmark with "Bromma" under it, settings gear on the right.
+ * Signed in on a shared device (plan U4): a "Logga ut" button next to the gear, with a small "Delad enhet" label.
+ */
+export function AppHeader({ onSettings, onSharedSignOut }: { onSettings: () => void; onSharedSignOut?: () => void }) {
   const { t } = useI18n();
   return (
-    <header className="flex flex-none items-center justify-between border-b border-header-line bg-header px-5 pt-[calc(6px+env(safe-area-inset-top))] pb-3.5">
+    <header className="flex flex-none items-center justify-between gap-3 border-b border-header-line bg-header px-5 pt-[calc(6px+env(safe-area-inset-top))] pb-3.5">
       <div className="text-[20px] leading-none font-extrabold tracking-[-0.02em] text-wordmark">
         {t("app.name")}
         <small className="mt-[3px] block text-[12px] leading-normal font-bold tracking-normal text-wordmark-sub">
           {t("app.area")}
         </small>
       </div>
-      <IconButton aria-label={t("settings")} onClick={onSettings}>
-        <Icon name="gear" size={20} stroke={1.8} />
-      </IconButton>
+      <div className="flex items-center gap-2">
+        {onSharedSignOut && (
+          <div className="flex flex-col items-end">
+            <button
+              type="button"
+              onClick={onSharedSignOut}
+              className="h-10 cursor-pointer rounded-ib border border-header-btn-line bg-header-btn px-3.5 text-[14px] font-bold text-header-btn-ink transition-transform duration-150 active:scale-[0.96]"
+            >
+              {t("auth.sharedSignOut")}
+            </button>
+            <span className="mt-0.5 text-[11px] leading-none font-semibold text-wordmark-sub">{t("auth.sharedLabel")}</span>
+          </div>
+        )}
+        <IconButton aria-label={t("settings")} onClick={onSettings}>
+          <Icon name="gear" size={20} stroke={1.8} />
+        </IconButton>
+      </div>
     </header>
+  );
+}
+
+/* "Du loggas ut snart" on a shared device (plan U4). Any tap hides it. */
+export function SharedWarning({ secondsLeft }: { secondsLeft: number | null }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="pointer-events-none absolute inset-x-4 top-[calc(76px+env(safe-area-inset-top))] z-[9]">
+      {secondsLeft !== null && (
+        <div className="flex items-center gap-3 rounded-group border border-line bg-surface px-4 py-3 shadow-(--shadow-card-drag)">
+          <div className="flex-1">
+            <p className="text-[15px] leading-normal font-bold text-ink">{t("auth.sharedWarnTitle")}</p>
+            <p className="mt-0.5 text-[13.5px] leading-[1.4] font-medium text-muted">{t("auth.sharedWarnBody")}</p>
+          </div>
+          {/* The seconds are shown, not read out every second. */}
+          <span aria-hidden className="text-[20px] font-extrabold text-ink tabular-nums">
+            {t("auth.sharedWarnLeft", { n: secondsLeft })}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -164,15 +202,18 @@ export function Sheet({
 }
 
 /* Sheet top with grab handle and "Tillbaka" (.sh with .back). */
-export function SheetBack({ onClose }: { onClose: () => void }) {
+export function SheetBack({ onClose, action }: { onClose: () => void; action?: ReactNode }) {
   const { t } = useI18n();
   return (
     <div className="flex-none px-5 pt-2.5 pb-1.5">
       <GrabHandle />
-      <BackButton onClick={onClose} data-autofocus>
-        <Icon name="left" size={20} stroke={2.2} />
-        {t("back")}
-      </BackButton>
+      <div className="flex items-center justify-between gap-2.5">
+        <BackButton onClick={onClose} data-autofocus>
+          <Icon name="left" size={20} stroke={2.2} />
+          {t("back")}
+        </BackButton>
+        {action}
+      </div>
     </div>
   );
 }

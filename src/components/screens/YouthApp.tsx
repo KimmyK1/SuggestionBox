@@ -7,7 +7,9 @@ import type { EventItem, IdeaItem, Question, YouthData } from "@/lib/youth";
 import type { RsvpAnswer, RsvpResult } from "@/lib/events";
 import type { Viewer } from "@/lib/auth";
 import { cancelConsent, signOut as signOutAction } from "@/server/auth/actions";
-import { AppHeader, BottomNav, Sheet, Toast } from "@/components/youth/Chrome";
+import { AppHeader, BottomNav, SharedWarning, Sheet, Toast } from "@/components/youth/Chrome";
+import { useSharedSession, writeHiddenCookie } from "@/components/youth/useSharedSession";
+import { storageKeys } from "@/config/app";
 import { useOnboarded } from "@/components/youth/stores";
 import { useSheetLayer } from "@/components/youth/useSheetLayer";
 import {
@@ -73,6 +75,9 @@ type TopState =
 const TOAST_MS = 2000;
 /* After a vote the deck and Topplista are loaded again, once the person stops voting for a moment. */
 const REFRESH_AFTER_VOTE_MS = 1200;
+
+/* sessionStorage flag: a shared sign-in just ended, show "Du är utloggad." after the reload. */
+const SIGNED_OUT_FLAG = "hmo.signedOut";
 
 export function YouthApp({ data, viewer: initialViewer, children }: { data: YouthData; viewer: Viewer; children: ReactNode }) {
   const { t } = useI18n();
@@ -181,9 +186,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   );
 
   const openEvent = useCallback(
-    (eventId: string) => {
+    (eventId: string, options?: { fromUrl?: boolean }) => {
       // The detail's history entry (/i/...) becomes /events, so Back returns to where the detail was opened from.
-      window.history.replaceState(null, "", pathFor("events", voteMode));
+      // A shared link (/events/[id]) keeps its address.
+      if (!options?.fromUrl) window.history.replaceState(null, "", pathFor("events", voteMode));
       hideSheet({ restoreFocus: false });
       if (tab !== "events") mainRef.current?.scrollTo({ top: 0 });
       setTab("events");
@@ -274,7 +280,49 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     openNotifications();
   }, [openNotifications]);
 
+  /*
+   * Ends a shared-device sign-in (plan U4): Logga ut, inactivity or the app hidden too long. The device forgets
+   * everything personal from the visit: the server session, skipped cards, and (by loading the app again) the
+   * unsent idea draft, answers and votes shown, Mina idéer and the masked email. Language, theme, onboarding and
+   * the shared-device setting stay. The app opens on Swipa with "Du är utloggad.".
+   */
+  const endShared = useCallback(() => {
+    // If the sign-out request fails (no network), the next request ends the session in the proxy.
+    writeHiddenCookie(1);
+    try {
+      localStorage.removeItem(storageKeys.skips);
+      sessionStorage.setItem(SIGNED_OUT_FLAG, "1");
+    } catch {
+      // Blocked storage: nothing was saved there either.
+    }
+    const leave = () => window.location.replace("/");
+    void signOutAction().then(leave, leave);
+  }, []);
+
+  /* After a shared sign-in ended, the reloaded app says so once. */
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(SIGNED_OUT_FLAG) !== "1") return;
+    } catch {
+      return;
+    }
+    // Shown just after the app has appeared.
+    const id = window.setTimeout(() => {
+      try {
+        sessionStorage.removeItem(SIGNED_OUT_FLAG);
+      } catch {
+        // Read a moment ago, so this does not fail in practice.
+      }
+      toast(t("auth.signedOutToast"));
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [t, toast]);
+
   const signOut = useCallback(() => {
+    if (viewerRef.current.shared) {
+      endShared();
+      return;
+    }
     void signOutAction().then((result) => {
       if (result.ok) {
         setViewer(result.viewer);
@@ -286,7 +334,9 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
         router.refresh();
       } else toast(t(`auth.errors.${result.error}`));
     });
-  }, [router, t, toast]);
+  }, [endShared, router, t, toast]);
+
+  const { warnSecondsLeft } = useSharedSession(viewer.shared && (viewer.signedIn || viewer.needsConsent), endShared);
 
   const accountDeleted = useCallback(
     (next: Viewer) => {
@@ -602,7 +652,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       <div className="flex min-h-dvh justify-center bg-page">
         <div ref={rootRef} className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg text-ink">
           <div inert={covered} className="contents">
-            <AppHeader onSettings={value.openSettings} />
+            <AppHeader onSettings={value.openSettings} onSharedSignOut={viewer.shared && viewer.signedIn ? signOut : undefined} />
             <main ref={mainRef} className="no-scrollbar flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 pt-4 pb-5">
               {tab === "vote" && <VoteScreen />}
               {tab === "questions" && <QuestionsScreen />}
@@ -612,6 +662,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
             <BottomNav tab={tab} openQuestions={openQuestions} onTab={(next) => goTab(next)} onAdd={() => openNewIdea(null)} />
           </div>
           <Toast message={toastState.message} on={toastState.on} />
+          <SharedWarning secondsLeft={warnSecondsLeft} />
           {sheet && (
             <Sheet
               layer="base"

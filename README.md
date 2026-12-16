@@ -2,7 +2,7 @@
 
 A mobile web app where young people in Bromma (Stockholm) suggest ideas for their area and youth centres, vote on each other's ideas, and answer questions from the municipality, youth centres, politicians and the youth council (ungdomsrådet). Every month the 5 most-voted ideas go to the youth council, and its answer is shown on the idea for everyone to see.
 
-Status: all 13 phases are built. To go live, follow "Deploy (Vercel Hobby, free)" below.
+Status: all 13 phases are built, plus the first part of the feedback round (phase 14a: dark mode by default in the youth app, the categories Konst, Musik and Hälsa, share links, multiple-choice polls and a shared-device sign-in for iPads at youth centres). To go live, follow "Deploy (Vercel Hobby, free)" below.
 
 ## Run it locally
 
@@ -65,6 +65,12 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 ### Remove the sample content
 
 Sample ideas take part in voting and in the monthly top 5 like real ideas, so remove them before real users arrive, and at the latest before the first of the month after launch. In the SQL editor, run `supabase/remove-sample-content.sql`. It first shows how many sample ideas, posts and events there are, deletes only rows marked as sample (their votes, answers and RSVPs go with them) and then shows the counts again, which should all be 0. It is safe to run again. Real ideas never change. To bring the samples back in a test project, run `seed.sql` again.
+
+### Feedback round (phase 14)
+
+If you applied `schema.sql` before phase 14, run `supabase/updates/phase-14.sql` once in the SQL editor, after `phase-12.sql`. It makes dark mode the default for new accounts (existing accounts keep their choice) and adds multiple-choice polls (flervalsfråga): a new answer type, a column for the picked options, the number of people per poll in the public results, and new versions of the functions that save posts, take answers, count results and build the statistics. It changes no existing answers and is safe to run again. New projects already have it. No new keys and no new scheduled job. Run it before you deploy this version to Vercel: the app also works against a database without it, but multiple-choice polls can only be saved and answered once it has run. To check it, run `supabase/checks/phase-14.sql`: it makes test accounts and polls, answers them, shows one PASS or FAIL row per check and then undoes everything, so nothing stays.
+
+The new categories Konst, Musik and Hälsa need no database change (categories are a list in `src/config/app.ts`). The shared-device sign-in ("Delad enhet") needs no database change and no new setting either: it uses cookies and the request proxy. Share links (Dela on ideas and events) use the addresses `/i/<id>` and `/events/<id>`; both open for signed-out visitors and need no setting in Supabase or Vercel.
 
 ### Data retention (phase 12)
 
@@ -294,7 +300,7 @@ Do these steps once in the Supabase dashboard before testing sign-in. Sign-in co
 - Brevo's free plan allows **300 emails per day in total**, shared with the app emails added in phase 9 (see External services).
 - Supabase's own hourly cap for auth emails (step 6) applies on top. When either limit is reached, the app shows "Vi kunde inte skicka koden just nu. Försök igen om en stund." and the server log names the error code.
 
-**How sign-in works:** the app asks Supabase to email a code, checks the code on the server, and keeps the session in cookies. `src/proxy.ts` refreshes the session on each request and ends it 90 days after sign-in (`limits.sessionDays`). A person who enters the code but leaves the consent screen is signed out, and if they never gave consent their account (which holds only the email) is deleted at once.
+**How sign-in works:** the app asks Supabase to email a code, checks the code on the server, and keeps the session in cookies. `src/proxy.ts` refreshes the session on each request and ends it 90 days after sign-in (`limits.sessionDays`). On a shared device (the "Delad enhet" switch on the sign-in sheet, remembered by the device) the session cookies end with the browser, and the proxy ends the sign-in after 30 minutes without activity (`limits.sharedIdleMinutes`) or when the app was hidden for 5 minutes (`limits.sharedHiddenMinutes`). The open page also signs out on its own, shows "Du loggas ut snart" one minute before, and has a Logga ut button in the header. A person who enters the code but leaves the consent screen is signed out, and if they never gave consent their account (which holds only the email) is deleted at once.
 
 ### Create the first admin
 
@@ -451,7 +457,7 @@ To stop app emails again, remove `EMAIL_MODE` and redeploy. Waiting emails stay 
 
 ### What to check yourself afterwards
 
-1. Open `https://<your app>` on a phone: the youth app loads in Swedish, and dark mode works from settings.
+1. Open `https://<your app>` on a phone: the youth app loads in Swedish and in dark mode, and light mode works from settings. The moderator area is always light.
 2. `https://<your app>/dev/tokens` shows a 404 page (development pages are off in production).
 3. Sign in with your own email and the 6-digit code, accept the terms, post a test idea, then delete it.
 4. `/moderator/login`: sign in as admin with password and authenticator code. The queue shows the test idea from step 3 while it exists.

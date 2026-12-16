@@ -83,6 +83,30 @@ const text: Question = {
   whatNext: { sv: "Vi läser alla svar och sammanfattar dem på ungdomsrådets nästa möte.", en: "We read every answer and sum them up at the next youth council meeting." },
   daysLeft: 0,
 };
+const multi: Question = {
+  ...poll,
+  id: "00000000-0000-4000-8000-000000000408",
+  source: "fg",
+  title: { sv: "Vad vill du göra på fritidsgården i vår?", en: "What do you want to do at the youth centre this spring?" },
+  answerType: "multi",
+  options: [
+    { sv: "Måla och teckna", en: "Paint and draw" },
+    { sv: "Spela musik", en: "Play music" },
+    { sv: "Laga mat", en: "Cook" },
+    { sv: "Gaming", en: "Gaming" },
+    { sv: "Dansa", en: "Dance" },
+  ],
+  whatNext: { sv: "De tre populäraste blir kvällar på Mariehäll i mars.", en: "The three most popular become evenings at Mariehäll in March." },
+  estSeconds: 20,
+  daysLeft: 9,
+};
+const multiAnswered: Question = {
+  ...multi,
+  id: "00000000-0000-4000-8000-000000000409",
+  myAnswer: { kind: "multi", values: [0, 3] },
+  results: [31, 18, 22, 40, 9],
+  respondents: 58,
+};
 const answered: Question = { ...poll, id: "00000000-0000-4000-8000-000000000404", myAnswer: { kind: "choice", value: 1 }, results: [42, 62, 37, 28, 19] };
 const answeredText: Question = { ...text, id: "00000000-0000-4000-8000-000000000405", myAnswer: { kind: "text" } };
 const fewAnswers: Question = { ...scale, id: "00000000-0000-4000-8000-000000000407", myAnswer: { kind: "scale", value: 4 }, results: null, fewAnswers: true };
@@ -110,12 +134,17 @@ const info: InfoPost[] = [
 ];
 
 // As the server sends them: one language per post.
-const polls = [poll, scale, text, answered, answeredText, closed].map((q) => oneLanguage(q));
+const polls = [poll, multi, scale, text, answered, multiAnswered, answeredText, closed].map((q) => oneLanguage(q));
 
 /** A sample reply: the poll counts plus the person's own answer. */
 async function sampleAnswer(q: Question, input: AnswerInput): Promise<AnswerResult> {
   await new Promise((r) => setTimeout(r, 500));
   if (input.text !== undefined) return { ok: true, myAnswer: { kind: "text" }, results: null, fewAnswers: false };
+  if (input.choices !== undefined) {
+    // Multiple choice: 40 people answered before, each option picked by some of them, plus this person.
+    const counts = q.options.map((_, k) => 6 + k * 5 + (input.choices?.includes(k) ? 1 : 0));
+    return { ok: true, myAnswer: { kind: "multi", values: input.choices }, ...shownResults(counts, undefined, 41) };
+  }
   const base = q.answerType === "scale" ? [3, 5, 12, 20, 31] : q.options.map((_, k) => 10 + k * 7);
   const counts = countsFrom(q.answerType, q.options.length, base.map((answers, k) => ({ value: q.answerType === "scale" ? k + 1 : k, answers }))) ?? [];
   const value = input.scale ?? input.choice ?? 0;
@@ -158,7 +187,7 @@ function AnsweringSheet({ question }: { question: Question }) {
       latestQuestion={() => q}
       submitAnswer={async (x, input) => {
         const result = await sampleAnswer(x, input);
-        if (result.ok) setQ((old) => ({ ...old, myAnswer: result.myAnswer, results: result.results, fewAnswers: result.fewAnswers }));
+        if (result.ok) setQ((old) => ({ ...old, myAnswer: result.myAnswer, results: result.results, fewAnswers: result.fewAnswers, respondents: result.respondents }));
         return result;
       }}
     >
@@ -172,6 +201,7 @@ const modPosts: ModPost[] = [
   { id: poll.id, kind: "poll", source: "kom", title: poll.title.sv, answerType: "choice", status: "published", phase: "open", opensAt: "2026-12-07T09:00:00Z", closesAt: "2026-12-21T22:59:00Z", answers: 187, linkedIdeas: 0, isSeed: false },
   { id: "00000000-0000-4000-8000-000000000420", kind: "council_question", source: "council", title: "Vad saknas i Bromma på helgerna?", answerType: null, status: "published", phase: "open", opensAt: "2026-12-12T08:00:00Z", closesAt: "2026-12-19T22:59:00Z", answers: 0, linkedIdeas: 4, isSeed: false },
   { id: info[0].id, kind: "info", source: "fg", title: info[0].title.sv, answerType: null, status: "published", phase: "open", opensAt: "2026-12-15T10:00:00Z", closesAt: "2026-12-27T14:00:00Z", answers: 0, linkedIdeas: 0, isSeed: false },
+  { id: multi.id, kind: "poll", source: "fg", title: multi.title.sv, answerType: "multi", status: "published", phase: "open", opensAt: "2026-12-10T09:00:00Z", closesAt: "2026-12-25T22:59:00Z", answers: 58, linkedIdeas: 0, isSeed: false },
   { id: scale.id, kind: "poll", source: "pol", title: scale.title.sv, answerType: "scale", status: "published", phase: "scheduled", opensAt: "2026-12-20T08:00:00Z", closesAt: "2027-01-10T22:59:00Z", answers: 0, linkedIdeas: 0, isSeed: false },
 ];
 
@@ -216,6 +246,7 @@ const newPost: EditablePost = {
 const choiceResults: PostResults = {
   post: { ...modPosts[0], options: poll.options, scaleLow: null, scaleHigh: null },
   counts: [42, 61, 37, 28, 19],
+  respondents: 187,
   texts: [],
   visibleTexts: 0,
   page: 0,
@@ -224,6 +255,7 @@ const choiceResults: PostResults = {
 const textResults: PostResults = {
   post: { ...modPosts[0], id: text.id, title: text.title.sv, answerType: "text", answers: 4, options: [], scaleLow: null, scaleHigh: null },
   counts: null,
+  respondents: 4,
   texts: [
     { id: "t1", text: "Om en kompis följer med. Och om det är gratis första gången.", rule: null, createdAt: "2026-12-15T18:20:00Z", hidden: null },
     { id: "t2", text: "Klättring! Sms:a mig på 070 123 45 67 om ni fixar det", rule: "phone", createdAt: "2026-12-15T16:02:00Z", hidden: null },
@@ -235,13 +267,23 @@ const textResults: PostResults = {
   hasMore: false,
 };
 
+const multiResults: PostResults = {
+  post: { ...modPosts[3], options: multi.options, scaleLow: null, scaleHigh: null },
+  counts: [31, 18, 22, 40, 9],
+  respondents: 58,
+  texts: [],
+  visibleTexts: 0,
+  page: 0,
+  hasMore: false,
+};
+
 /** Dölj and Visa igen on the sample text answers: a sample reply, nothing is saved. */
 async function sampleHide(): Promise<PostActionResult> {
   await new Promise((r) => setTimeout(r, 500));
   return { ok: true };
 }
 
-export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" | "new" | "results" | "texts" }) {
+export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" | "new" | "results" | "multi" | "texts" }) {
   const { t } = useI18n();
   const links: [typeof view, string][] = [
     ["youth", "Youth"],
@@ -249,6 +291,7 @@ export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" |
     ["new", "Ny"],
     ["form", "Redigera"],
     ["results", "Resultat"],
+    ["multi", "Flerval"],
     ["texts", "Textsvar"],
   ];
   const nav = (
@@ -270,6 +313,7 @@ export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" |
         {view === "new" && <ModeratorPostFormScreen post={newPost} />}
         {view === "form" && <ModeratorPostFormScreen post={editPost} />}
         {view === "results" && <ModeratorPostResultsScreen results={choiceResults} isAdmin />}
+        {view === "multi" && <ModeratorPostResultsScreen results={multiResults} isAdmin />}
         {view === "texts" && <ModeratorPostResultsScreen results={textResults} isAdmin hide={sampleHide} unhide={sampleHide} />}
       </ModShell>
     );
@@ -306,6 +350,12 @@ export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" |
         </Frame>
         <Frame label="8. Answered, fewer than 5 answers so far" sheet>
           <AnsweringSheet question={oneLanguage(fewAnswers)} />
+        </Frame>
+        <Frame label="9. Multiple choice (pick several and send)" sheet>
+          <AnsweringSheet question={oneLanguage(multi)} />
+        </Frame>
+        <Frame label="10. Multiple choice, answered" sheet>
+          <AnsweringSheet question={oneLanguage(multiAnswered)} />
         </Frame>
       </div>
     </main>

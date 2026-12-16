@@ -3,6 +3,8 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { storageKeys } from "@/config/app";
+import { browserSessionOptions, isRemoval } from "@/lib/sharedDevice";
 import { supabaseEnv, supabaseSecretKey } from "./env";
 
 /*
@@ -13,10 +15,13 @@ import { supabaseEnv, supabaseSecretKey } from "./env";
 /**
  * Client acting as the signed-in user (or anon), with the session in cookies.
  * Row level security applies.
+ * On a shared sign-in (plan U4) the session cookies end with the browser. `shared` decides it for a new
+ * sign-in; otherwise the shared cookie of the request does.
  */
-export async function createUserClient(): Promise<SupabaseClient> {
+export async function createUserClient(opts: { shared?: boolean } = {}): Promise<SupabaseClient> {
   const { url, publishableKey } = supabaseEnv();
   const cookieStore = await cookies();
+  const shared = opts.shared ?? cookieStore.get(storageKeys.sharedCookie)?.value === "1";
 
   return createServerClient(url, publishableKey, {
     cookies: {
@@ -26,7 +31,7 @@ export async function createUserClient(): Promise<SupabaseClient> {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, shared && !isRemoval(options, value) ? browserSessionOptions(options) : options);
           }
         } catch {
           // Server components cannot set cookies. The session is refreshed

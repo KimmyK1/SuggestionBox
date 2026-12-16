@@ -13,7 +13,7 @@ import { Option } from "@/components/ui/Option";
 import { Tag } from "@/components/ui/Tag";
 import { charCount } from "@/lib/ideas";
 import { moderatorPaths } from "@/lib/moderatorAccess";
-import { percentages, resultLabels, type PostActionResult, type PostResults, type TextAnswer } from "@/lib/posts";
+import { resultLabels, resultShares, type PostActionResult, type PostResults, type TextAnswer } from "@/lib/posts";
 import { hideAnswer, unhideAnswer } from "@/server/moderator/postActions";
 
 type HideReason = (typeof answerHideReasons)[number];
@@ -38,7 +38,8 @@ export function ModeratorPostResultsScreen({
   unhide?: UnhideAction;
 }) {
   const { t, tp, locale } = useI18n();
-  const { post, counts, texts, visibleTexts, page, hasMore } = results;
+  const { post, counts, respondents, texts, visibleTexts, page, hasMore } = results;
+  const multi = post.answerType === "multi";
   const { act, busy, message } = usePostActions();
   const [hiding, setHiding] = useState<TextAnswer | null>(null);
   const base = `${moderatorPaths.posts}/${post.id}/svar`;
@@ -48,8 +49,9 @@ export function ModeratorPostResultsScreen({
     post.scaleLow,
     post.scaleHigh,
   );
-  const shares = counts ? percentages(counts) : [];
-  const total = counts ? counts.reduce((a, b) => a + b, 0) : post.answerType === "text" ? visibleTexts : post.answers;
+  // Multiple choice: shares of the people who answered, since one person can pick several options (phase 14).
+  const total = multi ? respondents : counts ? counts.reduce((a, b) => a + b, 0) : post.answerType === "text" ? visibleTexts : post.answers;
+  const shares = counts ? resultShares(post.answerType, counts, total) : [];
   const anyTexts = post.answerType === "text" && (total > 0 || texts.length > 0 || page > 0);
 
   return (
@@ -83,9 +85,10 @@ export function ModeratorPostResultsScreen({
         </Card>
       ) : (
         <Card className="max-w-[760px] p-6">
-          <h2 className="mb-3 text-[15px] font-bold">{tp("answersN", total)}</h2>
+          <h2 className="mb-3 text-[15px] font-bold">{multi ? tp("peopleN", total) : tp("answersN", total)}</h2>
           {total === 0 && !anyTexts && <p className="text-[14px] text-muted">{t("mod.posts.results.noAnswers")}</p>}
           {counts && total > 0 && counts.map((c, k) => <ResultBar key={k} label={`${labels[k]} (${c})`} value={`${shares[k]}%`} share={c / total} />)}
+          {multi && counts && total > 0 && <p className="mt-1 text-[13px] leading-[1.45] text-muted">{t("multiResultsNote")}</p>}
 
           {anyTexts && (
             <>

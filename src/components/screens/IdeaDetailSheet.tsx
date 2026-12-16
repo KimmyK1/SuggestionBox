@@ -10,7 +10,8 @@ import { Stepper } from "@/components/ui/Stepper";
 import { Tag } from "@/components/ui/Tag";
 import { statusTone } from "@/components/youth/status";
 import { SampleTag, SheetBack, SheetBody } from "@/components/youth/Chrome";
-import { useYouth } from "@/components/youth/YouthContext";
+import { ShareButton } from "@/components/youth/ShareButton";
+import { routes, useYouth } from "@/components/youth/YouthContext";
 import { categoryOf, pick, placeName, shortDate, type IdeaItem } from "@/lib/youth";
 
 /*
@@ -49,7 +50,7 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
 
   return (
     <>
-      <SheetBack onClose={closeSheet} />
+      <SheetBack onClose={closeSheet} action={<ShareButton path={routes.idea(idea.shortId)} title={idea.title} />} />
       <SheetBody>
         <div className="rounded-hero px-[18px] pt-[18px] pb-5 text-white" style={{ background: cat.color } as CSSProperties}>
           <div className="flex flex-wrap items-center justify-between gap-2">

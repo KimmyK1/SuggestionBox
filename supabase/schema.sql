@@ -61,7 +61,8 @@ create table public.profiles (
   role text not null default 'youth' check (role in ('youth', 'moderator', 'admin')),
   active boolean not null default true,
   locale text not null default 'sv' check (locale in ('sv', 'en')),
-  theme text not null default 'light' check (theme in ('light', 'dark')),
+  -- Dark is the default for new accounts (owner, phase 14).
+  theme text not null default 'dark' check (theme in ('light', 'dark')),
   age_confirmed_at timestamptz,
   privacy_consent_version text,
   privacy_consent_at timestamptz,
@@ -94,7 +95,8 @@ create table public.posts (
   title_en text,
   body text,
   body_en text,
-  answer_type text check (answer_type in ('choice', 'scale', 'text')),
+  -- 'multi' (flervalsfråga, phase 14): pick one or more options.
+  answer_type text check (answer_type in ('choice', 'multi', 'scale', 'text')),
   options jsonb,
   scale_low text,
   scale_high text,
@@ -128,10 +130,10 @@ create table public.posts (
   ),
   -- Only polls have an answer type; council questions are answered with an idea and info posts not at all.
   constraint posts_answer_type_kind check ((kind = 'poll') = (answer_type is not null)),
-  -- Choice polls have 2 to 6 options; other posts have none.
+  -- Choice and multiple-choice polls have 2 to 6 options; other posts have none.
   constraint posts_options_shape check (
     case
-      when answer_type = 'choice' then
+      when answer_type in ('choice', 'multi') then
         case when jsonb_typeof(options) = 'array' then jsonb_array_length(options) between 2 and 6 else false end
       else options is null
     end
@@ -271,6 +273,8 @@ create table public.answers (
   post_id uuid not null references public.posts (id) on delete cascade,
   user_id uuid references public.profiles (id) on delete set null,
   choice_index int check (choice_index >= 0),
+  -- Multiple-choice answers (phase 14): the picked options, 0 based, sorted, each once, at least one.
+  choice_indexes int[],
   scale_value int check (scale_value between 1 and 5),
   text_answer text check (char_length(text_answer) <= 300),
   matched_rule text,
@@ -282,6 +286,10 @@ create table public.answers (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (post_id, user_id),
+  constraint answers_choice_indexes_shape check (
+    choice_indexes is null
+    or (cardinality(choice_indexes) between 1 and 20 and 0 <= all (choice_indexes) and array_position(choice_indexes, null) is null)
+  ),
   constraint answers_hidden_shape check (
     (hidden_at is null) = (hidden_reason is null)
     and (hidden_note is null or hidden_at is not null)
@@ -526,24 +534,44 @@ create view public.public_events with (security_barrier) as
   left join public.ideas i on i.id = e.idea_id and i.visibility = 'public'
   where e.cancelled_at is null;
 
--- Aggregated poll results. Only for choice and scale polls; text answers are never public.
+-- Aggregated poll results. Only for choice, multiple-choice and scale polls; text answers are never public.
 -- Counts of an open poll are only shown to someone who answered it; once closed, to everyone (plan O1-18).
+-- answers: how many picked this value. respondents: how many answered the poll at all; for a multiple-choice
+-- poll the shares are answers / respondents, since one person can pick several options (phase 14).
 create view public.public_poll_results with (security_barrier) as
   select
-    a.post_id,
-    coalesce(a.choice_index, a.scale_value) as value,
-    count(*)::int as answers
-  from public.answers a
-  join public.posts p on p.id = a.post_id
-  where p.answer_type in ('choice', 'scale')
-    and p.status in ('published', 'closed')
-    and (p.opens_at is null or p.opens_at <= now())
-    and (
-      p.status = 'closed'
-      or (p.closes_at is not null and p.closes_at <= now())
-      or exists (select 1 from public.answers mine where mine.post_id = p.id and mine.user_id = auth.uid())
-    )
-  group by a.post_id, coalesce(a.choice_index, a.scale_value);
+    v.post_id,
+    v.value,
+    count(*)::int as answers,
+    (select count(*) from public.answers r where r.post_id = v.post_id)::int as respondents
+  from (
+    select a.post_id, coalesce(a.choice_index, a.scale_value) as value
+    from public.answers a
+    join public.posts p on p.id = a.post_id
+    where p.answer_type in ('choice', 'scale')
+      and p.status in ('published', 'closed')
+      and (p.opens_at is null or p.opens_at <= now())
+      and (
+        p.status = 'closed'
+        or (p.closes_at is not null and p.closes_at <= now())
+        or exists (select 1 from public.answers mine where mine.post_id = p.id and mine.user_id = auth.uid())
+      )
+    union all
+    select a.post_id, picked.value
+    from public.answers a
+    join public.posts p on p.id = a.post_id
+    cross join lateral unnest(a.choice_indexes) as picked(value)
+    where p.answer_type = 'multi'
+      and p.status in ('published', 'closed')
+      and (p.opens_at is null or p.opens_at <= now())
+      and (
+        p.status = 'closed'
+        or (p.closes_at is not null and p.closes_at <= now())
+        or exists (select 1 from public.answers mine where mine.post_id = p.id and mine.user_id = auth.uid())
+      )
+  ) v
+  where v.value is not null
+  group by v.post_id, v.value;
 
 -- The signed-in user's own ideas (Mina idéer), including held and removed ones.
 -- Shows the removal reason category to the author only, never the moderator note.
@@ -582,7 +610,7 @@ create view public.my_votes with (security_barrier) as
   group by coalesce(i.merged_into, v.idea_id);
 
 create view public.my_answers with (security_barrier) as
-  select a.post_id, a.choice_index, a.scale_value, a.created_at from public.answers a where a.user_id = auth.uid();
+  select a.post_id, a.choice_index, a.scale_value, a.created_at, a.choice_indexes from public.answers a where a.user_id = auth.uid();
 
 create view public.my_rsvps with (security_barrier) as
   select r.event_id, r.answer, r.updated_at from public.rsvps r where r.user_id = auth.uid();
@@ -1772,7 +1800,7 @@ begin
   if v_kind <> 'poll' then
     v_type := null;
   end if;
-  if v_type is distinct from 'choice' then
+  if v_type is null or v_type not in ('choice', 'multi') then
     v_options := null;
   end if;
   if v_closes is not null and v_opens is not null and v_closes <= v_opens then
@@ -1807,7 +1835,7 @@ begin
       return jsonb_build_object('result', 'locked', 'id', p_post);
     end if;
     v_answered := exists (select 1 from public.answers where post_id = p_post);
-    if v_answered and v_type = 'choice'
+    if v_answered and v_type in ('choice', 'multi')
        and public.post_option_texts(v_options) is distinct from public.post_option_texts(v_old.options) then
       return jsonb_build_object('result', 'locked', 'id', p_post);
     end if;
@@ -1953,8 +1981,9 @@ begin
 end;
 $$;
 
--- Counts per option (choice, 0 based) or per value 1 to 5 (scale) for the moderator results page.
--- Unlike public_poll_results this does not depend on who is asking.
+-- Counts per option (choice and multiple choice, 0 based) or per value 1 to 5 (scale) for the moderator results
+-- page. A multiple-choice answer counts once for every option it picked. Unlike public_poll_results this does not
+-- depend on who is asking.
 create or replace function public.mod_poll_counts(p_post uuid)
 returns table (value int, answers int)
 language sql
@@ -1962,16 +1991,24 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(a.choice_index, a.scale_value) as value, count(*)::int as answers
-  from public.answers a
-  where a.post_id = p_post and coalesce(a.choice_index, a.scale_value) is not null
-  group by coalesce(a.choice_index, a.scale_value);
+  select v.value, count(*)::int as answers
+  from (
+    select coalesce(a.choice_index, a.scale_value) as value from public.answers a where a.post_id = p_post
+    union all
+    select picked.value from public.answers a cross join lateral unnest(a.choice_indexes) as picked(value)
+    where a.post_id = p_post
+  ) v
+  where v.value is not null
+  group by v.value;
 $$;
 
--- An answer from a youth account (plan O1-14 to O1-16). Exactly one of p_choice, p_scale, p_text is set.
+-- An answer from a youth account (plan O1-14 to O1-16). Exactly one of p_choice, p_scale, p_text, p_choices
+-- is set. p_choices (multiple choice, phase 14) is one or more option numbers; they are stored sorted, each once.
 -- p_rule is the hold rule the text matched, only shown to moderators. Answers cannot be changed (Q7).
 -- Result: 'ok', 'already', 'closed', 'invalid' or 'not_allowed'.
-create or replace function public.answer_post(p_user uuid, p_post uuid, p_choice int, p_scale int, p_text text, p_rule text)
+create or replace function public.answer_post(
+  p_user uuid, p_post uuid, p_choice int, p_scale int, p_text text, p_rule text, p_choices int[] default null
+)
 returns text
 language plpgsql
 volatile
@@ -1981,6 +2018,7 @@ as $$
 declare
   v_post public.posts;
   v_id uuid;
+  v_choices int[];
 begin
   if not exists (select 1 from public.profiles where id = p_user and role = 'youth' and active) then
     return 'not_allowed';
@@ -1996,23 +2034,34 @@ begin
   end if;
 
   if v_post.answer_type = 'choice' then
-    if p_choice is null or p_scale is not null or p_text is not null
+    if p_choice is null or p_scale is not null or p_text is not null or p_choices is not null
        or p_choice < 0 or p_choice >= jsonb_array_length(v_post.options) then
       return 'invalid';
     end if;
-  elsif v_post.answer_type = 'scale' then
-    if p_scale is null or p_choice is not null or p_text is not null or p_scale not between 1 and 5 then
+  elsif v_post.answer_type = 'multi' then
+    if p_choices is null or p_choice is not null or p_scale is not null or p_text is not null
+       or cardinality(p_choices) = 0 or array_position(p_choices, null) is not null then
       return 'invalid';
     end if;
-  else
-    if p_text is null or p_choice is not null or p_scale is not null
+    select array_agg(distinct c order by c) into v_choices from unnest(p_choices) as c;
+    if v_choices[1] < 0 or v_choices[cardinality(v_choices)] >= jsonb_array_length(v_post.options) then
+      return 'invalid';
+    end if;
+  elsif v_post.answer_type = 'scale' then
+    if p_scale is null or p_choice is not null or p_text is not null or p_choices is not null or p_scale not between 1 and 5 then
+      return 'invalid';
+    end if;
+  elsif v_post.answer_type = 'text' then
+    if p_text is null or p_choice is not null or p_scale is not null or p_choices is not null
        or char_length(btrim(p_text)) = 0 or char_length(p_text) > 300 then
       return 'invalid';
     end if;
+  else
+    return 'invalid';
   end if;
 
-  insert into public.answers (post_id, user_id, choice_index, scale_value, text_answer, matched_rule)
-  values (p_post, p_user, p_choice, p_scale, p_text, case when p_text is null then null else p_rule end)
+  insert into public.answers (post_id, user_id, choice_index, choice_indexes, scale_value, text_answer, matched_rule)
+  values (p_post, p_user, p_choice, v_choices, p_scale, p_text, case when p_text is null then null else p_rule end)
   on conflict (post_id, user_id) do nothing
   returning id into v_id;
   if v_id is null then
@@ -3331,10 +3380,19 @@ begin
         'counts', (
           select coalesce(jsonb_agg(jsonb_build_object('value', c.value, 'count', c.n) order by c.value), '[]'::jsonb)
           from (
-            select coalesce(a.choice_index, a.scale_value) as value, count(*) as n
-            from public.answers a
-            where a.post_id = p.id and p.answer_type in ('choice', 'scale')
-              and coalesce(a.choice_index, a.scale_value) is not null
+            -- A multiple-choice answer counts once for every option it picked; 'answers' above is the number
+            -- of people, so shares are count / answers (phase 14).
+            select v.value, count(*) as n
+            from (
+              select coalesce(a.choice_index, a.scale_value) as value
+              from public.answers a
+              where a.post_id = p.id and p.answer_type in ('choice', 'scale')
+              union all
+              select picked.value
+              from public.answers a cross join lateral unnest(a.choice_indexes) as picked(value)
+              where a.post_id = p.id and p.answer_type = 'multi'
+            ) v
+            where v.value is not null
             group by 1
           ) c
         )

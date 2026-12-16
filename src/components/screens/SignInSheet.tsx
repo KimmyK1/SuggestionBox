@@ -8,6 +8,9 @@ import { Icon } from "@/components/ui/Icon";
 import { SheetBody, SheetTitle } from "@/components/youth/Chrome";
 import type { AuthError } from "@/lib/auth";
 import { requestCode } from "@/server/auth/actions";
+import { Switch } from "@/components/ui/Toggle";
+import { useSharedDevice } from "@/components/youth/stores";
+import { limits } from "@/config/app";
 
 /*
  * Sign-in sheet, step 1 (brief 5.6, NEW): email field and "Skicka kod".
@@ -26,6 +29,7 @@ export function SignInSheet({
   const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<AuthError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useSharedDevice();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,7 +53,7 @@ export function SignInSheet({
             id="signin-email"
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete={shared ? "off" : "email"}
             autoCapitalize="none"
             spellCheck={false}
             enterKeyHint="send"
@@ -60,6 +64,15 @@ export function SignInSheet({
             aria-describedby="signin-error"
             data-initial-focus
           />
+          <div className="mt-3.5 flex items-center gap-3 rounded-group border border-line bg-group px-4 py-3">
+            <div className="flex-1">
+              <p className="text-[15px] leading-normal font-bold">{t("auth.shared")}</p>
+              <p className="mt-0.5 text-[13px] leading-[1.4] font-medium text-muted">
+                {t("auth.sharedS", { min: limits.sharedIdleMinutes })}
+              </p>
+            </div>
+            <Switch on={shared} onChange={setShared} label={t("auth.shared")} />
+          </div>
           <div className="my-3.5 flex items-start gap-2.5 text-[13px] leading-[1.4] font-medium text-muted">
             <Icon name="lock" size={16} stroke={2} className="mt-px flex-none" />
             <span>{t("auth.emailNever")}</span>

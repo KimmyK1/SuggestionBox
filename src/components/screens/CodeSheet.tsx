@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SheetBody, SheetTitle } from "@/components/youth/Chrome";
 import type { AuthError, Viewer } from "@/lib/auth";
 import { requestCode, verifyCode } from "@/server/auth/actions";
+import { sharedDeviceChosen } from "@/components/youth/stores";
 
 /*
  * Sign-in, step 2 (brief 5.6, NEW): 6 code boxes with paste, sends itself when all digits are in.
@@ -46,7 +47,7 @@ export function CodeSheet({
       lastTried.current = value;
       setBusy(true);
       setError(null);
-      const result = await verifyCode({ email, code: value }).catch(() => ({ ok: false as const, error: "generic" as const }));
+      const result = await verifyCode({ email, code: value, shared: sharedDeviceChosen() }).catch(() => ({ ok: false as const, error: "generic" as const }));
       setBusy(false);
       if (result.ok) onVerified(result.viewer);
       else setError(result.error);

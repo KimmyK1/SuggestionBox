@@ -4,6 +4,7 @@ import { holdRules, posts as postLimits, sources, type SourceKey } from "@/confi
 import {
   answerTypes,
   countsFrom,
+  hasCounts,
   isoToStockholmLocal,
   postKinds,
   postLocks,
@@ -166,7 +167,7 @@ export async function getPostResults(staff: StaffContext, id: string, page: numb
   let texts: PostResults["texts"] = [];
   let visibleTexts = 0;
   let hasMore = false;
-  if (post.answerType === "choice" || post.answerType === "scale") {
+  if (hasCounts(post.answerType)) {
     const { data, error } = await db.rpc("mod_poll_counts", { p_post: id });
     if (error) fail("counts", error);
     counts = countsFrom(post.answerType, options.length, (data as { value: number; answers: number }[] | null) ?? []);
@@ -220,6 +221,8 @@ export async function getPostResults(staff: StaffContext, id: string, page: numb
       scaleHigh: row.scale_high,
     },
     counts,
+    // Everyone who answered; for multiple choice the counts add up to more (phase 14).
+    respondents: post.answers,
     texts,
     visibleTexts,
     page,

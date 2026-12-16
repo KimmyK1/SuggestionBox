@@ -9,7 +9,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/components/ui/cn";
 import { PageTitle, SampleTag } from "@/components/youth/Chrome";
-import { useYouth } from "@/components/youth/YouthContext";
+import { ShareButton } from "@/components/youth/ShareButton";
+import { routes, useYouth } from "@/components/youth/YouthContext";
 import { calendarPath, type RsvpAnswer } from "@/lib/events";
 import { monthYear, pick, stockholmParts, type EventItem, type IdeaItem } from "@/lib/youth";
 
@@ -83,15 +84,18 @@ function EventCard({ event: e, colour }: { event: EventItem; colour: (typeof eve
         </div>
       </div>
       <RsvpRow event={e} />
-      {/* .ics download (brief 5.11): built from the public event, nothing is stored. */}
-      <a
-        href={calendarPath(e.id)}
-        download
-        aria-label={t("addCalLabel", { title: pick(e.title, locale) })}
-        className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface p-2.5 text-btn text-ink transition-transform duration-[120ms] active:scale-[0.97]"
-      >
-        {t("addCal")}
-      </a>
+      <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-2">
+        {/* .ics download (brief 5.11): built from the public event, nothing is stored. */}
+        <a
+          href={calendarPath(e.id)}
+          download
+          aria-label={t("addCalLabel", { title: pick(e.title, locale) })}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface p-2.5 text-btn text-ink transition-transform duration-[120ms] active:scale-[0.97]"
+        >
+          {t("addCal")}
+        </a>
+        <ShareButton path={routes.event(e.id)} title={pick(e.title, locale)} variant="block" className="px-4" />
+      </div>
     </div>
   );
 }

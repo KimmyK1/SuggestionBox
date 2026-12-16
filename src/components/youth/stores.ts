@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { limits, storageKeys } from "@/config/app";
-import { applyTheme, type Theme } from "@/components/ui/theme";
+import { applyTheme, defaultTheme, type Theme } from "@/components/ui/theme";
 
 /*
  * Small browser-only stores (localStorage and the theme attribute), read through
@@ -51,7 +51,7 @@ function useStore<T>(store: ReturnType<typeof createStore<T>>): T {
 /* Theme: the attribute on <html> is set before paint by the boot script. */
 const themeStore = createStore<Theme>(
   () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
-  "light",
+  defaultTheme,
 );
 
 export function useTheme(): [Theme, (theme: Theme) => void] {
@@ -63,6 +63,25 @@ export function useTheme(): [Theme, (theme: Theme) => void] {
       themeStore.set(next);
     },
   ];
+}
+
+/* Shared device (plan U4): the "Delad enhet" switch on the sign-in sheet. Saved on the device when changed. */
+const sharedDeviceStore = createStore<boolean>(() => readStorage(storageKeys.sharedDevice) === "1", false);
+
+export function useSharedDevice(): [boolean, (shared: boolean) => void] {
+  const shared = useStore(sharedDeviceStore);
+  return [
+    shared,
+    (next) => {
+      writeStorage(storageKeys.sharedDevice, next ? "1" : "0");
+      sharedDeviceStore.set(next);
+    },
+  ];
+}
+
+/** The switch's current value, for the code step (not a hook). */
+export function sharedDeviceChosen(): boolean {
+  return sharedDeviceStore.get();
 }
 
 /* Onboarding flag. The server value says "seen", so the overlay only appears after hydration. */

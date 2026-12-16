@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { limits, moderator } from "@/config/app";
+import { limits, moderator, storageKeys } from "@/config/app";
+import { browserSessionOptions, cookieNumber, isRemoval, sharedVerdict, shouldRewriteSeen } from "@/lib/sharedDevice";
 import {
   decideAccess,
   moderatorPaths,
@@ -18,9 +19,18 @@ import {
  * 2. Ends a session that started more than limits.sessionDays ago (brief 5.6). Supabase Free cannot
  *    time-box sessions, so the app does it. The sign-in time is the token's "amr" timestamp, which
  *    stays the same when the token is refreshed.
- * 3. Protects the moderator area (brief 4): a youth account gets a 404 on every /moderator route, a signed-out
+ * 3. Ends a shared-device sign-in (plan U4) after limits.sharedIdleMinutes without activity, or when the page was
+ *    hidden for limits.sharedHiddenMinutes, and keeps its cookies ending with the browser.
+ * 4. Protects the moderator area (brief 4): a youth account gets a 404 on every /moderator route, a signed-out
  *    visitor is sent to the moderator sign-in. Every moderator page and server action checks again on the server.
  */
+
+const sharedCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+};
 
 /** A path that never exists, so the 404 looks exactly like the one for any other unknown address. */
 const NOT_FOUND_PATH = "/_hmo-not-found";
@@ -58,6 +68,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Shared sign-ins apply to the youth app only; a staff session is never one (moderator sign-in clears the cookie).
+  const shared = route === null && request.cookies.get(storageKeys.sharedCookie)?.value === "1";
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -67,7 +79,9 @@ export async function proxy(request: NextRequest) {
       setAll(cookiesToSet) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+        for (const { name, value, options } of cookiesToSet) {
+          response.cookies.set(name, value, shared && !isRemoval(options, value) ? browserSessionOptions(options) : options);
+        }
       },
     },
   });
@@ -83,6 +97,21 @@ export async function proxy(request: NextRequest) {
       if (ageDays > limits.sessionDays) {
         await supabase.auth.signOut({ scope: "local" });
         claims = null;
+      }
+    }
+    if (shared && claims) {
+      const nowMs = Date.now();
+      const seen = cookieNumber(request.cookies.get(storageKeys.sharedSeenCookie)?.value);
+      const verdict = sharedVerdict({ nowMs, seenSeconds: seen, hiddenMs: cookieNumber(request.cookies.get(storageKeys.sharedHiddenCookie)?.value) });
+      if (verdict !== "ok") {
+        const names = [storageKeys.sharedCookie, storageKeys.sharedSeenCookie, storageKeys.sharedHiddenCookie];
+        for (const name of names) request.cookies.delete(name);
+        // Revokes this session's refresh token and removes the session cookies (the page then renders signed out).
+        await supabase.auth.signOut({ scope: "local" });
+        claims = null;
+        for (const name of names) response.cookies.delete(name);
+      } else if (shouldRewriteSeen(nowMs, seen)) {
+        response.cookies.set(storageKeys.sharedSeenCookie, String(Math.floor(nowMs / 1000)), sharedCookieOptions);
       }
     }
   } catch {

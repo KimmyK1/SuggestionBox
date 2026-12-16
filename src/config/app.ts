@@ -15,9 +15,12 @@ export const defaultLocale: Locale = "sv";
 export const categories = [
   { key: "sport", color: "var(--color-cat-sport)", text: "var(--color-cat-sport-text)" },
   { key: "kultur", color: "var(--color-cat-kultur)", text: "var(--color-cat-kultur-text)" },
+  { key: "konst", color: "var(--color-cat-konst)", text: "var(--color-cat-konst-text)" },
+  { key: "musik", color: "var(--color-cat-musik)", text: "var(--color-cat-musik-text)" },
   { key: "ute", color: "var(--color-cat-ute)", text: "var(--color-cat-ute-text)" },
   { key: "tech", color: "var(--color-cat-tech)", text: "var(--color-cat-tech-text)" },
   { key: "social", color: "var(--color-cat-social)", text: "var(--color-cat-social-text)" },
+  { key: "halsa", color: "var(--color-cat-halsa)", text: "var(--color-cat-halsa-text)" },
   { key: "transport", color: "var(--color-cat-transport)", text: "var(--color-cat-transport-text)" },
   { key: "skola", color: "var(--color-cat-skola)", text: "var(--color-cat-skola-text)" },
   { key: "annat", color: "var(--color-cat-annat)", text: "var(--color-cat-annat-text)" },
@@ -111,6 +114,12 @@ export const limits = {
   codeLength: 6,
   codeValidMinutes: 10,
   sessionDays: 90,
+  /** Shared device (plan U4): the sign-in ends after this many minutes without a tap or keypress. */
+  sharedIdleMinutes: 30,
+  /** Shared device: "Du loggas ut snart" shows this many minutes before the end. */
+  sharedWarnMinutes: 1,
+  /** Shared device: the sign-in ends when the app was hidden (switched away, closed, screen locked) this long. */
+  sharedHiddenMinutes: 5,
 };
 
 /*
@@ -379,10 +388,18 @@ export const storageKeys = {
   locale: "hmo.locale",
   skips: "hmo.skips",
   localeCookie: "hmo_locale",
+  /** "1" when this device is a shared device (the switch on the sign-in sheet starts on). Kept after sign-out. */
+  sharedDevice: "hmo.shared",
+  /** Shared sign-in: "1" (httpOnly, ends with the browser). */
+  sharedCookie: "hmo_shared",
+  /** Shared sign-in: last activity in seconds since 1970 (httpOnly, ends with the browser). */
+  sharedSeenCookie: "hmo_seen",
+  /** Shared sign-in: when the page was hidden, milliseconds since 1970 (written by the page). */
+  sharedHiddenCookie: "hmo_hidden",
 };
 
 /* Estimated answer time per question type, in seconds, when a moderator leaves it empty. */
-export const defaultEstSeconds = { choice: 15, scale: 10, text: 60 } as const;
+export const defaultEstSeconds = { choice: 15, multi: 20, scale: 10, text: 60 } as const;
 
 /* Questions, polls and info posts (brief 5.10, 5.15 point 4, plan section O). The database checks the same limits. */
 export const posts = {

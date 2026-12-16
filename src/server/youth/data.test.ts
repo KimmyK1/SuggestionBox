@@ -77,3 +77,28 @@ describe("toQuestion", () => {
     expect(q.fewAnswers).toBe(false);
   });
 });
+
+describe("toQuestion, multiple choice (phase 14)", () => {
+  const multiRow = { ...row, answer_type: "multi" as const };
+  // 3 people answered; together they picked 7 options.
+  const rows = (a: number, b: number, people: number) => [
+    { post_id: row.id, value: 0, answers: a, respondents: people },
+    { post_id: row.id, value: 1, answers: b, respondents: people },
+  ];
+  const mineMulti = { post_id: row.id, choice_index: null, choice_indexes: [0, 1], scale_value: null };
+
+  it("reads the person's own options", () => {
+    const q = toQuestion(multiRow, now, rows(5, 4, 6), mineMulti);
+    expect(q.myAnswer).toEqual({ kind: "multi", values: [0, 1] });
+  });
+  it("counts people, not picked options, for the minimum", () => {
+    const q = toQuestion(multiRow, now, rows(3, 3, 4), mineMulti);
+    expect(q.results).toBeNull();
+    expect(q.fewAnswers).toBe(true);
+  });
+  it("sends the counts and the number of people from the minimum", () => {
+    const q = toQuestion(multiRow, now, rows(5, 4, 6), mineMulti);
+    expect(q.results).toEqual([5, 4]);
+    expect(q.respondents).toBe(6);
+  });
+});

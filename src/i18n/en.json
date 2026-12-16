@@ -81,7 +81,7 @@
   "cat": "Category",
   "help": "Want to help make it happen?",
   "just": "Just the idea",
-  "count": "Count me in",
+  "count": "I want to help plan it",
   "privacyLine": "Your email is never shown to others. Staff remove ideas that break the rules.",
   "post": "Post",
   "err": "Write a title and pick a category.",
@@ -200,6 +200,10 @@
   "yourAns": "Your answer",
   "answersN_one": "{n} answer",
   "answersN_other": "{n} answers",
+  "peopleN_one": "{n} person answered",
+  "peopleN_other": "{n} people answered",
+  "multiHint": "Pick one or more answers.",
+  "multiResultsNote": "People could pick more than one answer, so the shares add up to more than 100.",
   "nextQ": "What happens next?",
   "txtThanks": "Your answer was sent and will be read by whoever asked.",
   "pickFirst": "Pick an answer first.",
@@ -211,9 +215,12 @@
   "categories": {
     "sport": "Sports",
     "kultur": "Culture",
+    "konst": "Art",
+    "musik": "Music",
     "ute": "Outdoors",
     "tech": "Gaming/Tech",
     "social": "Social",
+    "halsa": "Health",
     "transport": "Transport",
     "skola": "School",
     "annat": "Other"
@@ -371,6 +378,13 @@
     "sendCode": "Send code",
     "sending": "Sending…",
     "emailNever": "Your email is never shown to others.",
+    "shared": "Shared device",
+    "sharedS": "For example an iPad at the youth centre. You are signed out after {min} minutes without activity or when the app is closed.",
+    "sharedLabel": "Shared device",
+    "sharedSignOut": "Sign out",
+    "sharedWarnTitle": "You will be signed out soon",
+    "sharedWarnBody": "Tap anywhere to stay signed in.",
+    "sharedWarnLeft": "{n} s",
     "ageNote": "You need to be 13 or older to sign in.",
     "codeTitle": "Enter the code",
     "codeSentTo": "We sent a {n}-digit code to",
@@ -847,6 +861,7 @@
       },
       "answerTypes": {
         "choice": "One choice",
+        "multi": "Multiple choice",
         "scale": "Scale 1 to 5",
         "text": "Short text"
       },
@@ -1398,5 +1413,12 @@
     "gone": "The link does not work. The event may be cancelled. Check Events in the app.",
     "error": "Something went wrong. Try again in a moment.",
     "toApp": "To the app"
+  },
+  "share": {
+    "button": "Share",
+    "label": "Share {title}",
+    "copied": "Link copied",
+    "failed": "Sharing did not work. Copy the address from the browser instead.",
+    "eventGone": "The event is no longer here. It may be cancelled or already over."
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ModeratorTheme } from "@/components/moderator/ModeratorTheme";
 
 /*
  * Moderator area route group (brief 4, 7.5): its own layout, never linked from youth screens.
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function ModeratorGroupLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <ModeratorTheme />
+      {children}
+    </>
+  );
 }

@@ -110,7 +110,7 @@ describe("parsePostForm", () => {
 
 describe("parseAnswer", () => {
   it("takes exactly one of choice, scale and text", () => {
-    expect(parseAnswer({ postId: id, choice: 1 })).toEqual({ ok: true, postId: id, choice: 1, scale: null, text: null });
+    expect(parseAnswer({ postId: id, choice: 1 })).toEqual({ ok: true, postId: id, choice: 1, choices: null, scale: null, text: null });
     expect(parseAnswer({ postId: id, scale: 5 })).toMatchObject({ ok: true, scale: 5 });
     expect(parseAnswer({ postId: id })).toEqual({ ok: false, error: "invalid" });
     expect(parseAnswer({ postId: id, choice: 1, scale: 2 })).toEqual({ ok: false, error: "invalid" });
@@ -127,5 +127,29 @@ describe("parseAnswer", () => {
     expect(parseAnswer({ postId: id, text: "   \n  " })).toEqual({ ok: false, error: "empty" });
     expect(parseAnswer({ postId: id, text: "x".repeat(301) })).toEqual({ ok: false, error: "invalid" });
     expect(parseAnswer({ postId: id, text: "😀".repeat(300) }).ok).toBe(true);
+  });
+});
+
+describe("multiple choice (phase 14)", () => {
+  it("keeps the options of a multiple-choice poll like a choice poll", () => {
+    const r = parsePostForm({ ...poll, answerType: "multi" }, "draft", now);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.answer_type).toBe("multi");
+    expect(r.data.options).toEqual([{ sv: "Ja", en: "Yes" }, { sv: "Nej", en: null }]);
+  });
+  it("needs 2 to 6 options for a multiple-choice poll too", () => {
+    expect(parsePostForm({ ...poll, answerType: "multi", options: [{ sv: "Ja", en: "" }] }, "draft", now)).toMatchObject({ ok: false, field: "options" });
+  });
+  it("takes several options, sorted and each once", () => {
+    expect(parseAnswer({ postId: id, choices: [3, 0, 3] })).toEqual({ ok: true, postId: id, choice: null, choices: [0, 3], scale: null, text: null });
+  });
+  it("needs at least one option", () => {
+    expect(parseAnswer({ postId: id, choices: [] })).toEqual({ ok: false, error: "empty" });
+  });
+  it("refuses options out of range and mixing with another answer", () => {
+    expect(parseAnswer({ postId: id, choices: [-1] }).ok).toBe(false);
+    expect(parseAnswer({ postId: id, choices: [1.5] }).ok).toBe(false);
+    expect(parseAnswer({ postId: id, choices: [1], choice: 1 })).toEqual({ ok: false, error: "invalid" });
   });
 });

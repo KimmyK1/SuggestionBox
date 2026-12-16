@@ -1,7 +1,7 @@
 "use server";
 
 import { posts as postLimits } from "@/config/app";
-import { countsFrom, shownResults, type AnswerInput, type AnswerResult, type MyAnswer } from "@/lib/posts";
+import { countsFrom, hasCounts, shownResults, type AnswerInput, type AnswerResult, type MyAnswer } from "@/lib/posts";
 import { takeRateLimit } from "@/server/auth/rateLimit";
 import { youthAccount } from "@/server/auth/viewer";
 import { createAdminClient } from "@/server/db/client";
@@ -39,6 +39,8 @@ export async function answerQuestion(input: AnswerInput): Promise<AnswerResult> 
       p_scale: parsed.scale,
       p_text: parsed.text,
       p_rule: parsed.text ? findHoldRule(parsed.text) : null,
+      // Only sent for multiple choice, so the other answer types also work before phase-14.sql.
+      ...(parsed.choices ? { p_choices: parsed.choices } : {}),
     });
     if (error) {
       logError("answer", error);
@@ -50,28 +52,35 @@ export async function answerQuestion(input: AnswerInput): Promise<AnswerResult> 
     if (data !== "ok" && data !== "already") return { ok: false, error: "generic" };
 
     // 'already': answered before (another tab or device). Show that answer, not the one just sent.
-    const [mineRes, postRes, countsRes] = await Promise.all([
+    const [mineRes, postRes, countsRes, peopleRes] = await Promise.all([
       admin
         .from("answers")
-        .select("choice_index, scale_value")
+        .select("*")
         .eq("post_id", parsed.postId)
         .eq("user_id", account.userId)
-        .maybeSingle<{ choice_index: number | null; scale_value: number | null }>(),
+        .maybeSingle<{ choice_index: number | null; choice_indexes: number[] | null; scale_value: number | null }>(),
       admin.from("posts").select("answer_type, options").eq("id", parsed.postId).maybeSingle<{ answer_type: string; options: unknown }>(),
       admin.rpc("mod_poll_counts", { p_post: parsed.postId }),
+      admin.from("answers").select("id", { count: "exact", head: true }).eq("post_id", parsed.postId),
     ]);
     const mine = mineRes.data;
     const myAnswer: MyAnswer =
       mine?.choice_index != null
         ? { kind: "choice", value: mine.choice_index }
-        : mine?.scale_value != null
-          ? { kind: "scale", value: mine.scale_value }
-          : { kind: "text" };
+        : mine?.choice_indexes
+          ? { kind: "multi", values: mine.choice_indexes }
+          : mine?.scale_value != null
+            ? { kind: "scale", value: mine.scale_value }
+            : { kind: "text" };
     // The person answered, so they may see the counts (plan O1-17, O1-18).
-    const type = postRes.data?.answer_type === "choice" || postRes.data?.answer_type === "scale" ? postRes.data.answer_type : null;
+    const rawType = postRes.data?.answer_type;
+    const type = rawType === "choice" || rawType === "multi" || rawType === "scale" ? rawType : null;
     const rows = (countsRes.data as { value: number; answers: number }[] | null) ?? [];
-    const results = type && !countsRes.error ? countsFrom(type, toOptions(postRes.data?.options).length, rows) : null;
-    return { ok: true, myAnswer, ...shownResults(results) };
+    const results = hasCounts(type) && !countsRes.error ? countsFrom(type, toOptions(postRes.data?.options).length, rows) : null;
+    // Multiple choice: the minimum and the shares are about people, not picked options (phase 14).
+    const people = type === "multi" ? (peopleRes.error ? null : (peopleRes.count ?? null)) : undefined;
+    if (type === "multi" && people === null) return { ok: true, myAnswer, results: null, fewAnswers: false, respondents: null };
+    return { ok: true, myAnswer, ...shownResults(results, undefined, people) };
   } catch (error) {
     logError("answer", error);
     return { ok: false, error: "generic" };

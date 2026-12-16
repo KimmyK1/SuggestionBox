@@ -10,9 +10,11 @@ export type Viewer = {
   needsConsent: boolean;
   /** For example k***@g***.com. Null when signed out. */
   maskedEmail: string | null;
+  /** Signed in on a shared device (plan U4): ends after inactivity, with Logga ut in the header. */
+  shared: boolean;
 };
 
-export const signedOutViewer: Viewer = { signedIn: false, needsConsent: false, maskedEmail: null };
+export const signedOutViewer: Viewer = { signedIn: false, needsConsent: false, maskedEmail: null, shared: false };
 
 export type AuthError = "invalidEmail" | "tooMany" | "sendFailed" | "badCode" | "ageRequired" | "notConfigured" | "generic";
 

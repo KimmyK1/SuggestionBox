@@ -88,7 +88,7 @@ const rawSchema = z.object({
       id: z.string(),
       title: z.string(),
       title_en: z.string().nullish(),
-      answer_type: z.enum(["choice", "scale", "text"]),
+      answer_type: z.enum(["choice", "multi", "scale", "text"]),
       options: z.array(optionText).nullish(),
       scale_low: z.string().nullish(),
       scale_high: z.string().nullish(),
@@ -111,12 +111,12 @@ export type SeriesPoint = { start: string; value: Shown; current: boolean };
 export type StatsPoll = {
   id: string;
   title: Text;
-  answerType: "choice" | "scale" | "text";
+  answerType: "choice" | "multi" | "scale" | "text";
   closed: boolean;
   opensAt: string | null;
   closesAt: string | null;
   answers: Shown;
-  /** Answers per option or scale value. Null for text polls and polls with fewer than minCount answers (plan R2-3). */
+  /** Answers per option or scale value (multiple choice: people who picked the option). Null for text polls and polls with fewer than minCount answers (plan R2-3). */
   options: { label: Text; value: Shown }[] | null;
 };
 
@@ -162,7 +162,7 @@ function poll(p: z.infer<typeof rawSchema>["polls"][number], now: Date): StatsPo
   if (p.answer_type === "text" || p.answers < statsConfig.minCount) return { ...base, options: null };
   const byValue = new Map(p.counts.map((c) => [c.value, c.count]));
   let labels: { value: number; label: Text }[];
-  if (p.answer_type === "choice") {
+  if (p.answer_type === "choice" || p.answer_type === "multi") {
     labels = (p.options ?? []).map((o, i) => ({ value: i, label: toText(o) }));
   } else {
     const end = (n: number, sv?: string | null, en?: string | null): Text =>

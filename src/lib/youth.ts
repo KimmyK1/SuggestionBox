@@ -42,7 +42,7 @@ export type Question = {
   kind: "council_question" | "poll";
   source: SourceKey;
   title: Text;
-  answerType: "choice" | "scale" | "text" | null;
+  answerType: "choice" | "multi" | "scale" | "text" | null;
   options: Text[];
   scaleLow: Text | null;
   scaleHigh: Text | null;
@@ -58,6 +58,8 @@ export type Question = {
   results: number[] | null;
   /** The person may see the results but too few have answered yet (plan O4-1). */
   fewAnswers: boolean;
+  /** How many people answered, sent with the results (multiple-choice shares are of people, phase 14). */
+  respondents?: number | null;
   /** The signed-in person's own answer (null signed out or not answered). */
   myAnswer: MyAnswer | null;
   isSeed: boolean;

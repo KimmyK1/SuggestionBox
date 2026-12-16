@@ -9,6 +9,9 @@ import {
   formEnglishMissing,
   oneLanguage,
   shownResults,
+  answerPicked,
+  hasOptions,
+  resultShares,
   type PostForm,
   isoToStockholmLocal,
   percentages,
@@ -135,15 +138,15 @@ describe("Frågor lists and badge (O1-20, O1-21)", () => {
 describe("results minimum (O4-1)", () => {
   it("is a config value of 5", () => expect(postLimits.resultsMinAnswers).toBe(5));
   it("hides the counts under the minimum and says there are too few", () => {
-    expect(shownResults([2, 2])).toEqual({ results: null, fewAnswers: true });
-    expect(shownResults([0, 0, 0, 0, 0])).toEqual({ results: null, fewAnswers: true });
+    expect(shownResults([2, 2])).toMatchObject({ results: null, fewAnswers: true });
+    expect(shownResults([0, 0, 0, 0, 0])).toMatchObject({ results: null, fewAnswers: true });
   });
   it("shows the counts from the minimum", () => {
-    expect(shownResults([3, 2])).toEqual({ results: [3, 2], fewAnswers: false });
-    expect(shownResults([4, 0], 4)).toEqual({ results: [4, 0], fewAnswers: false });
+    expect(shownResults([3, 2])).toMatchObject({ results: [3, 2], fewAnswers: false });
+    expect(shownResults([4, 0], 4)).toMatchObject({ results: [4, 0], fewAnswers: false });
   });
   it("not allowed to see counts, or a text poll, is no results and no note", () => {
-    expect(shownResults(null)).toEqual({ results: null, fewAnswers: false });
+    expect(shownResults(null)).toMatchObject({ results: null, fewAnswers: false });
   });
 });
 
@@ -281,5 +284,33 @@ describe("moderator rules (O1-10 to O1-13, O1-24)", () => {
     expect(postTabFromSlug(undefined)).toBe("active");
     expect(postTabOf("scheduled")).toBe("active");
     expect(postTabOf("closed")).toBe("closed");
+  });
+});
+
+describe("multiple choice (phase 14)", () => {
+  it("counts per option like a choice poll", () => {
+    expect(countsFrom("multi", 3, [{ value: 0, answers: 4 }, { value: 2, answers: 5 }])).toEqual([4, 0, 5]);
+  });
+  it("shares are of the people who answered, so they can add up to more than 100", () => {
+    expect(resultShares("multi", [6, 3, 9], 10)).toEqual([60, 30, 90]);
+    expect(resultShares("multi", [1, 1], 0)).toEqual([0, 0]);
+  });
+  it("single choice shares still add up to 100", () => {
+    expect(resultShares("choice", [1, 1, 1], 3)).toEqual(percentages([1, 1, 1]));
+  });
+  it("the minimum of 5 is about people, not picked options", () => {
+    expect(shownResults([4, 4, 4], postLimits.resultsMinAnswers, 4)).toEqual({ results: null, fewAnswers: true, respondents: null });
+    expect(shownResults([4, 4, 4], postLimits.resultsMinAnswers, 5)).toEqual({ results: [4, 4, 4], fewAnswers: false, respondents: 5 });
+  });
+  it("marks every option the person picked", () => {
+    const mine = { kind: "multi" as const, values: [0, 2] };
+    expect([0, 1, 2].map((k) => answerPicked(mine, k))).toEqual([true, false, true]);
+    expect(answerPicked({ kind: "choice", value: 1 }, 1)).toBe(true);
+    expect(answerPicked({ kind: "text" }, 0)).toBe(false);
+    expect(answerPicked(null, 0)).toBe(false);
+  });
+  it("multiple-choice options need English like choice options", () => {
+    expect(hasOptions("multi")).toBe(true);
+    expect(hasOptions("scale")).toBe(false);
   });
 });

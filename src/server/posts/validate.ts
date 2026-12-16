@@ -3,6 +3,7 @@ import { limits, posts as limitsFor, sources } from "@/config/app";
 import { charCount } from "@/lib/ideas";
 import {
   answerTypes,
+  hasOptions,
   postKinds,
   stockholmLocalToIso,
   type AnswerInput,
@@ -107,7 +108,7 @@ export function parsePostForm(input: unknown, phase: PostPhase, now: Date): Pars
   if (tooLong(whatNextEn, limitsFor.whatNextMax)) return bad("whatNextEn");
 
   let options: PostData["options"] = null;
-  if (answerType === "choice") {
+  if (hasOptions(answerType)) {
     if (!Array.isArray(f.options) || f.options.length > 20) return bad("options");
     const rows = f.options.map((o) => {
       const row = (o ?? {}) as { sv?: unknown; en?: unknown };
@@ -186,26 +187,34 @@ export function parsePostForm(input: unknown, phase: PostPhase, now: Date): Pars
 const answerSchema = z.object({
   postId: z.uuid(),
   choice: z.number().int().min(0).max(19).optional(),
+  choices: z.array(z.number().int().min(0).max(19)).max(20).optional(),
   scale: z.number().int().min(1).max(5).optional(),
   text: z.string().max(4000).optional(),
 });
 
 export type ParsedAnswer =
-  | { ok: true; postId: string; choice: number | null; scale: number | null; text: string | null }
+  | { ok: true; postId: string; choice: number | null; choices: number[] | null; scale: number | null; text: string | null }
   | { ok: false; error: "invalid" | "empty" };
 
-/** Exactly one of choice, scale or text. Text is cleaned like idea text and is 1 to 300 characters. */
+/**
+ * Exactly one of choice, choices, scale or text. Text is cleaned like idea text and is 1 to 300 characters.
+ * choices (multiple choice, phase 14) needs at least one option; they are sorted and each kept once.
+ */
 export function parseAnswer(input: AnswerInput | unknown): ParsedAnswer {
   const parsed = answerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  const { postId, choice, scale, text } = parsed.data;
-  const given = [choice !== undefined, scale !== undefined, text !== undefined].filter(Boolean).length;
+  const { postId, choice, choices, scale, text } = parsed.data;
+  const given = [choice !== undefined, choices !== undefined, scale !== undefined, text !== undefined].filter(Boolean).length;
   if (given !== 1) return { ok: false, error: "invalid" };
   if (text !== undefined) {
     const clean = cleanText(text, true);
     if (charCount(clean) === 0) return { ok: false, error: "empty" };
     if (charCount(clean) > limits.textAnswerMax) return { ok: false, error: "invalid" };
-    return { ok: true, postId, choice: null, scale: null, text: clean };
+    return { ok: true, postId, choice: null, choices: null, scale: null, text: clean };
   }
-  return { ok: true, postId, choice: choice ?? null, scale: scale ?? null, text: null };
+  if (choices !== undefined) {
+    if (choices.length === 0) return { ok: false, error: "empty" };
+    return { ok: true, postId, choice: null, choices: [...new Set(choices)].sort((x, y) => x - y), scale: null, text: null };
+  }
+  return { ok: true, postId, choice: choice ?? null, choices: null, scale: scale ?? null, text: null };
 }

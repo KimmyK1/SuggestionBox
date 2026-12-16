@@ -53,6 +53,8 @@ const paths = {
   /* NEW (not in the design): flag for "Anmäl idén" (decision Q8), drawn in the same stroke style. */
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  /* NEW (not in the design): share for "Dela" (phase 14), drawn in the same stroke style. */
+  share: <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />,
   /* NEW (not in the design): bar chart for the moderator page Statistik, drawn in the same stroke style. */
   chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
   gear: (

@@ -156,8 +156,9 @@ describe("buildStats", () => {
     expect(s.voters.map((p) => p.value)).toEqual([15, "few", 0]));
   it("lists every category in config order, with the second hidden value", () => {
     expect(s.categories.map((c) => c.key)).toEqual(categories.map((c) => c.key));
-    expect(s.categories.slice(0, 3).map((c) => c.value)).toEqual([11, "few", "few"]);
-    expect(s.categories.slice(3).every((c) => c.value === 0)).toBe(true);
+    const value = (key: string) => s.categories.find((c) => c.key === key)?.value;
+    expect(["sport", "kultur", "ute"].map(value)).toEqual([11, "few", "few"]);
+    expect(s.categories.filter((c) => !["sport", "kultur", "ute"].includes(c.key)).every((c) => c.value === 0)).toBe(true);
   });
   it("lists every status in config order", () => {
     expect(s.statuses.map((x) => x.key)).toEqual([...statuses]);
