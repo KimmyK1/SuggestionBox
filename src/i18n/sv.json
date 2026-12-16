@@ -310,6 +310,25 @@
       "socialDark": "Vit text på Socialt-kort",
       "skolaDark": "Vit text på Skola-kort",
       "ev0Dark": "Vit text på blå datumbricka (månad)"
+    },
+    "emails": {
+      "title": "Mejl och nya skärmar (fas 9)",
+      "sub": "Visas bara i utvecklingsläge. Inga mejl skickas från den här sidan.",
+      "digestOne": "Sammanfattning med en idé",
+      "digestMany": "Sammanfattning med många idéer",
+      "subject": "Ämne",
+      "text": "Text",
+      "html": "HTML",
+      "notify": "Notiser (efter första inloggningen)",
+      "notifySettings": "Notiser (från Inställningar)",
+      "unsubscribe": "Avsluta prenumeration",
+      "forgot": "Glömt lösenord",
+      "reset": "Nytt lösenord",
+      "dryRun": "Utskick på prov",
+      "dryRunSub": "Visar vad nästa körning skulle skicka. Inget skickas och inget ändras.",
+      "dryRunButton": "Kör på prov",
+      "dryRunResult": "{n} mejl skulle skickas.",
+      "dryRunError": "Det gick inte: {error}"
     }
   },
   "months": [
@@ -434,7 +453,9 @@
       "queue": "Kö",
       "log": "Logg",
       "admin": "Admin",
-      "posts": "Frågor och inlägg"
+      "posts": "Frågor och inlägg",
+      "ideas": "Idéer",
+      "top": "Månadens topp 5"
     },
     "signOut": "Logga ut",
     "roles": {
@@ -460,7 +481,8 @@
       "qrAlt": "QR-kod för autentiseringsappen",
       "secretLabel": "Går det inte att skanna? Skriv in den här nyckeln i appen:",
       "other": "Logga in med ett annat konto",
-      "loading": "Laddar…"
+      "loading": "Laddar…",
+      "forgot": "Glömt lösenord?"
     },
     "welcome": {
       "title": "Välkommen som moderator",
@@ -493,7 +515,12 @@
       "used": "Inbjudan är redan använd. Personen loggar in på inloggningssidan och ställer in tvåstegsverifiering där.",
       "cycleClosing": "Månaden stängs just nu. Försök igen om en stund.",
       "expired": "Tiden för att ångra har gått ut.",
-      "laterMerge": "Idéerna har slagits ihop igen senare. Ångra den senare sammanslagningen först."
+      "laterMerge": "Idéerna har slagits ihop igen senare. Ångra den senare sammanslagningen först.",
+      "notReady": "Månaden är inte förberedd än. Försök igen om en stund.",
+      "already": "Den här månaden är redan skickad.",
+      "none": "Personen har ingen tvåstegsverifiering inställd.",
+      "badReset": "Länken fungerar inte längre. Be om en ny länk på inloggningssidan.",
+      "badEmail": "Skriv en e-postadress som fungerar, till exempel namn@exempel.se."
     },
     "queue": {
       "title": "Kö",
@@ -615,10 +642,17 @@
         "post_unschedule": "Gjorde till utkast",
         "post_delete": "Tog bort fråga eller inlägg",
         "answer_hide": "Dolde ett textsvar",
-        "answer_unhide": "Visade ett textsvar igen"
+        "answer_unhide": "Visade ett textsvar igen",
+        "status": "Ändrade status",
+        "council_reply": "Skrev ungdomsrådets svar",
+        "council_reply_remove": "Tog bort ungdomsrådets svar",
+        "send_top": "Skickade månadens topp 5",
+        "reset_mfa": "Nollställde tvåstegsverifiering"
       },
       "kept": "Behölls",
-      "merged": "Ihopslagna"
+      "merged": "Ihopslagna",
+      "sentCount_one": "{n} idé skickad",
+      "sentCount_other": "{n} idéer skickade"
     },
     "admin": {
       "title": "Admin",
@@ -654,7 +688,11 @@
       "deactivateBody": "{name} loggas ut och kan inte logga in igen förrän en admin aktiverar kontot.",
       "deactivated": "Kontot är inaktiverat.",
       "reactivated": "Kontot är aktiverat.",
-      "resent": "En ny inbjudan är skickad till {email}."
+      "resent": "En ny inbjudan är skickad till {email}.",
+      "resetMfa": "Nollställ tvåstegsverifiering",
+      "resetTitle": "Nollställ tvåstegsverifiering",
+      "resetBody": "{name} loggas ut överallt och ställer in sin autentiseringsapp igen med en ny QR-kod vid nästa inloggning. Gör det bara om du vet att det är personen själv som har bett om det, till exempel efter en borttappad telefon.",
+      "resetDone": "Tvåstegsverifieringen är nollställd. Personen ställer in den igen vid nästa inloggning."
     },
     "duplicates": {
       "empty": "Inga liknande idéer just nu.",
@@ -868,6 +906,115 @@
         "note": "Svaret sparas men visas som dolt här. Den som svarade märker ingenting. Det loggas i Logg, och bara en admin kan visa det igen.",
         "confirm": "Dölj svaret"
       }
+    },
+    "ideas": {
+      "title": "Idéer",
+      "intro": "Alla idéer. Sök, ändra status, skriv ungdomsrådets svar eller ta bort.",
+      "search": "Sök",
+      "searchPh": "Sök i rubrik och beskrivning",
+      "filter": "Visa",
+      "clear": "Rensa",
+      "filterLabels": {
+        "status": "Status",
+        "category": "Kategori",
+        "visibility": "Synlighet"
+      },
+      "all": "Alla",
+      "visibility": {
+        "public": "Publik",
+        "held": "Pausad",
+        "removed": "Borttagen"
+      },
+      "columns": {
+        "idea": "Idé",
+        "status": "Status",
+        "votes": "Röster",
+        "posted": "Postad",
+        "actions": "Åtgärder"
+      },
+      "empty": "Inga idéer matchar.",
+      "count_one": "{n} idé",
+      "count_other": "{n} idéer",
+      "page": "Sida {n} av {total}",
+      "prev": "Föregående",
+      "next": "Nästa",
+      "changeStatus": "Ändra status",
+      "reply": "Svar",
+      "hasReply": "Har svar från ungdomsrådet",
+      "remove": "Ta bort",
+      "notNowReason": "Varför: {reason}",
+      "heldRule": "Spärregel: {rule}",
+      "removedReason": "Anledning: {reason}",
+      "removed": "Idén är borttagen.",
+      "statusDialog": {
+        "title": "Ändra status",
+        "status": "Ny status",
+        "reason": "Varför inte just nu? (syns för alla)",
+        "reasonEn": "På engelska (valfritt)",
+        "reasonNeeded": "Skriv varför idén inte blir av just nu.",
+        "mail": "Den som följer idén och har valt mejl får ett mejl klockan 17, högst ett om dagen.",
+        "save": "Spara status",
+        "saved": "Statusen är ändrad."
+      },
+      "replyDialog": {
+        "title": "Ungdomsrådets svar",
+        "reply": "Svar (syns för alla)",
+        "replyEn": "På engelska (valfritt)",
+        "hint": "Töm fältet och spara för att ta bort svaret. Inget mejl skickas för svaret.",
+        "save": "Spara svar",
+        "saved": "Svaret är sparat."
+      }
+    },
+    "top": {
+      "title": "Månadens topp 5",
+      "intro": "När en månad stänger förbereds topp 5 automatiskt och idéerna får status Under granskning. Titta igenom dem och skicka dem till ungdomsrådet. Då får följarna ett mejl.",
+      "waiting": "Väntar på att skickas",
+      "sentBy": "Skickad {date} av {name}",
+      "sentAt": "Skickad {date}",
+      "columns": {
+        "rank": "Plats",
+        "idea": "Idé",
+        "votes": "Röster vid stängning",
+        "now": "Status nu",
+        "send": "Skickas"
+      },
+      "yes": "Ja",
+      "skipped": "Nej, ändrad efter stängningen",
+      "none": "Inga idéer nådde {n} röster den här månaden.",
+      "send": "Skicka till ungdomsrådet",
+      "sendBusy": "Skickar…",
+      "confirmTitle": "Skicka till ungdomsrådet?",
+      "confirm_one": "{n} idé får status Skickad till ungdomsrådet. Följare som har valt mejl får ett mejl. Det går inte att ångra.",
+      "confirm_other": "{n} idéer får status Skickad till ungdomsrådet. Följare som har valt mejl får ett mejl. Det går inte att ångra.",
+      "done_one": "{n} idé är skickad till ungdomsrådet.",
+      "done_other": "{n} idéer är skickade till ungdomsrådet.",
+      "empty": "Ingen månad har stängt än. Den första stänger vid nästa månadsskifte.",
+      "history": "Skickade månader",
+      "skippedHint": "Idéer som har fått en annan status, tagits bort eller slagits ihop efter stängningen skickas inte."
+    },
+    "forgot": {
+      "title": "Glömt lösenord",
+      "sub": "Skriv e-postadressen till ditt moderatorkonto. Vi skickar en länk där du väljer ett nytt lösenord.",
+      "submit": "Skicka länk",
+      "busy": "Skickar…",
+      "sentTitle": "Kolla din e-post",
+      "sent": "Om adressen hör till ett moderatorkonto har vi skickat en länk. Den fungerar en gång och bara en kort stund. Hittar du inte mejlet? Kolla skräpposten.",
+      "back": "Tillbaka till inloggningen",
+      "lostBoth": "Har du också tappat bort autentiseringsappen? Be en admin nollställa din tvåstegsverifiering först."
+    },
+    "reset": {
+      "title": "Välj nytt lösenord",
+      "sub": "Tryck på Fortsätt för att använda länken från mejlet.",
+      "continue": "Fortsätt",
+      "busy": "Kontrollerar…",
+      "missingLink": "Länken saknas eller är ofullständig. Be om en ny länk på inloggningssidan.",
+      "codeSub": "Skriv koden från din autentiseringsapp innan du väljer ett nytt lösenord.",
+      "passwordSub": "Minst {min} tecken.",
+      "save": "Spara lösenord",
+      "saveBusy": "Sparar…",
+      "doneTitle": "Lösenordet är bytt",
+      "done": "Logga in med ditt nya lösenord.",
+      "toSignIn": "Till inloggningen"
     }
   },
   "mergedTag": "Ihopslagen",
@@ -895,5 +1042,51 @@
     "tooMany": "Du har svarat på många frågor på kort tid. Vänta en stund.",
     "notConfigured": "Det går inte att svara just nu.",
     "generic": "Något gick fel. Försök igen."
+  },
+  "notify": {
+    "title": "Mejl när något händer",
+    "intro": "Vill du få mejl när något händer? Du väljer själv, och allt är avstängt tills du slår på det.",
+    "own": "Mina idéer",
+    "ownS": "När status ändras på en idé du har skrivit.",
+    "voted": "Idéer jag har röstat på",
+    "votedS": "När status ändras på en idé du har röstat på, också om den har slagits ihop med en annan.",
+    "events": "Inbjudningar till events",
+    "eventsS": "När en idé du följer blir ett event.",
+    "note": "Högst ett mejl om dagen om idéer. Du kan stänga av det när du vill, här eller med länken i varje mejl.",
+    "save": "Spara",
+    "saving": "Sparar…",
+    "later": "Inte nu",
+    "saved": "Dina mejlval är sparade.",
+    "loading": "Laddar…",
+    "error": "Det gick inte att spara. Försök igen.",
+    "loadError": "Det gick inte att hämta dina val.",
+    "signedOut": "Du har loggats ut. Logga in igen för att ändra dina mejlval."
+  },
+  "unsubscribe": {
+    "title": "Avsluta prenumeration",
+    "intro": "Vill du sluta få mejl om idéer och events från Hear Me Out?",
+    "button": "Avsluta prenumeration",
+    "busy": "Avslutar…",
+    "doneTitle": "Klart!",
+    "done": "Du får inga fler mejl om idéer och events. Koder för att logga in skickas fortfarande när du ber om dem.",
+    "gone": "Länken fungerar inte. Du kan ändra dina mejlval i appen under Inställningar, Notiser.",
+    "error": "Något gick fel. Försök igen om en stund.",
+    "toApp": "Till appen"
+  },
+  "email": {
+    "digest": {
+      "subject": "Nytt om idéer du följer",
+      "greeting": "Hej!",
+      "intro": "Det här har hänt med idéer du följer:",
+      "own": "din idé",
+      "more_one": "och {n} idé till, se alla i appen.",
+      "more_other": "och {n} idéer till, se alla i appen.",
+      "open": "Öppna idén"
+    },
+    "footer": {
+      "why": "Du får det här mejlet för att du har valt det i Hear Me Out.",
+      "settings": "Ändra inställningar",
+      "unsubscribe": "Avsluta prenumeration"
+    }
   }
 }

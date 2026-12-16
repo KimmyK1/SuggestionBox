@@ -401,3 +401,38 @@ export async function setModeratorActive(input: { id: string; active: boolean })
     return fail("generic");
   }
 }
+
+/**
+ * Admin: resets another staff member's two-step verification (decision P6-2, plan P1-11), for example after a lost
+ * phone. The database checks first (admin, active staff, not oneself, something set up); then every authenticator
+ * is removed through the Supabase admin API; then the database ends the person's sessions and writes the log row.
+ * At the next sign-in the person sets up the authenticator app again with a new QR code.
+ */
+export async function resetTwoFactor(input: { id: string }): Promise<ModActionResult> {
+  const staff = await requireStaffAction({ admin: true });
+  if (!staff) return fail("session");
+  const id = idSchema.safeParse(input.id);
+  if (!id.success) return fail("invalid");
+  try {
+    const admin = createAdminClient();
+    const args = { p_actor: staff.userId, p_target: id.data };
+    const { data: allowed, error: checkError } = await admin.rpc("mod_reset_mfa", { ...args, p_log: false });
+    if (checkError) throw checkError;
+    if (allowed === "none") return fail("none");
+    if (allowed !== "ok") return fromResult(allowed);
+
+    const { data: factors, error: listError } = await admin.auth.admin.mfa.listFactors({ userId: id.data });
+    if (listError) throw listError;
+    for (const factor of factors?.factors ?? []) {
+      const { error } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: id.data });
+      if (error) throw error;
+    }
+
+    const { data: logged, error: resultError } = await admin.rpc("mod_reset_mfa", { ...args, p_log: true });
+    if (resultError) throw resultError;
+    return logged === "ok" ? ok : fromResult(logged);
+  } catch (error) {
+    logError("reset two-step", error);
+    return fail("generic");
+  }
+}

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { removeReasons } from "@/config/app";
+import { removeReasons, statuses, type Status } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
-import { Card, formatDateTime, PageHeader } from "@/components/moderator/ModUi";
+import { Card, formatDateTime, formatMonth, PageHeader } from "@/components/moderator/ModUi";
 import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { LogEntry } from "@/lib/moderator";
 
@@ -28,16 +28,24 @@ function MergeTitles({ action, titles }: { action: string; titles: string[] }) {
   );
 }
 export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEntry[]; page: number; hasMore: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, tp, locale } = useI18n();
 
   const actionLabel = (action: string) =>
-    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1, post_create: 1, post_edit: 1, post_publish: 1, post_close: 1, post_unschedule: 1, post_delete: 1, answer_hide: 1, answer_unhide: 1 }
+    action in { mark_reviewed: 1, reports_dismissed: 1, approve: 1, edit: 1, remove: 1, invite: 1, reinvite: 1, deactivate: 1, reactivate: 1, merge: 1, dismiss_merge: 1, undo_merge: 1, post_create: 1, post_edit: 1, post_publish: 1, post_close: 1, post_unschedule: 1, post_delete: 1, answer_hide: 1, answer_unhide: 1, status: 1, council_reply: 1, council_reply_remove: 1, send_top: 1, reset_mfa: 1 }
       ? t(`mod.log.actions.${action}` as Parameters<typeof t>[0])
       : action;
 
   /** "personal_details: note" becomes "Personliga uppgifter: note"; a hold rule shows its name. */
   const reasonLabel = (entry: LogEntry) => {
     if (!entry.reason) return null;
+    if (entry.action === "status") {
+      if (entry.reason === "new") return t("statusModerator.new");
+      return (statuses as readonly string[]).includes(entry.reason) ? t(`status.${entry.reason as Status}`) : entry.reason;
+    }
+    if (entry.action === "send_top") {
+      const count = Number.parseInt(entry.reason, 10);
+      return Number.isFinite(count) ? tp("mod.log.sentCount", count) : entry.reason;
+    }
     if (entry.action === "approve") {
       return entry.reason in { personnummer: 1, phone: 1, email: 1, link: 1 } ? t(`mod.rules.${entry.reason}` as Parameters<typeof t>[0]) : entry.reason;
     }
@@ -72,6 +80,8 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
                   <td className="max-w-[380px] py-3 pr-4">
                     {e.mergeTitles ? (
                       <MergeTitles action={e.action} titles={e.mergeTitles} />
+                    ) : e.cycleMonth ? (
+                      <span className="font-semibold first-letter:uppercase">{t("mod.top.title")}, {formatMonth(e.cycleMonth, locale)}</span>
                     ) : e.targetLabel ? (
                       e.targetShortId ? (
                         <a href={`/i/${e.targetShortId}`} target="_blank" rel="noreferrer" className="font-semibold text-primary underline-offset-2 hover:underline">

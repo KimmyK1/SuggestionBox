@@ -29,7 +29,7 @@ function exportedFunctions(source: string): { name: string; body: string }[] {
 describe("moderator server actions", () => {
   const source = read("server/moderator/actions.ts");
   const actions = exportedFunctions(source);
-  const adminOnly = ["inviteModerator", "resendInvite", "setModeratorActive", "undoMerge"];
+  const adminOnly = ["inviteModerator", "resendInvite", "resetTwoFactor", "setModeratorActive", "undoMerge"];
 
   it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
   it("has the expected actions", () =>
@@ -43,6 +43,7 @@ describe("moderator server actions", () => {
         "mergeIdeas",
         "removeIdea",
         "resendInvite",
+        "resetTwoFactor",
         "searchMergeIdeas",
         "setModeratorActive",
         "undoMerge",
@@ -84,6 +85,19 @@ describe("moderator post actions (Frågor och inlägg)", () => {
   });
 });
 
+describe("moderator idea actions (Idéer, Månadens topp 5)", () => {
+  const source = read("server/moderator/ideaActions.ts");
+  const actions = exportedFunctions(source);
+  it("is a server action file", () => expect(source.startsWith('"use server";')).toBe(true));
+  it("has the expected actions", () => expect(actions.map((a) => a.name).sort()).toEqual(["sendTopFive", "setCouncilReply", "setIdeaStatus"]));
+  it.each(actions.map((a) => [a.name, a.body] as const))("%s checks the role before anything else", (_name, body) => {
+    const firstLine = body.split("\n").find((line, n) => n > 0 && line.trim() !== "")?.trim();
+    expect(firstLine).toBe("const staff = await requireStaffAction();");
+    expect(body).toMatch(/if \(!staff\) return (fail\("session"\)|\{ ok: false, error: "session" \});/);
+    expect(body).toContain("p_actor: staff.userId");
+  });
+});
+
 describe("youth answers", () => {
   const source = read("server/posts/actions.ts");
   it("verify the youth account and never take a user id from the client", () => {
@@ -97,7 +111,18 @@ describe("moderator sign-in actions", () => {
   const actions = exportedFunctions(source);
   it("are exactly the ones that start or end a session", () =>
     expect(actions.map((a) => a.name).sort()).toEqual(
-      ["acceptInvite", "chooseModeratorPassword", "moderatorSecondFactor", "moderatorSignIn", "moderatorSignOut", "moderatorVerifyCode"].sort(),
+      [
+        "acceptInvite",
+        "acceptRecovery",
+        "chooseModeratorPassword",
+        "moderatorSecondFactor",
+        "moderatorSignIn",
+        "moderatorSignOut",
+        "moderatorVerifyCode",
+        "recoveryVerifyCode",
+        "requestPasswordReset",
+        "resetModeratorPassword",
+      ].sort(),
     ));
   it.each(actions.filter((a) => a.name !== "moderatorSignOut").map((a) => [a.name, a.body] as const))(
     "%s checks that the account is active staff",
@@ -110,7 +135,7 @@ describe("moderator pages", () => {
   it("exist", () => expect(pages.length).toBeGreaterThanOrEqual(6));
   it.each(pages)("%s checks access on the server", (page) => {
     const source = read(page);
-    const isOpenPage = page.includes("/login/") || page.includes("/valkommen/");
+    const isOpenPage = page.includes("/login/") || page.includes("/valkommen/") || page.includes("/nytt-losenord/");
     expect(source).toMatch(isOpenPage ? /guardOpenPage\(\)|signInPageAccess\(\)/ : /await requireStaffPage\(/);
   });
   it("the admin page needs an admin", () => expect(read("app/(moderator)/moderator/(area)/admin/page.tsx")).toContain("requireStaffPage({ admin: true })"));

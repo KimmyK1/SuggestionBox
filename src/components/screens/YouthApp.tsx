@@ -29,6 +29,7 @@ import { QuestionSheet } from "./QuestionSheet";
 import { SignInSheet } from "./SignInSheet";
 import { CodeSheet } from "./CodeSheet";
 import { ConsentSheet } from "./ConsentSheet";
+import { NotifySheet } from "./NotifySheet";
 import { PrivacySheet } from "./PrivacySheet";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { NewIdeaSheet } from "./NewIdeaSheet";
@@ -61,6 +62,8 @@ type TopState =
   | { kind: "code"; email: string }
   | { kind: "consent" }
   | { kind: "privacy" }
+  /** Email switches (brief 5.14). first: right after the consent screen; closing it finishes the sign-in. */
+  | { kind: "notify"; first: boolean }
   | { kind: "delete" }
   | { kind: "deleteIdea"; idea: MyIdea }
   | { kind: "report"; idea: IdeaItem };
@@ -113,10 +116,20 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const { show: showTop, hide: hideTop, ref: topRef } = top;
 
   const showOnboarding = !onboarded || replay;
+  const viewerRef = useRef(viewer);
+  /* finishSignIn, for closeTop (defined before it). */
+  const finishRef = useRef<((next: Viewer) => void) | null>(null);
+  /* Opened from the "Ändra inställningar" link in an email: the Notiser sheet waits for sign-in. */
+  const notifyPending = useRef(false);
 
   /* Closes the top sheet. Leaving the consent screen signs out (and deletes an account that never gave consent). */
   const closeTop = useCallback(() => {
-    if (topRef.current?.kind === "consent") {
+    const current = topRef.current;
+    if (current?.kind === "notify" && current.first) {
+      finishRef.current?.(viewerRef.current);
+      return;
+    }
+    if (current?.kind === "consent") {
       setViewer((v) => ({ ...v, needsConsent: false, maskedEmail: null }));
       setMyIdeas(null); // the list belongs to the person who was signed in
       void cancelConsent();
@@ -187,7 +200,6 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
    * (or the consent screen if the code was entered but consent is missing). Closing it, or signing in, slides it away
    * and focus goes back to the button that was pressed.
    */
-  const viewerRef = useRef(viewer);
   useEffect(() => {
     viewerRef.current = viewer;
   }, [viewer]);
@@ -217,6 +229,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       }
       const action = pendingAction.current;
       pendingAction.current = null;
+      notifyPending.current = false;
       hideTop();
       toast(t("auth.signedInToast"));
       router.refresh(); // the deck and the vote buttons depend on who is signed in
@@ -224,6 +237,37 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
     },
     [hideTop, router, showTop, t, toast],
   );
+
+  useEffect(() => {
+    finishRef.current = finishSignIn;
+  }, [finishSignIn]);
+
+  /* After the consent screen (first sign-in): ask about emails once (brief 5.14), then finish signing in. */
+  const consentAccepted = useCallback(
+    (next: Viewer) => {
+      setViewer(next);
+      viewerRef.current = next;
+      // The link from an email would open the same sheet again afterwards.
+      if (notifyPending.current) pendingAction.current = null;
+      showTop({ kind: "notify", first: true });
+    },
+    [showTop],
+  );
+
+  const openNotifications = useCallback(
+    () => whenSignedIn(() => showTop({ kind: "notify", first: false })),
+    [showTop, whenSignedIn],
+  );
+
+  /* "Ändra inställningar" in an email links to /?notiser=1: open Notiser (after sign-in if needed). */
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("notiser")) return;
+    url.searchParams.delete("notiser");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    notifyPending.current = !viewerRef.current.signedIn;
+    openNotifications();
+  }, [openNotifications]);
 
   const signOut = useCallback(() => {
     void signOutAction().then((result) => {
@@ -454,6 +498,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       case "consent":
       case "privacy":
         return t("privacyText.title");
+      case "notify":
+        return t("notify.title");
       case "delete":
         return t("auth.deleteTitle");
       case "create":
@@ -497,6 +543,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       deleteIdea,
       signOut,
       openPrivacy: () => showTop({ kind: "privacy" }),
+      openNotifications,
       openDeleteAccount: () => showTop({ kind: "delete" }),
       replayOnboarding,
       deckSeen,
@@ -505,7 +552,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
       live,
       setVote,
     }),
-    [voted, live, setVote, polls, latestQuestion, submitAnswer, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
+    [openNotifications, voted, live, setVote, polls, latestQuestion, submitAnswer, data, viewer, tab, voteMode, goTab, covered, openDetail, showSheet, showTop, openEvent, eventFocus, clearEventFocus, closeSheet, toast, requireSignIn, whenSignedIn, openNewIdea, myIdeas, myIdeasFailed, loadMyIdeas, openReport, reported, deleteIdea, signOut, replayOnboarding, deckSeen],
   );
 
   return (
@@ -574,7 +621,15 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                     toast={toast}
                   />
                 )}
-                {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={finishSignIn} />}
+                {topSheet.kind === "consent" && <ConsentSheet onClose={closeTop} onAccepted={consentAccepted} />}
+                {topSheet.kind === "notify" && (
+                  <NotifySheet
+                    first={topSheet.first}
+                    onClose={closeTop}
+                    onDone={topSheet.first ? () => finishSignIn(viewerRef.current) : () => hideTop()}
+                    toast={toast}
+                  />
+                )}
                 {topSheet.kind === "privacy" && <PrivacySheet onClose={closeTop} />}
                 {topSheet.kind === "delete" && <DeleteAccountSheet onClose={closeTop} onDeleted={accountDeleted} />}
                 {topSheet.kind === "report" && <ReportSheet idea={topSheet.idea} onClose={closeTop} onDone={ideaReported} />}

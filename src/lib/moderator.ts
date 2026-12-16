@@ -10,12 +10,16 @@ export type SecondFactorStep =
   /** First sign-in: scan the QR code (an SVG data URL) or type the secret into an authenticator app. */
   | { step: "setup"; qrCode: string; secret: string }
   | { step: "password" }
+  /** Glömt lösenord: the new password is saved and the person is signed out. */
+  | { step: "resetDone" }
   | { step: "done" };
 
 export type ModAuthError =
   | "badSignIn"
   | "badCode"
   | "badInvite"
+  | "badReset"
+  | "badEmail"
   | "weakPassword"
   | "passwordMismatch"
   | "tooMany"
@@ -90,6 +94,11 @@ export type ModActionError =
   | "expired"
   /** A later merge changed the same ideas: undo that one first. */
   | "laterMerge"
+  /** Månadens topp 5: the month is not prepared yet, or already sent. */
+  | "notReady"
+  | "already"
+  /** Two-step reset: nothing is set up. */
+  | "none"
   | "generic";
 export type ModActionResult = { ok: true } | { ok: false; error: ModActionError };
 
@@ -105,6 +114,8 @@ export type LogEntry = {
   reason: string | null;
   /** Original title and description of an edited idea, kept 30 days. */
   before: { title: string; description: string | null } | null;
+  /** For send_top rows: the month that was sent ("2026-12-01"). */
+  cycleMonth: string | null;
   /** For merge rows: the kept idea first, then the merged ideas (titles). */
   mergeTitles: string[] | null;
 };
@@ -165,3 +176,69 @@ export type StaffMember = {
   hasTotp: boolean;
   isSelf: boolean;
 };
+
+/* Idéer (brief 5.15 point 2, plan P1-1). */
+
+export type IdeaVisibility = "public" | "held" | "removed";
+export const ideaVisibilities: readonly IdeaVisibility[] = ["public", "held", "removed"];
+
+/** Filters from the address (?q=...&status=...&kategori=...&synlighet=...&sida=...). Null means all. */
+export type IdeaFilters = {
+  query: string;
+  status: string | null;
+  category: string | null;
+  visibility: IdeaVisibility | null;
+  page: number;
+};
+
+export type ModIdea = {
+  id: string;
+  shortId: string;
+  title: string;
+  description: string | null;
+  category: string;
+  place: string | null;
+  status: string;
+  statusReason: string | null;
+  statusReasonEn: string | null;
+  visibility: IdeaVisibility;
+  heldRule: HoldRule | null;
+  removedReason: string | null;
+  councilReply: string | null;
+  councilReplyEn: string | null;
+  authorHandle: string | null;
+  createdAt: string;
+  totalVotes: number;
+  mergedCount: number;
+};
+
+export type IdeasData = { filters: IdeaFilters; items: ModIdea[]; total: number; pageSize: number };
+
+/* Månadens topp 5 (brief 5.15 point 3, plan P1-4). */
+
+export type TopEntry = {
+  ideaId: string;
+  shortId: string;
+  title: string;
+  rank: number;
+  votesAtClose: number;
+  /** Status now. Only ideas still Under granskning, public and not merged are sent (plan P2-6). */
+  status: string;
+  visibility: IdeaVisibility;
+  merged: boolean;
+  willSend: boolean;
+};
+
+export type TopCycle = {
+  id: string;
+  /** First day of the month, "2026-12-01". */
+  month: string;
+  closesAt: string;
+  sentAt: string | null;
+  sentBy: string | null;
+  entries: TopEntry[];
+};
+
+export type TopFiveData = { waiting: TopCycle[]; sent: TopCycle[] };
+
+export type SendTopResult = { ok: true; sent: number } | { ok: false; error: ModActionError };

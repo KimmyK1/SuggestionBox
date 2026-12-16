@@ -2,9 +2,11 @@
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { ModShell } from "@/components/moderator/ModShell";
-import type { DuplicateIdea, DuplicatesData, MergeSearchResult, QueueData, QueueIdea, QueueTab } from "@/lib/moderator";
+import type { DuplicateIdea, DuplicatesData, IdeasData, MergeSearchResult, ModIdea, QueueData, QueueIdea, QueueTab, TopFiveData } from "@/lib/moderator";
 import { ModeratorDuplicatesScreen } from "./ModeratorDuplicatesScreen";
+import { ModeratorIdeasScreen } from "./ModeratorIdeasScreen";
 import { ModeratorQueueScreen } from "./ModeratorQueueScreen";
+import { ModeratorTopFiveScreen } from "./ModeratorTopFiveScreen";
 
 /*
  * Development only (/dev/moderator): the moderator frame and queue with sample rows (phase 6) and the
@@ -94,6 +96,72 @@ const duplicates: DuplicatesData = {
   ],
 };
 
+/* Idéer and Månadens topp 5 (phase 9): sample rows; the dialogs open but save nothing. */
+
+const modIdea = (n: number, patch: Partial<ModIdea>): ModIdea => ({
+  id: `00000000-0000-4000-8000-0000000004${String(n).padStart(2, "0")}`,
+  shortId: `idea${n}`,
+  title: "",
+  description: null,
+  category: "sport",
+  place: null,
+  status: "new",
+  statusReason: null,
+  statusReasonEn: null,
+  visibility: "public",
+  heldRule: null,
+  removedReason: null,
+  councilReply: null,
+  councilReplyEn: null,
+  authorHandle: "4F9A",
+  createdAt: "2026-12-10T15:00:00Z",
+  totalVotes: 0,
+  mergedCount: 0,
+  ...patch,
+});
+
+const ideasData: IdeasData = {
+  filters: { query: "", status: null, category: null, visibility: null, page: 0 },
+  total: 5,
+  pageSize: 50,
+  items: [
+    modIdea(1, { title: "Skatepark vid Brommaplan", description: "En riktig skatepark med ramper.", category: "ute", status: "sent_to_council", totalVotes: 31, councilReply: "Vi tar upp det på mötet i januari." }),
+    modIdea(2, { title: "Bowlingkväll för unga", description: "En kväll i månaden med billig bowling för oss under 18.", status: "under_review", totalVotes: 14, mergedCount: 2 }),
+    modIdea(3, { title: "Gratis wifi i parken", category: "tech", status: "not_now", statusReason: "Kommunen bygger om parken först.", totalVotes: 9, authorHandle: null }),
+    modIdea(4, { title: "Fotbollslag för tjejer", description: "Ring mig på 070 123 45 67 om du vill vara med!", visibility: "held", heldRule: "phone", authorHandle: "E21D" }),
+    modIdea(5, { title: "Stäng skolan för alltid", category: "skola", visibility: "removed", removedReason: "not_bromma", totalVotes: 1, authorHandle: "C3F0" }),
+  ],
+};
+
+const topFive: TopFiveData = {
+  waiting: [
+    {
+      id: "00000000-0000-4000-8000-000000000501",
+      month: "2026-11-01",
+      closesAt: "2026-11-30T23:00:00Z",
+      sentAt: null,
+      sentBy: null,
+      entries: [
+        { ideaId: "a1", shortId: "idea2", title: "Bowlingkväll för unga", rank: 1, votesAtClose: 24, status: "under_review", visibility: "public", merged: false, willSend: true },
+        { ideaId: "a2", shortId: "idea6", title: "Längre öppettider på biblioteket", rank: 2, votesAtClose: 17, status: "under_review", visibility: "public", merged: false, willSend: true },
+        { ideaId: "a3", shortId: "idea3", title: "Gratis wifi i parken", rank: 3, votesAtClose: 12, status: "not_now", visibility: "public", merged: false, willSend: false },
+      ],
+    },
+  ],
+  sent: [
+    {
+      id: "00000000-0000-4000-8000-000000000502",
+      month: "2026-10-01",
+      closesAt: "2026-10-31T23:00:00Z",
+      sentAt: "2026-11-03T10:15:00Z",
+      sentBy: "Exempel Moderator",
+      entries: [
+        { ideaId: "b1", shortId: "idea1", title: "Skatepark vid Brommaplan", rank: 1, votesAtClose: 28, status: "sent_to_council", visibility: "public", merged: false, willSend: false },
+      ],
+    },
+  ],
+};
+
 /** Sample answer for the Slå ihop dialog: the row idea and three similar ideas. */
 async function sampleSearch(input: { ideaId: string; query: string }): Promise<MergeSearchResult> {
   await new Promise((r) => setTimeout(r, 300));
@@ -104,13 +172,17 @@ async function sampleSearch(input: { ideaId: string; query: string }): Promise<M
   return { ok: true, source, ideas: q ? all.filter((i) => i.title.toLowerCase().includes(q)) : all };
 }
 
-export function ModeratorPreviewScreen({ tab }: { tab: QueueTab | "duplicates" }) {
+export function ModeratorPreviewScreen({ tab }: { tab: QueueTab | "duplicates" | "ideas" | "top" }) {
   const { t } = useI18n();
   const counts = { unreviewed: 3, held: 2, reported: 1, duplicates: null };
   return (
     <ModShell role="admin" name="Exempel Moderator" queueTotal={6}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
-      {tab === "duplicates" ? (
+      {tab === "ideas" ? (
+        <ModeratorIdeasScreen data={ideasData} preview basePath="/dev/moderator" />
+      ) : tab === "top" ? (
+        <ModeratorTopFiveScreen data={topFive} preview />
+      ) : tab === "duplicates" ? (
         <ModeratorDuplicatesScreen data={duplicates} counts={{ ...counts, duplicates: duplicates.groups.length }} isAdmin basePath="/dev/moderator" />
       ) : (
         <ModeratorQueueScreen queue={{ tab, items: samples[tab], counts } satisfies QueueData} basePath="/dev/moderator" search={sampleSearch} />

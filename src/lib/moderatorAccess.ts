@@ -7,10 +7,14 @@ export const moderatorPaths = {
   root: "/moderator",
   login: "/moderator/login",
   welcome: "/moderator/valkommen",
+  /** Glömt lösenord: the link in the reset email opens this page (plan P1-10). */
+  resetPassword: "/moderator/nytt-losenord",
   queue: "/moderator/ko",
   log: "/moderator/logg",
   admin: "/moderator/admin",
   posts: "/moderator/fragor",
+  ideas: "/moderator/ideer",
+  top: "/moderator/topp5",
 } as const;
 
 export type StaffRole = "moderator" | "admin";
@@ -50,7 +54,8 @@ export function moderatorRoute(pathname: string): "signIn" | "welcome" | "area" 
   const path = pathname.replace(/\/+$/, "") || "/";
   if (!under(path, moderatorPaths.root)) return null;
   if (under(path, moderatorPaths.login)) return "signIn";
-  if (under(path, moderatorPaths.welcome)) return "welcome";
+  // The new password page is open like the welcome page: both start from a one-time link in an email.
+  if (under(path, moderatorPaths.welcome) || under(path, moderatorPaths.resetPassword)) return "welcome";
   return "area";
 }
 

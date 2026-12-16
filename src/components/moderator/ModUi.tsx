@@ -14,6 +14,15 @@ import type { ModActionResult } from "@/lib/moderator";
  * Surfaces, borders, radii and the pine primary come from the youth app; text is 14px instead of 15px.
  */
 
+/** Month name and year, for example "december 2026", from a "2026-12-01" date. */
+export function formatMonth(month: string, locale: Locale): string {
+  const [year, number] = month.split("-").map((part) => Number.parseInt(part, 10));
+  if (!year || !number) return month;
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "sv-SE", { timeZone: "UTC", month: "long", year: "numeric" }).format(
+    new Date(Date.UTC(year, number - 1, 1)),
+  );
+}
+
 /** Date and time in Stockholm time, for example "15 dec. 14:05". The year shows when it is not this year. */
 export function formatDateTime(iso: string, locale: Locale): string {
   const date = new Date(iso);

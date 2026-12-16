@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, TextInput } from "@/components/ui/Fields";
 import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { ModActionResult, StaffMember } from "@/lib/moderator";
-import { inviteModerator, resendInvite, setModeratorActive } from "@/server/moderator/actions";
+import { inviteModerator, resendInvite, resetTwoFactor, setModeratorActive } from "@/server/moderator/actions";
 
 /*
  * Admin (NEW, brief 5.15): invite moderators by email, deactivate and reactivate them, see their last sign-in.
@@ -24,6 +24,7 @@ export function ModeratorAdminScreen({ members }: { members: StaffMember[] }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [confirm, setConfirm] = useState<StaffMember | null>(null);
+  const [resetting, setResetting] = useState<StaffMember | null>(null);
 
   const run = async (action: () => Promise<ModActionResult>, done: string): Promise<boolean> => {
     if (busy) return false;
@@ -130,6 +131,11 @@ export function ModeratorAdminScreen({ members }: { members: StaffMember[] }) {
                         {t("mod.admin.resend")}
                       </RowButton>
                     )}
+                    {!m.isSelf && m.active && m.hasTotp && (
+                      <RowButton className="mr-2" disabled={disabled} onClick={() => setResetting(m)}>
+                        {t("mod.admin.resetMfa")}
+                      </RowButton>
+                    )}
                     {!m.isSelf &&
                       (m.active ? (
                         <RowButton tone="danger" disabled={disabled} onClick={() => setConfirm(m)}>
@@ -171,6 +177,32 @@ export function ModeratorAdminScreen({ members }: { members: StaffMember[] }) {
                 }}
               >
                 {t("mod.admin.deactivate")}
+              </Button>
+            </div>
+          </>
+        )}
+      </ModDialog>
+
+      <ModDialog open={resetting !== null} title={t("mod.admin.resetTitle")} onClose={() => setResetting(null)}>
+        {resetting && (
+          <>
+            <p className="text-[14px] leading-[1.5] text-(color:--color-body)">
+              {t("mod.admin.resetBody", { name: resetting.name ?? resetting.email })}
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              <Button variant="secondary" onClick={() => setResetting(null)} disabled={disabled}>
+                {t("mod.cancel")}
+              </Button>
+              <Button
+                variant="secondary"
+                className="border-red text-red"
+                disabled={disabled}
+                onClick={async () => {
+                  const ok = await run(() => resetTwoFactor({ id: resetting.id }), t("mod.admin.resetDone"));
+                  if (ok) setResetting(null);
+                }}
+              >
+                {t("mod.admin.resetMfa")}
               </Button>
             </div>
           </>

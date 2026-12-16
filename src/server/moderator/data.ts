@@ -242,7 +242,8 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
     ]),
   ];
   const postIds = [...new Set(rows.filter((r) => r.target_type === "post" && r.target_id).map((r) => r.target_id as string))];
-  const [staffRes, ideasRes, posts] = await Promise.all([
+  const cycleIds = [...new Set(rows.filter((r) => r.target_type === "cycle" && r.target_id).map((r) => r.target_id as string))];
+  const [staffRes, ideasRes, posts, cyclesRes] = await Promise.all([
     staffIds.length
       ? db.from("profiles").select("id, display_name").in("id", staffIds).overrideTypes<{ id: string; display_name: string | null }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
@@ -250,7 +251,12 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
       ? db.from("ideas").select("id, title, short_id").in("id", ideaIds).overrideTypes<{ id: string; title: string; short_id: string }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
     postTitles(postIds),
+    cycleIds.length
+      ? db.from("cycles").select("id, month").in("id", cycleIds).overrideTypes<{ id: string; month: string }[], { merge: false }>()
+      : Promise.resolve({ data: [], error: null }),
   ]);
+  if (cyclesRes.error) fail("log cycles", cyclesRes.error);
+  const months = new Map((cyclesRes.data ?? []).map((c) => [c.id, c.month]));
   if (staffRes.error) fail("log names", staffRes.error);
   if (ideasRes.error) fail("log ideas", ideasRes.error);
   const names = new Map((staffRes.data ?? []).map((s) => [s.id, s.display_name]));
@@ -273,6 +279,7 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
         targetType: r.target_type,
         targetLabel: idea?.title ?? staffName ?? postTitle,
         targetShortId: idea?.short_id ?? null,
+        cycleMonth: r.target_type === "cycle" && r.target_id ? (months.get(r.target_id) ?? null) : null,
         reason: r.reason,
         before: isPost ? null : parseBefore(r.before_text),
         mergeTitles: (() => {

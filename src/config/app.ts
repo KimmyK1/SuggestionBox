@@ -111,10 +111,32 @@ export const limits = {
   codeLength: 6,
   codeValidMinutes: 10,
   sessionDays: 90,
-  /** Daily cap for app emails, leaves room for sign-in codes on the free email plan. */
-  emailDailyCap: 200,
-  /** At most one status digest per user per day. */
-  digestPerDay: 1,
+};
+
+/*
+ * App emails (brief 5.14, plan section P). Sign-in codes and moderator invites are sent by Supabase and do not
+ * count here, but they share Brevo's 300 emails a day, so the app keeps to dailyCap and leaves the rest for them.
+ * digestHour, digestMinGapHours and cycle.timeZone are mirrored as defaults in the SQL function queue_status_digest.
+ */
+export const email = {
+  /** App emails per rolling 24 hours. */
+  dailyCap: 200,
+  /** Emails per call of the sender route (pg_cron calls it every 5 minutes while something is due). */
+  batchPerRun: 30,
+  /** Status digests go out at this hour, Stockholm time. At most one digest per person per day. */
+  digestHour: 17,
+  /** A new digest waits at least this long after the person's last one. */
+  digestMinGapHours: 20,
+  /** Ideas listed in one digest; the rest are counted ("and 3 more"). */
+  digestMaxItems: 10,
+  /** Tries per email before it is marked failed. The wait doubles after each try. */
+  maxAttempts: 5,
+  retryBaseMinutes: 15,
+  /** A claimed email is hidden from other sender runs for this long. */
+  leaseMinutes: 10,
+  /** "Glömt lösenord" requests per email and per IP address per hour. */
+  resetsPerEmailPerHour: 3,
+  resetsPerIpPerHour: 10,
 };
 
 /* Retention (brief section 9, defaults to confirm with the municipality). */
@@ -169,6 +191,13 @@ export const moderator = {
   invitesPerAdminPerHour: 20,
   displayNameMax: 60,
   removeNoteMax: 300,
+  /** Statuses a moderator can set by hand (plan P1-2). Planerad and Klar come with events in phase 10. */
+  settableStatuses: ["new", "under_review", "sent_to_council", "accepted", "not_now"] as const satisfies readonly Status[],
+  /** Inte just nu reason and the youth council's reply (the database checks 600 too). */
+  statusReasonMax: 280,
+  councilReplyMax: 600,
+  /** Sent months listed on Månadens topp 5. */
+  sentCyclesShown: 3,
   /** Rows per queue tab and per log page. */
   pageSize: 50,
   /** Youth are shown as "Användare 4F9A": this many characters of a keyed hash of the user id. */

@@ -8,12 +8,12 @@ import { Switch, Toggle } from "@/components/ui/Toggle";
 import { SheetBody, SheetTitle } from "@/components/youth/Chrome";
 import { useTheme } from "@/components/youth/stores";
 import { useYouth } from "@/components/youth/YouthContext";
-import type { Locale } from "@/config/app";
+import { features, type Locale } from "@/config/app";
 import { savePreferences } from "@/server/auth/actions";
 
 /*
- * Settings sheet (brief 5.13): language, dark mode, "Visa guide igen", Konto and Integritet (phase 3, NEW).
- * Notiser (email preferences) is added in phase 9. Language and theme are also saved on the account when signed in.
+ * Settings sheet (brief 5.13): language, dark mode, "Visa guide igen", Notiser (email switches, phase 9, NEW),
+ * Konto and Integritet (phase 3, NEW). Language and theme are also saved on the account when signed in.
  */
 
 function Group({ children, className }: { children: ReactNode; className?: string }) {
@@ -37,7 +37,8 @@ const row = "flex items-center justify-between gap-3 px-4 py-3.5";
 
 export function SettingsSheet() {
   const { t, locale, setLocale } = useI18n();
-  const { closeSheet, replayOnboarding, signedIn, account, requireSignIn, signOut, openDeleteAccount, openPrivacy } = useYouth();
+  const { closeSheet, replayOnboarding, signedIn, account, requireSignIn, signOut, openDeleteAccount, openPrivacy, openNotifications } =
+    useYouth();
   const [theme, setThemeLocal] = useTheme();
   const changeLocale = (next: Locale) => {
     setLocale(next);
@@ -86,6 +87,15 @@ export function SettingsSheet() {
             <Icon name="chev" size={18} stroke={2.2} />
           </button>
         </Group>
+
+        {signedIn && features.emailUpdates && (
+          <Group>
+            <button type="button" onClick={openNotifications} className={linkRow}>
+              <RowText title={t("notifications")} sub={t("notificationsS")} />
+              <Icon name="chev" size={18} stroke={2.2} />
+            </button>
+          </Group>
+        )}
 
         <div className="mt-5 text-label">{t("account")}</div>
         {signedIn ? (

@@ -310,6 +310,25 @@
       "socialDark": "White text on Social cards",
       "skolaDark": "White text on School cards",
       "ev0Dark": "White text on the blue date badge (month)"
+    },
+    "emails": {
+      "title": "Emails and new screens (phase 9)",
+      "sub": "Development only. No email is sent from this page.",
+      "digestOne": "Digest with one idea",
+      "digestMany": "Digest with many ideas",
+      "subject": "Subject",
+      "text": "Text",
+      "html": "HTML",
+      "notify": "Notifications (after the first sign-in)",
+      "notifySettings": "Notifications (from Settings)",
+      "unsubscribe": "Unsubscribe",
+      "forgot": "Forgot password",
+      "reset": "New password",
+      "dryRun": "Trial run",
+      "dryRunSub": "Shows what the next run would send. Nothing is sent and nothing changes.",
+      "dryRunButton": "Run as a trial",
+      "dryRunResult": "{n} emails would be sent.",
+      "dryRunError": "It did not work: {error}"
     }
   },
   "months": [
@@ -434,7 +453,9 @@
       "queue": "Queue",
       "log": "Log",
       "admin": "Admin",
-      "posts": "Questions and posts"
+      "posts": "Questions and posts",
+      "ideas": "Ideas",
+      "top": "Top 5 of the month"
     },
     "signOut": "Sign out",
     "roles": {
@@ -460,7 +481,8 @@
       "qrAlt": "QR code for the authenticator app",
       "secretLabel": "Can't scan it? Enter this key in the app:",
       "other": "Sign in with another account",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "forgot": "Forgot your password?"
     },
     "welcome": {
       "title": "Welcome as a moderator",
@@ -493,7 +515,12 @@
       "used": "The invitation has already been used. They sign in on the sign-in page and set up two-step verification there.",
       "cycleClosing": "The month is closing right now. Try again in a little while.",
       "expired": "The time for undoing it has passed.",
-      "laterMerge": "These ideas were merged again later. Undo the later merge first."
+      "laterMerge": "These ideas were merged again later. Undo the later merge first.",
+      "notReady": "The month is not prepared yet. Try again in a moment.",
+      "already": "This month has already been sent.",
+      "none": "This person has no two-step verification set up.",
+      "badReset": "This link no longer works. Ask for a new link on the sign-in page.",
+      "badEmail": "Write an email address that works, for example name@example.com."
     },
     "queue": {
       "title": "Queue",
@@ -615,10 +642,17 @@
         "post_unschedule": "Made a draft again",
         "post_delete": "Deleted a question or post",
         "answer_hide": "Hid a text answer",
-        "answer_unhide": "Showed a text answer again"
+        "answer_unhide": "Showed a text answer again",
+        "status": "Changed status",
+        "council_reply": "Wrote the youth council's reply",
+        "council_reply_remove": "Removed the youth council's reply",
+        "send_top": "Sent the top 5 of the month",
+        "reset_mfa": "Reset two-step verification"
       },
       "kept": "Kept",
-      "merged": "Merged"
+      "merged": "Merged",
+      "sentCount_one": "{n} idea sent",
+      "sentCount_other": "{n} ideas sent"
     },
     "admin": {
       "title": "Admin",
@@ -654,7 +688,11 @@
       "deactivateBody": "{name} is signed out and can't sign in again until an admin reactivates the account.",
       "deactivated": "The account is deactivated.",
       "reactivated": "The account is reactivated.",
-      "resent": "A new invitation has been sent to {email}."
+      "resent": "A new invitation has been sent to {email}.",
+      "resetMfa": "Reset two-step verification",
+      "resetTitle": "Reset two-step verification",
+      "resetBody": "{name} is signed out everywhere and sets up their authenticator app again with a new QR code at the next sign-in. Only do this when you know the person asked for it themselves, for example after losing their phone.",
+      "resetDone": "Two-step verification is reset. The person sets it up again at the next sign-in."
     },
     "duplicates": {
       "empty": "No similar ideas right now.",
@@ -868,6 +906,115 @@
         "note": "The answer is kept but shown as hidden here. The person who answered notices nothing. It is logged in Log, and only an admin can show it again.",
         "confirm": "Hide the answer"
       }
+    },
+    "ideas": {
+      "title": "Ideas",
+      "intro": "Every idea. Search, change the status, write the youth council's reply or remove.",
+      "search": "Search",
+      "searchPh": "Search title and description",
+      "filter": "Show",
+      "clear": "Clear",
+      "filterLabels": {
+        "status": "Status",
+        "category": "Category",
+        "visibility": "Visibility"
+      },
+      "all": "All",
+      "visibility": {
+        "public": "Public",
+        "held": "Held",
+        "removed": "Removed"
+      },
+      "columns": {
+        "idea": "Idea",
+        "status": "Status",
+        "votes": "Votes",
+        "posted": "Posted",
+        "actions": "Actions"
+      },
+      "empty": "No ideas match.",
+      "count_one": "{n} idea",
+      "count_other": "{n} ideas",
+      "page": "Page {n} of {total}",
+      "prev": "Previous",
+      "next": "Next",
+      "changeStatus": "Change status",
+      "reply": "Reply",
+      "hasReply": "Has a reply from the youth council",
+      "remove": "Remove",
+      "notNowReason": "Why: {reason}",
+      "heldRule": "Hold rule: {rule}",
+      "removedReason": "Reason: {reason}",
+      "removed": "The idea is removed.",
+      "statusDialog": {
+        "title": "Change status",
+        "status": "New status",
+        "reason": "Why not right now? (shown to everyone)",
+        "reasonEn": "In English (optional)",
+        "reasonNeeded": "Write why the idea is not happening right now.",
+        "mail": "People who follow the idea and chose emails get an email at 17:00, at most one a day.",
+        "save": "Save status",
+        "saved": "The status is changed."
+      },
+      "replyDialog": {
+        "title": "The youth council's reply",
+        "reply": "Reply (shown to everyone)",
+        "replyEn": "In English (optional)",
+        "hint": "Empty the field and save to remove the reply. No email is sent for the reply.",
+        "save": "Save reply",
+        "saved": "The reply is saved."
+      }
+    },
+    "top": {
+      "title": "Top 5 of the month",
+      "intro": "When a month closes, the top 5 is prepared automatically and the ideas get the status Under review. Look through them and send them to the youth council. Their followers then get an email.",
+      "waiting": "Waiting to be sent",
+      "sentBy": "Sent {date} by {name}",
+      "sentAt": "Sent {date}",
+      "columns": {
+        "rank": "Place",
+        "idea": "Idea",
+        "votes": "Votes at the close",
+        "now": "Status now",
+        "send": "Sent"
+      },
+      "yes": "Yes",
+      "skipped": "No, changed after the close",
+      "none": "No ideas reached {n} votes this month.",
+      "send": "Send to the youth council",
+      "sendBusy": "Sending…",
+      "confirmTitle": "Send to the youth council?",
+      "confirm_one": "{n} idea gets the status Sent to the youth council. Followers who chose emails get an email. This cannot be undone.",
+      "confirm_other": "{n} ideas get the status Sent to the youth council. Followers who chose emails get an email. This cannot be undone.",
+      "done_one": "{n} idea is sent to the youth council.",
+      "done_other": "{n} ideas are sent to the youth council.",
+      "empty": "No month has closed yet. The first one closes at the start of next month.",
+      "history": "Sent months",
+      "skippedHint": "Ideas that got another status, were removed or were merged after the close are not sent."
+    },
+    "forgot": {
+      "title": "Forgot your password",
+      "sub": "Write the email address of your moderator account. We send a link where you choose a new password.",
+      "submit": "Send link",
+      "busy": "Sending…",
+      "sentTitle": "Check your email",
+      "sent": "If the address belongs to a moderator account, we have sent a link. It works once and only for a short time. Can't find the email? Check your spam folder.",
+      "back": "Back to sign-in",
+      "lostBoth": "Lost your authenticator app too? Ask an admin to reset your two-step verification first."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "sub": "Press Continue to use the link from the email.",
+      "continue": "Continue",
+      "busy": "Checking…",
+      "missingLink": "The link is missing or incomplete. Ask for a new link on the sign-in page.",
+      "codeSub": "Write the code from your authenticator app before you choose a new password.",
+      "passwordSub": "At least {min} characters.",
+      "save": "Save password",
+      "saveBusy": "Saving…",
+      "doneTitle": "Your password is changed",
+      "done": "Sign in with your new password.",
+      "toSignIn": "Go to sign-in"
     }
   },
   "mergedTag": "Merged",
@@ -895,5 +1042,51 @@
     "tooMany": "You have answered a lot in a short time. Wait a moment.",
     "notConfigured": "Answering is not available right now.",
     "generic": "Something went wrong. Try again."
+  },
+  "notify": {
+    "title": "Emails when something happens",
+    "intro": "Do you want an email when something happens? You choose, and everything is off until you turn it on.",
+    "own": "My ideas",
+    "ownS": "When the status of an idea you wrote changes.",
+    "voted": "Ideas I voted for",
+    "votedS": "When the status of an idea you voted for changes, also if it was merged with another one.",
+    "events": "Event invites",
+    "eventsS": "When an idea you follow becomes an event.",
+    "note": "At most one email a day about ideas. You can turn it off whenever you like, here or with the link in every email.",
+    "save": "Save",
+    "saving": "Saving…",
+    "later": "Not now",
+    "saved": "Your email choices are saved.",
+    "loading": "Loading…",
+    "error": "Could not save. Try again.",
+    "loadError": "Could not load your choices.",
+    "signedOut": "You have been signed out. Sign in again to change your email choices."
+  },
+  "unsubscribe": {
+    "title": "Unsubscribe",
+    "intro": "Do you want to stop getting emails about ideas and events from Hear Me Out?",
+    "button": "Unsubscribe",
+    "busy": "Unsubscribing…",
+    "doneTitle": "Done!",
+    "done": "You will not get any more emails about ideas and events. Sign-in codes are still sent when you ask for them.",
+    "gone": "This link does not work. You can change your email choices in the app under Settings, Notifications.",
+    "error": "Something went wrong. Try again in a moment.",
+    "toApp": "Go to the app"
+  },
+  "email": {
+    "digest": {
+      "subject": "News about ideas you follow",
+      "greeting": "Hi!",
+      "intro": "This is what happened to ideas you follow:",
+      "own": "your idea",
+      "more_one": "and {n} more idea, see all of them in the app.",
+      "more_other": "and {n} more ideas, see all of them in the app.",
+      "open": "Open the idea"
+    },
+    "footer": {
+      "why": "You get this email because you chose it in Hear Me Out.",
+      "settings": "Change settings",
+      "unsubscribe": "Unsubscribe"
+    }
   }
 }

@@ -354,13 +354,14 @@ function EditForm({
   );
 }
 
-function RemoveForm({
+/** Ta bort: reason and note. Also used on Idéer. */
+export function RemoveForm({
   idea,
   busy,
   onCancel,
   onRemove,
 }: {
-  idea: QueueIdea;
+  idea: Pick<QueueIdea, "title" | "mergedCount">;
   busy: boolean;
   onCancel: () => void;
   onRemove: (reason: RemoveReasonKey, note: string) => void;

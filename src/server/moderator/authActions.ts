@@ -1,11 +1,12 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { moderator } from "@/config/app";
+import { email as emailConfig, moderator } from "@/config/app";
 import { methodTime, moderatorPaths } from "@/lib/moderatorAccess";
-import type { ModAuthResult, SecondFactorStep } from "@/lib/moderator";
+import type { ModAuthError, ModAuthResult, SecondFactorStep } from "@/lib/moderator";
 import { createAdminClient } from "@/server/db/client";
 import { hasSupabaseEnv } from "@/server/db/env";
 import { clientIp, takeRateLimit } from "@/server/auth/rateLimit";
@@ -197,4 +198,121 @@ export async function moderatorSignOut(): Promise<void> {
     logError("sign out", error);
   }
   redirect(moderatorPaths.login);
+}
+
+/*
+ * Glömt lösenord (decision P6-2, plan P1-10). Supabase sends its "Reset password" email (template in the README)
+ * with a link to /moderator/nytt-losenord. The answer is the same whether or not the address belongs to staff,
+ * so nobody learns which accounts exist. Only active staff who finished their invite get a link.
+ */
+export async function requestPasswordReset(input: { email: string; locale: string }): Promise<{ ok: true } | { ok: false; error: ModAuthError }> {
+  const email = emailSchema.safeParse(input.email);
+  if (!email.success) return { ok: false, error: "badEmail" };
+  if (!hasSupabaseEnv()) return { ok: false, error: "notConfigured" };
+  try {
+    const allowed =
+      (await takeRateLimit("mod_reset_email", email.data, emailConfig.resetsPerEmailPerHour)) &&
+      (await takeRateLimit("mod_reset_ip", await clientIp(), emailConfig.resetsPerIpPerHour));
+    if (!allowed) return { ok: false, error: "tooMany" };
+
+    const admin = createAdminClient();
+    const { data: userId } = await admin.rpc("auth_user_id_by_email", { p_email: email.data });
+    if (typeof userId !== "string" || !(await isActiveStaff(userId))) return { ok: true };
+    const { data: found } = await admin.auth.admin.getUserById(userId);
+    if (!found.user?.email_confirmed_at) return { ok: true };
+
+    const origin = (await headers()).get("origin");
+    if (!origin) return { ok: false, error: "generic" };
+    const locale = input.locale === "en" ? "en" : "sv";
+    await admin.auth.admin.updateUserById(userId, { user_metadata: { locale } });
+    const { error } = await admin.auth.resetPasswordForEmail(email.data, { redirectTo: `${origin}${moderatorPaths.resetPassword}` });
+    if (error) logError("reset email", error);
+    return { ok: true };
+  } catch (error) {
+    logError("reset request", error);
+    return { ok: false, error: "generic" };
+  }
+}
+
+/** True when the session came from a reset link (and not from the password sign-in). */
+function isRecoverySession(amr: Parameters<typeof methodTime>[0]): boolean {
+  return methodTime(amr, "recovery") !== null && methodTime(amr, "password") === null;
+}
+
+/**
+ * New password page, step 1: the link's token is used only when the person presses Fortsätt (link checkers).
+ * With two-step verification set up, the code comes next; without it, the new password.
+ */
+export async function acceptRecovery(input: { tokenHash: string }): Promise<ModAuthResult> {
+  const token = tokenSchema.safeParse(input.tokenHash);
+  if (!token.success) return fail("badReset");
+  try {
+    const session = await readSession();
+    if (!session) return fail("notConfigured");
+    const { data, error } = await session.supabase.auth.verifyOtp({ token_hash: token.data, type: "recovery" });
+    if (error || !data.user) return fail("badReset");
+    if (!(await isActiveStaff(data.user.id))) {
+      await session.supabase.auth.signOut({ scope: "local" });
+      return fail("badReset");
+    }
+    const factors = await session.supabase.auth.mfa.listFactors();
+    if (factors.error) throw factors.error;
+    return { ok: true, next: factors.data.totp.some((f) => f.status === "verified") ? { step: "code" } : { step: "password" } };
+  } catch (error) {
+    logError("reset link", error);
+    return fail("generic");
+  }
+}
+
+/** New password page, step 2 (two-step verification set up): the code from the authenticator app. */
+export async function recoveryVerifyCode(input: { code: string }): Promise<ModAuthResult> {
+  const code = codeSchema.safeParse(input.code);
+  if (!code.success) return fail("badCode");
+  try {
+    const session = await readSession();
+    const claims = session?.claims;
+    if (!session || !claims || !(await isActiveStaff(claims.userId)) || !isRecoverySession(claims.amr)) return fail("badReset");
+    if (!(await takeRateLimit("mod_code", claims.userId, moderator.codeTriesPerHour))) return fail("tooMany");
+    const { data, error } = await session.supabase.auth.mfa.listFactors();
+    if (error) throw error;
+    const factor = data.totp.find((f) => f.status === "verified");
+    if (!factor) return { ok: true, next: { step: "password" } };
+    const verified = await session.supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.data });
+    if (verified.error) return fail(verified.error.status === 429 ? "tooMany" : "badCode");
+    return { ok: true, next: { step: "password" } };
+  } catch (error) {
+    logError("reset code", error);
+    return fail("generic");
+  }
+}
+
+/**
+ * New password page, step 3: saves the password, then signs the person out everywhere, so they sign in again
+ * with the new password (and the code). With two-step verification set up the code must have been given first.
+ */
+export async function resetModeratorPassword(input: { password: string; repeat: string }): Promise<ModAuthResult> {
+  const password = passwordSchema.safeParse(input.password);
+  if (!password.success) return fail("weakPassword");
+  if (input.repeat !== input.password) return fail("passwordMismatch");
+  try {
+    const session = await readSession();
+    const claims = session?.claims;
+    if (!session || !claims || !(await isActiveStaff(claims.userId)) || !isRecoverySession(claims.amr)) return fail("badReset");
+    const factors = await session.supabase.auth.mfa.listFactors();
+    if (factors.error) throw factors.error;
+    if (factors.data.totp.some((f) => f.status === "verified") && claims.aal !== "aal2") return fail("badReset");
+
+    const { error } = await session.supabase.auth.updateUser({ password: password.data });
+    if (error) {
+      if (error.code === "weak_password") return fail("weakPassword");
+      if (error.code === "same_password") return fail("weakPassword");
+      logError("reset password", error);
+      return fail("generic");
+    }
+    await session.supabase.auth.signOut({ scope: "global" });
+    return { ok: true, next: { step: "resetDone" } };
+  } catch (error) {
+    logError("reset password", error);
+    return fail("generic");
+  }
 }

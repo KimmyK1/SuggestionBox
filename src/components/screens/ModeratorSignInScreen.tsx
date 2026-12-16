@@ -10,17 +10,23 @@ import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { ModAuthError, ModAuthResult, SecondFactorStep } from "@/lib/moderator";
 import {
   acceptInvite,
+  acceptRecovery,
   chooseModeratorPassword,
   moderatorSecondFactor,
   moderatorSignIn,
   moderatorSignOut,
   moderatorVerifyCode,
+  recoveryVerifyCode,
+  requestPasswordReset,
+  resetModeratorPassword,
 } from "@/server/moderator/authActions";
 
 /*
- * Moderator sign-in and welcome (NEW, brief 5.15). One component for both pages, because they share the
- * two-factor steps: sign-in is email and password, then the code (or setting up the authenticator app the
- * first time). The welcome page starts with the invite link and choosing a password.
+ * Moderator sign-in, welcome and new password (NEW, brief 5.15, decision P6-2). One component for the three pages,
+ * because they share the two-factor steps: sign-in is email and password, then the code (or setting up the
+ * authenticator app the first time). The welcome page starts with the invite link and choosing a password.
+ * "Glömt lösenord" sends a reset link; the new password page asks for the code first when two-step verification
+ * is set up, then the new password, and then the person signs in again.
  */
 
 type Step =
@@ -28,22 +34,34 @@ type Step =
   | { step: "invite"; tokenHash: string | null }
   | { step: "password" }
   | { step: "loading" }
-  | Exclude<SecondFactorStep, { step: "password" } | { step: "done" }>;
+  | { step: "forgot" }
+  | { step: "forgotSent" }
+  | { step: "reset"; tokenHash: string | null }
+  | { step: "resetDone" }
+  | Exclude<SecondFactorStep, { step: "password" } | { step: "done" } | { step: "resetDone" }>;
 
 export function ModeratorSignInScreen({
   mode,
   initial,
   tokenHash,
 }: {
-  mode: "signIn" | "welcome";
+  mode: "signIn" | "welcome" | "reset";
   /** "secondFactor": a password session without the second factor, for example after a reload. */
-  initial: "email" | "secondFactor" | "invite";
+  initial: "email" | "secondFactor" | "invite" | "reset" | "forgot";
   tokenHash?: string | null;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [step, setStep] = useState<Step>(
-    initial === "secondFactor" ? { step: "loading" } : initial === "invite" ? { step: "invite", tokenHash: tokenHash ?? null } : { step: "email" },
+    initial === "secondFactor"
+      ? { step: "loading" }
+      : initial === "invite"
+        ? { step: "invite", tokenHash: tokenHash ?? null }
+        : initial === "reset"
+          ? { step: "reset", tokenHash: tokenHash ?? null }
+          : initial === "forgot"
+            ? { step: "forgot" }
+            : { step: "email" },
   );
   const [error, setError] = useState<ModAuthError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,11 +70,14 @@ export function ModeratorSignInScreen({
     if (!result.ok) {
       setError(result.error);
       if (result.error === "session") setStep({ step: "email" });
+      if (result.error === "badReset") setStep({ step: "reset", tokenHash: null });
       return;
     }
     setError(null);
     const next = result.next;
-    if (next.step === "done") {
+    if (next.step === "resetDone") {
+      setStep({ step: "resetDone" });
+    } else if (next.step === "done") {
       setStep({ step: "loading" });
       router.replace(moderatorPaths.queue);
       router.refresh();
@@ -102,7 +123,73 @@ export function ModeratorSignInScreen({
         {step.step === "loading" && <p className="text-[14px] text-muted">{t("mod.signIn.loading")}</p>}
 
         {step.step === "email" && mode === "signIn" && (
-          <EmailForm busy={busy} onSubmit={(email, password) => run(() => moderatorSignIn({ email, password }))} />
+          <>
+            <EmailForm busy={busy} onSubmit={(email, password) => run(() => moderatorSignIn({ email, password }))} />
+            <button
+              type="button"
+              className="mt-2 min-h-11 cursor-pointer text-[13.5px] font-bold text-primary"
+              onClick={() => {
+                setError(null);
+                setStep({ step: "forgot" });
+              }}
+            >
+              {t("mod.signIn.forgot")}
+            </button>
+          </>
+        )}
+
+        {step.step === "forgot" && (
+          <ForgotForm
+            busy={busy}
+            onSubmit={async (email) => {
+              if (busy) return;
+              setBusy(true);
+              setError(null);
+              const result = await requestPasswordReset({ email, locale }).catch(() => ({ ok: false as const, error: "generic" as const }));
+              setBusy(false);
+              if (result.ok) setStep({ step: "forgotSent" });
+              else setError(result.error);
+            }}
+            onBack={() => {
+              setError(null);
+              setStep({ step: "email" });
+            }}
+          />
+        )}
+
+        {step.step === "forgotSent" && (
+          <>
+            <Intro title={t("mod.forgot.sentTitle")} sub={t("mod.forgot.sent")} />
+            <p className="mb-4 text-[13.5px] leading-normal text-muted">{t("mod.forgot.lostBoth")}</p>
+            <BackLink onClick={() => setStep({ step: "email" })} label={t("mod.forgot.back")} />
+          </>
+        )}
+
+        {step.step === "reset" && (
+          <>
+            <Intro title={t("mod.reset.title")} sub={step.tokenHash ? t("mod.reset.sub") : t("mod.reset.missingLink")} />
+            {step.tokenHash ? (
+              <Button className="w-full" disabled={busy} onClick={() => run(() => acceptRecovery({ tokenHash: step.tokenHash ?? "" }))}>
+                {busy ? t("mod.reset.busy") : t("mod.reset.continue")}
+              </Button>
+            ) : (
+              <a href={moderatorPaths.login} className="inline-flex min-h-11 items-center text-[14px] font-bold text-primary">
+                {t("mod.reset.toSignIn")}
+              </a>
+            )}
+          </>
+        )}
+
+        {step.step === "resetDone" && (
+          <>
+            <Intro title={t("mod.reset.doneTitle")} sub={t("mod.reset.done")} />
+            <a
+              href={moderatorPaths.login}
+              className="inline-flex min-h-[52px] w-full items-center justify-center rounded-btn bg-primary p-3.5 text-btn text-on-primary"
+            >
+              {t("mod.reset.toSignIn")}
+            </a>
+          </>
         )}
 
         {step.step === "email" && mode === "welcome" && (
@@ -121,16 +208,22 @@ export function ModeratorSignInScreen({
         )}
 
         {step.step === "password" && (
-          <PasswordForm busy={busy} onSubmit={(password, repeat) => run(() => chooseModeratorPassword({ password, repeat }))} />
+          <PasswordForm
+            busy={busy}
+            reset={mode === "reset"}
+            onSubmit={(password, repeat) =>
+              run(() => (mode === "reset" ? resetModeratorPassword({ password, repeat }) : chooseModeratorPassword({ password, repeat })))
+            }
+          />
         )}
 
         {step.step === "code" && (
           <CodeForm
             title={t("mod.signIn.codeTitle")}
-            sub={t("mod.signIn.codeSub")}
+            sub={mode === "reset" ? t("mod.reset.codeSub") : t("mod.signIn.codeSub")}
             busy={busy}
             invalid={error === "badCode"}
-            onSubmit={(code) => run(() => moderatorVerifyCode({ code }))}
+            onSubmit={(code) => run(() => (mode === "reset" ? recoveryVerifyCode({ code }) : moderatorVerifyCode({ code })))}
           />
         )}
 
@@ -156,7 +249,7 @@ export function ModeratorSignInScreen({
 
         <ErrorLine message={errorText} />
 
-        {(step.step === "code" || step.step === "setup") && (
+        {(step.step === "code" || step.step === "setup") && mode !== "reset" && (
           <form action={moderatorSignOut} className="mt-1">
             <button type="submit" className="min-h-11 cursor-pointer text-[13.5px] font-bold text-primary">
               {t("mod.signIn.other")}
@@ -208,7 +301,46 @@ function EmailForm({ busy, onSubmit }: { busy: boolean; onSubmit: (email: string
   );
 }
 
-function PasswordForm({ busy, onSubmit }: { busy: boolean; onSubmit: (password: string, repeat: string) => void }) {
+function BackLink({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} className="min-h-11 cursor-pointer text-[13.5px] font-bold text-primary">
+      {label}
+    </button>
+  );
+}
+
+function ForgotForm({ busy, onSubmit, onBack }: { busy: boolean; onSubmit: (email: string) => void; onBack: () => void }) {
+  const { t } = useI18n();
+  const [email, setEmail] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (email.trim()) onSubmit(email);
+  };
+  return (
+    <form onSubmit={submit} noValidate>
+      <Intro title={t("mod.forgot.title")} sub={t("mod.forgot.sub")} />
+      <FieldLabel htmlFor="mod-forgot-email">{t("mod.signIn.email")}</FieldLabel>
+      <TextInput id="mod-forgot-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <Button type="submit" className="mt-5 w-full" disabled={busy || !email.trim()}>
+        {busy ? t("mod.forgot.busy") : t("mod.forgot.submit")}
+      </Button>
+      <div className="mt-2">
+        <BackLink onClick={onBack} label={t("mod.forgot.back")} />
+      </div>
+    </form>
+  );
+}
+
+function PasswordForm({
+  busy,
+  reset = false,
+  onSubmit,
+}: {
+  busy: boolean;
+  /** Glömt lösenord: other heading, same rules. */
+  reset?: boolean;
+  onSubmit: (password: string, repeat: string) => void;
+}) {
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -218,7 +350,10 @@ function PasswordForm({ busy, onSubmit }: { busy: boolean; onSubmit: (password: 
   };
   return (
     <form onSubmit={submit} noValidate>
-      <Intro title={t("mod.welcome.passwordTitle")} sub={t("mod.welcome.passwordSub", { min: moderator.passwordMin })} />
+      <Intro
+        title={reset ? t("mod.reset.title") : t("mod.welcome.passwordTitle")}
+        sub={reset ? t("mod.reset.passwordSub", { min: moderator.passwordMin }) : t("mod.welcome.passwordSub", { min: moderator.passwordMin })}
+      />
       <FieldLabel htmlFor="mod-new-password">{t("mod.welcome.password")}</FieldLabel>
       <TextInput
         id="mod-new-password"
@@ -241,7 +376,7 @@ function PasswordForm({ busy, onSubmit }: { busy: boolean; onSubmit: (password: 
         onChange={(e) => setRepeat(e.target.value)}
       />
       <Button type="submit" className="mt-5 w-full" disabled={busy || !password || !repeat}>
-        {busy ? t("mod.welcome.saveBusy") : t("mod.welcome.save")}
+        {busy ? t(reset ? "mod.reset.saveBusy" : "mod.welcome.saveBusy") : t(reset ? "mod.reset.save" : "mod.welcome.save")}
       </Button>
     </form>
   );

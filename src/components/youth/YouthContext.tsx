@@ -95,6 +95,8 @@ export type YouthContextValue = {
   deleteIdea: (idea: MyIdea) => void;
   signOut: () => void;
   openPrivacy: () => void;
+  /** Notiser: the email switches (brief 5.13, 5.14). Opens sign-in first when signed out. */
+  openNotifications: () => void;
   openDeleteAccount: () => void;
   replayOnboarding: () => void;
   /** Deck cards passed in this visit (kept while switching tabs, like the design). */

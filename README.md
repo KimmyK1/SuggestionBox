@@ -37,10 +37,11 @@ Put them in `.env.local` (never commit it) and in the Vercel project settings. P
 | `SUPABASE_URL` | phase 2 | Supabase dashboard, Project Settings, API: Project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | phase 2 | Same page: publishable key (or the legacy `anon` key as `SUPABASE_ANON_KEY`) |
 | `SUPABASE_SECRET_KEY` | phase 2 | Same page: secret key (or the legacy `service_role` key as `SUPABASE_SERVICE_ROLE_KEY`). Server only. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | phase 9 (app emails only; sign-in codes use the SMTP settings in the Supabase dashboard) | Brevo, SMTP and API, SMTP tab. Use a separate SMTP key from the one in Supabase |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | phase 9 (app emails only; sign-in codes use the SMTP settings in the Supabase dashboard) | Brevo, SMTP and API, SMTP tab. Host `smtp-relay.brevo.com`, port `587`, user = the SMTP login shown there, pass = a new SMTP key made only for the app (not the one in Supabase) |
+| `EMAIL_MODE` | phase 9 | `send` to really send app emails. Anything else, or not set, is a dry run that only logs. Leave it unset locally |
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | phase 9 | A sender address verified in Brevo |
 | `APP_URL` | phase 9 | The public address of the app, for example `https://example.vercel.app` |
-| `CRON_SECRET` | phase 9 | Any long random string. Also stored in Supabase Vault for the scheduled jobs. |
+| `CRON_SECRET` | phase 9 | Any random string of at least 16 characters (32 or more is better). Also stored in Supabase Vault as `hmo_cron_secret`. |
 | `TOKEN_SIGNING_SECRET` | phase 10 | Any long random string, used to sign email links |
 
 Example `.env.local`:
@@ -60,6 +61,54 @@ The secret key is only read in server code (`src/server/db`). The browser never 
 3. For development and demos, run `supabase/seed.sql`. It adds the example content from the design. Every seed row is marked and the app labels it "Exempelinnehåll" in development builds. Do not run it in production.
 4. Copy the URL and keys into `.env.local` (see above).
 5. Turn on the scheduled jobs (see "Scheduled jobs" below).
+
+### Emails, password reset and statuses (phase 9)
+
+If you applied `schema.sql` before phase 9, run `supabase/updates/phase-9.sql` once in the SQL editor, after `phase-8.sql`. It adds the email outbox rules (one waiting digest per person, a daily cap, retries), the status and youth council reply functions for Idéer, sending Månadens topp 5, the notification settings, the unsubscribe link and the admin reset of two-step verification. Every moderator function checks the account and writes the moderation log in the same transaction. It is safe to run again. New projects already have it. To check it, run `supabase/checks/phase-9.sql`: one PASS or FAIL row per check, then everything is undone.
+
+**What the app emails.** One email kind: a status digest. When an idea someone follows changes status (Under granskning, Skickad till ungdomsrådet, Antagen, Inte just nu), it is added to that person's waiting digest. The digest goes out at 17:00 Stockholm time, at most one a day per person (20 hours apart), lists at most 10 ideas, and carries only titles, statuses and links. Nobody gets anything unless they turned on Notiser (off by default) and gave consent. The youth council reply sends no email. Every email has a link to Notiser and an unsubscribe link (also the one-click unsubscribe button in mail programs). At most 200 app emails go out per 24 hours (`email.dailyCap`), leaving at least 100 of Brevo's 300 a day for sign-in codes, invites and resets.
+
+**Dry run.** Emails are only sent when `EMAIL_MODE=send`. Without it, the sender only logs what it would send (masked addresses) and changes nothing. In development, `/dev/emails` shows the digest in Swedish and English, the Notiser sheet and the unsubscribe page, and has a "Kör på prov" button for the dry run.
+
+Set up, in this order:
+
+1. **Brevo:** SMTP and API, SMTP tab, **Generate a new SMTP key**, name it `hear-me-out-app`. Keep the key that Supabase uses as it is. Check that the sender address you will use is verified (Senders, Domains and Dedicated IPs, Senders).
+2. **`.env.local`** (and later Vercel): `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER=<SMTP login from the SMTP tab>`, `SMTP_PASS=<the new key>`, `EMAIL_FROM=<verified sender>`, `EMAIL_FROM_NAME=Hear Me Out`, `APP_URL=http://localhost:3000` (the Vercel address in Vercel), `CRON_SECRET=<a long random string>`. Leave `EMAIL_MODE` out locally. Set `EMAIL_MODE=send` in Vercel only when you want real emails.
+3. **Supabase, SQL editor:** run `supabase/updates/phase-9.sql`, then `supabase/checks/phase-9.sql`.
+4. **Supabase, Database, Extensions:** turn on **pg_net**.
+5. **Supabase, SQL editor:** save the two secrets in Vault, with your own values (the app address must be the public one; Supabase cannot reach localhost):
+   ```sql
+   select vault.create_secret('https://<your app>', 'hmo_app_url');
+   select vault.create_secret('<the same value as CRON_SECRET in Vercel>', 'hmo_cron_secret');
+   ```
+   To change one later: `select vault.update_secret((select id from vault.secrets where name = 'hmo_app_url'), 'https://<new address>');`
+6. **Supabase, SQL editor:** run `supabase/cron.sql` again. It adds the job `hmo-outbox`, which calls the app every 5 minutes, only while an email is due.
+7. **Supabase, Authentication, URL Configuration, Redirect URLs:** add `http://localhost:3000/moderator/nytt-losenord` and `https://<your app>/moderator/nytt-losenord`.
+8. **Supabase, Authentication, Emails, Templates, Reset password:** replace the template. The link opens a page with a button, so a link checker cannot use it up. A moderator who has two-step verification must enter the code from the authenticator app before choosing a new password.
+
+   Subject:
+   ```
+   {{ if eq (or .Data.locale "sv") "en" }}Choose a new password for Hear Me Out{{ else }}Välj ett nytt lösenord till Hear Me Out{{ end }}
+   ```
+   Body (message):
+   ```html
+   {{ if eq (or .Data.locale "sv") "en" }}
+   <h2>New password</h2>
+   <p>Someone asked to reset the password for your moderator account in Hear Me Out. Open the link to choose a new password. You will also need the code from your authenticator app.</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
+   <p>The link works once and only for a short time. If you did not ask for this, you can ignore this email: your password stays the same.</p>
+   {{ else }}
+   <h2>Nytt lösenord</h2>
+   <p>Någon har bett om att återställa lösenordet till ditt moderatorkonto i Hear Me Out. Öppna länken för att välja ett nytt lösenord. Du behöver också koden från din autentiseringsapp.</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Välj ett nytt lösenord</a></p>
+   <p>Länken fungerar en gång och bara en kort stund. Har du inte bett om det kan du strunta i det här mejlet: ditt lösenord är kvar som förut.</p>
+   {{ end }}
+   ```
+   `{{ .Data.locale }}` is the language the moderator used on the sign-in page. Reset emails go through Brevo like sign-in codes and are limited to 3 per address and 10 per network per hour (`email.resetsPerEmailPerHour`, `resetsPerIpPerHour`). Only active staff with a confirmed address get one; the page shows the same message either way.
+
+**Lost phone.** An admin presses **Nollställ tvåstegsverifiering** next to the person on `/moderator/admin`. The person is signed out everywhere and sets up the authenticator app again with a new QR code at the next sign-in. An admin cannot reset their own. If the only admin loses their phone: in Supabase, Authentication, Users, open the user and remove the MFA factor there.
+
+**Statuses (Idéer, `/moderator/ideer`).** Ändra status offers Ny, Under granskning, Skickad till ungdomsrådet, Antagen and Inte just nu (with a required reason, shown to everyone). Planerad and Klar come in phase 10. **Månadens topp 5** (`/moderator/topp5`) lists closed months waiting to be sent; Skicka till ungdomsrådet sets the ideas still Under granskning to Skickad till ungdomsrådet, once per month.
 
 ### Questions, polls and info posts (phase 8)
 
@@ -115,7 +164,7 @@ Dashboard settings for moderators (once):
 
 **How moderator sign-in works:** `/moderator/login` asks for email and password, then a 6-digit code from an authenticator app (Supabase Auth MFA). The first time, the page shows a QR code to set up the app. A moderator session ends 12 hours after the password sign-in (`moderator.sessionHours`). Youth and staff use the same sign-in cookies, so signing in as a moderator in a browser signs out a youth account there, and the other way round.
 
-**Not done yet in phase 6:** there is no "forgot password" and no way for an admin to reset someone's two-step verification (planned for phase 9). Until then: deactivate the account, delete the user in Authentication, Users, and invite the person again.
+**Forgot password and lost phone (phase 9):** see "Emails, password reset and statuses (phase 9)" above.
 
 ### Voting and the monthly cycle (phase 5)
 
@@ -223,9 +272,9 @@ Scheduled jobs run inside Supabase with pg_cron (free), not Vercel Cron (Hobby r
 
 The jobs:
 
-- **Monthly cycle** (`hmo-cycle`, every hour at minute 7, phase 5): a cycle is a calendar month in Stockholm and closes at midnight on the 1st. The job ranks the closed month on the votes cast before midnight, stores the top 5 eligible ideas (at least 10 votes, ties to the idea that reached its count first) and sets them to Under granskning, which takes them out of Swipa and Topplista. It also opens the new month. Months before the job first ran are never closed. Staff review and send the top 5 in phase 9. If the values in `src/config/app.ts` (`cycle`) change, change them in `cron.sql` too and run it again.
+- **Monthly cycle** (`hmo-cycle`, every hour at minute 7, phase 5): a cycle is a calendar month in Stockholm and closes at midnight on the 1st. The job ranks the closed month on the votes cast before midnight, stores the top 5 eligible ideas (at least 10 votes, ties to the idea that reached its count first) and sets them to Under granskning, which takes them out of Swipa and Topplista. It also opens the new month. Months before the job first ran are never closed. Staff review and send the top 5 on `/moderator/topp5` (phase 9). If the values in `src/config/app.ts` (`cycle`) change, change them in `cron.sql` too and run it again.
 - **Moderation log retention** (`hmo-modlog`, every night at 03:17 UTC, phase 6): the original text of edited ideas is cleared after 30 days and log rows are deleted after 12 months (`retention` in `src/config/app.ts`).
-- email outbox sending, through a protected app route (phase 9)
+- **Email outbox** (`hmo-outbox`, every 5 minutes, phase 9): calls `/api/cron/outbox` on the app with `CRON_SECRET`, only when an email is due. Each call sends at most 30 emails (`email.batchPerRun`). Needs pg_net and the two Vault secrets (see phase 9 above).
 - retention cleanup and inactive accounts (phase 12)
 
 ## Project structure
