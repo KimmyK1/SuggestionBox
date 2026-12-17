@@ -174,33 +174,36 @@ export async function getPostResults(staff: StaffContext, id: string, page: numb
   } else if (post.answerType === "text") {
     const size = postLimits.textAnswersPageSize;
     const from = Math.max(0, page) * size;
-    const { data, error } = await db
-      .from("answers")
-      .select("id, text_answer, matched_rule, created_at, hidden_at, hidden_reason, hidden_note")
-      .eq("post_id", id)
-      .not("text_answer", "is", null)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + size)
-      .overrideTypes<
-        {
-          id: string;
-          text_answer: string;
-          matched_rule: string | null;
-          created_at: string;
-          hidden_at: string | null;
-          hidden_reason: string | null;
-          hidden_note: string | null;
-        }[],
-        { merge: false }
-      >();
+    // The page of answers and the number still shown, side by side.
+    const [{ data, error }, shown] = await Promise.all([
+      db
+        .from("answers")
+        .select("id, text_answer, matched_rule, created_at, hidden_at, hidden_reason, hidden_note")
+        .eq("post_id", id)
+        .not("text_answer", "is", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + size)
+        .overrideTypes<
+          {
+            id: string;
+            text_answer: string;
+            matched_rule: string | null;
+            created_at: string;
+            hidden_at: string | null;
+            hidden_reason: string | null;
+            hidden_note: string | null;
+          }[],
+          { merge: false }
+        >(),
+      db
+        .from("answers")
+        .select("id", { count: "exact", head: true })
+        .eq("post_id", id)
+        .not("text_answer", "is", null)
+        .is("hidden_at", null),
+    ]);
     if (error) fail("text answers", error);
-    const shown = await db
-      .from("answers")
-      .select("id", { count: "exact", head: true })
-      .eq("post_id", id)
-      .not("text_answer", "is", null)
-      .is("hidden_at", null);
     if (shown.error) fail("text answer count", shown.error);
     visibleTexts = shown.count ?? 0;
     const rows = data ?? [];

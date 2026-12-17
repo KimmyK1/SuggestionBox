@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 import { cycle, email, events as eventConfig, moderator } from "@/config/app";
 import { charCount } from "@/lib/ideas";
@@ -13,7 +14,8 @@ import { requireStaffAction } from "./guard";
 /*
  * Idéer and Månadens topp 5 (brief 5.15 points 2 and 3, plan P1-2 to P1-4). Every action checks the session
  * again, validates its input and calls one database function that checks the account once more, changes the
- * data, writes the moderation log row and queues the followers' digests in the same transaction.
+ * data, writes the moderation log row and queues the followers' digests in the same transaction. refresh() makes the
+ * reply carry the page as it is afterwards, so the browser needs no second request.
  */
 
 const fail = (error: ModActionError): ModActionResult => ({ ok: false, error });
@@ -78,6 +80,7 @@ type StatusInput = {
 export async function setIdeaStatus(input: StatusInput): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = statusSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   if (parsed.data.status === "not_now" && !parsed.data.reason) return fail("invalid");
@@ -109,6 +112,7 @@ export async function setIdeaStatus(input: StatusInput): Promise<ModActionResult
 export async function setCouncilReply(input: { id: string; reply: string; replyEn: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = replySchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   try {
@@ -131,6 +135,7 @@ export async function setCouncilReply(input: { id: string; reply: string; replyE
 export async function sendTopFive(input: { cycleId: string }): Promise<SendTopResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const id = z.uuid().safeParse(input.cycleId);
   if (!id.success) return { ok: false, error: "invalid" };
   try {

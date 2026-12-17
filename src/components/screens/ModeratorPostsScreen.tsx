@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, ModDialog, PageHeader, RowButton, StatusLine, TabLinks } from "@/components/moderator/ModUi";
 import { PhaseTag, PostDates, usePostActions } from "@/components/moderator/PostUi";
@@ -20,7 +20,7 @@ type Dialog = { kind: "close" | "delete"; post: ModPost } | null;
 
 export function ModeratorPostsScreen({
   tab,
-  posts,
+  posts: allPosts,
   counts,
   notice,
 }: {
@@ -33,11 +33,14 @@ export function ModeratorPostsScreen({
   const { t, tp } = useI18n();
   const { act, busy, busyId, message } = usePostActions();
   const [dialog, setDialog] = useState<Dialog>(null);
+  /* A closed or deleted post leaves this tab at once; it comes back if the action fails (useActionRunner). */
+  const [leaving, leave] = useOptimistic<ReadonlySet<string>, string>(new Set(), (prev, id) => new Set([...prev, id]));
+  const posts = allPosts.filter((p) => !leaving.has(p.id));
   const status = message ?? (notice ? { text: notice, tone: "ok" as const } : null);
 
   return (
     <>
-      <PageHeader title={t("mod.posts.title")} intro={t("mod.posts.intro")}>
+      <PageHeader title={t("mod.posts.title")} intro={t("mod.posts.intro")} tour="mod-posts-page">
         <Link
           href={`${moderatorPaths.posts}/ny`}
           className="inline-flex min-h-10 items-center rounded-sm-btn bg-primary px-3.5 text-[14px] font-bold text-on-primary hover:bg-primary-hover"
@@ -171,13 +174,12 @@ export function ModeratorPostsScreen({
                 variant={dialog.kind === "delete" ? "secondary" : "primary"}
                 disabled={busy}
                 className={dialog.kind === "delete" ? "border-red text-red" : undefined}
-                onClick={async () => {
+                onClick={() => {
                   const { post, kind } = dialog;
-                  const ok =
-                    kind === "close"
-                      ? await act(post.id, () => closePost({ id: post.id }), (r) => t(r.draft ? "mod.posts.done.unscheduled" : "mod.posts.done.closed"))
-                      : await act(post.id, () => deletePost({ id: post.id }), () => t("mod.posts.done.deleted"));
-                  if (ok) setDialog(null);
+                  setDialog(null);
+                  void (kind === "close"
+                    ? act(post.id, () => closePost({ id: post.id }), (r) => t(r.draft ? "mod.posts.done.unscheduled" : "mod.posts.done.closed"), () => leave(post.id))
+                    : act(post.id, () => deletePost({ id: post.id }), () => t("mod.posts.done.deleted"), () => leave(post.id)));
                 }}
               >
                 {t(dialog.kind === "close" ? "mod.posts.closeDialog.confirm" : "mod.posts.deleteDialog.confirm")}

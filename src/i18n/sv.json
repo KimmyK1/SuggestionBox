@@ -1292,25 +1292,70 @@
     "tour": {
       "again": "Visa guiden igen",
       "label": "Guide för moderatorer",
-      "steps": [
-        [
+      "steps": {
+        "queue": [
           "Kö",
-          "Nya idéer, pausade idéer och anmälningar hamnar här. Granska, godkänn, redigera eller ta bort dem."
+          "Allt som behöver granskas samlas här. Siffran visar hur många som väntar."
         ],
-        [
+        "unreviewed": [
+          "Ej granskat",
+          "Nya idéer som redan syns för alla. Markera dem som granskade, redigera eller ta bort det som bryter mot reglerna."
+        ],
+        "held": [
+          "Pausade",
+          "Idéer som en spärregel har stoppat. De syns inte för någon förrän du godkänner dem."
+        ],
+        "reported": [
+          "Anmälda",
+          "Idéer som ungdomar har anmält. Behåll idén och stäng anmälan, eller ta bort idén."
+        ],
+        "duplicates": [
           "Dubbletter",
-          "Här föreslås idéer som liknar varandra. Slå ihop dem så räknas rösterna tillsammans på en idé."
+          "Här föreslås idéer som liknar varandra. Slå ihop dem så räknas rösterna tillsammans på en idé, eller avfärda förslaget."
         ],
-        [
-          "Idéer och status",
-          "Alla idéer på ett ställe. Ändra status, skriv svar från ungdomsrådet och följ varje idé hela vägen."
+        "ideas": [
+          "Idéer",
+          "Alla idéer på ett ställe. Sök och filtrera på status, kategori och synlighet."
         ],
-        [
+        "status": [
+          "Ändra status",
+          "Flytta idén vidare, till exempel till Antagen eller Klar, och välj vem som hanterar den. Följarna får ett mejl om ändringen."
+        ],
+        "top": [
           "Månadens topp 5",
-          "När månaden stänger hamnar de fem idéerna med flest röster här. Granska dem och skicka dem till ungdomsrådet."
+          "När månaden stänger hamnar de fem idéerna med flest röster här. Titta igenom dem och skicka dem till ungdomsrådet."
+        ],
+        "posts": [
+          "Frågor och inlägg",
+          "Frågor från ungdomsrådet, enkäter och info till ungdomarna. Allt visas i appen under Frågor."
+        ],
+        "poll": [
+          "Skapa en enkät",
+          "Välj Enkät, skriv frågan och svarsalternativen och välj när den stänger. Den som frågar ser aldrig vem som svarat."
+        ],
+        "info": [
+          "Skapa ett infoinlägg",
+          "Välj Info för att berätta något för alla, till exempel en nyhet. Infoinlägg har inga svar och ligger överst under Frågor."
+        ],
+        "events": [
+          "Events",
+          "Skapa event från antagna idéer eller fristående. Du ser hur många som svarat Ja och Nej, aldrig vilka."
+        ],
+        "stats": [
+          "Statistik",
+          "Idéer, röster och svar över tid. Bara sammanräknade siffror, aldrig per person."
+        ],
+        "log": [
+          "Logg",
+          "Varje moderatoråtgärd sparas här, med vem som gjorde den och när."
+        ],
+        "admin": [
+          "Admin",
+          "Bjud in nya moderatorer med namn och e-post. Inaktivera kontot när någon slutar, så kommer personen inte längre in."
         ]
-      ]
-    }
+      }
+    },
+    "loading": "Laddar sidan"
   },
   "mergedTag": "Ihopslagen",
   "mergedNote": "Slogs ihop med en liknande idé",

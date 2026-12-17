@@ -60,7 +60,7 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
 
   return (
     <>
-      <PageHeader title={t("mod.log.title")} intro={t("mod.log.intro")} />
+      <PageHeader title={t("mod.log.title")} intro={t("mod.log.intro")} tour="mod-log-page" />
       <Card className="overflow-x-auto">
         {entries.length === 0 ? (
           <p className="px-5 py-10 text-center text-[14px] font-semibold text-muted">{t("mod.log.empty")}</p>

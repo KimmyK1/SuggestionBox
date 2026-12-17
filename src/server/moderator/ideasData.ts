@@ -102,14 +102,25 @@ export async function getIdeas(staff: StaffContext, filters: IdeaFilters): Promi
   return { filters, items, total: Number(rows[0]?.total_rows ?? 0), pageSize };
 }
 
-type CycleRow = { id: string; month: string; closes_at: string; prepared_at: string | null; sent_at: string | null; sent_by: string | null };
 type EntryRow = {
-  cycle_id: string;
   idea_id: string;
   rank: number;
   votes_at_close: number;
   ideas: { short_id: string; title: string; status: string; visibility: IdeaVisibility; merged_into: string | null } | null;
 };
+type CycleRow = {
+  id: string;
+  month: string;
+  closes_at: string;
+  prepared_at: string | null;
+  sent_at: string | null;
+  sender: { display_name: string | null } | null;
+  cycle_entries: EntryRow[] | null;
+};
+
+/* Each month with its ranked ideas and who sent it, in one request per list (each request is a round trip). */
+const cycleColumns =
+  "id, month, closes_at, prepared_at, sent_at, sender:profiles!sent_by(display_name), cycle_entries(idea_id, rank, votes_at_close, ideas(short_id, title, status, visibility, merged_into))";
 
 /** Prepared months that wait for Skicka, oldest first, and the last sent months, newest first. */
 export async function getTopFive(staff: StaffContext): Promise<TopFiveData> {
@@ -118,48 +129,32 @@ export async function getTopFive(staff: StaffContext): Promise<TopFiveData> {
   const [waitingRes, sentRes] = await Promise.all([
     db
       .from("cycles")
-      .select("id, month, closes_at, prepared_at, sent_at, sent_by")
+      .select(cycleColumns)
       .not("prepared_at", "is", null)
       .is("sent_at", null)
       .order("month", { ascending: true })
+      .order("rank", { referencedTable: "cycle_entries", ascending: true })
       .overrideTypes<CycleRow[], { merge: false }>(),
     db
       .from("cycles")
-      .select("id, month, closes_at, prepared_at, sent_at, sent_by")
+      .select(cycleColumns)
       .not("sent_at", "is", null)
       .order("month", { ascending: false })
+      .order("rank", { referencedTable: "cycle_entries", ascending: true })
       .limit(moderator.sentCyclesShown)
       .overrideTypes<CycleRow[], { merge: false }>(),
   ]);
   if (waitingRes.error) fail("waiting months", waitingRes.error);
   if (sentRes.error) fail("sent months", sentRes.error);
-  const cycles = [...(waitingRes.data ?? []), ...(sentRes.data ?? [])];
-  if (cycles.length === 0) return { waiting: [], sent: [] };
-
-  const senders = [...new Set(cycles.map((c) => c.sent_by).filter((v): v is string => Boolean(v)))];
-  const [entriesRes, namesRes] = await Promise.all([
-    db
-      .from("cycle_entries")
-      .select("cycle_id, idea_id, rank, votes_at_close, ideas(short_id, title, status, visibility, merged_into)")
-      .in("cycle_id", cycles.map((c) => c.id))
-      .order("rank", { ascending: true })
-      .overrideTypes<EntryRow[], { merge: false }>(),
-    senders.length
-      ? db.from("profiles").select("id, display_name").in("id", senders).overrideTypes<{ id: string; display_name: string | null }[], { merge: false }>()
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (entriesRes.error) fail("top 5 entries", entriesRes.error);
-  if (namesRes.error) fail("staff names", namesRes.error);
-  const names = new Map((namesRes.data ?? []).map((n) => [n.id, n.display_name]));
 
   const toCycle = (c: CycleRow): TopCycle => ({
     id: c.id,
     month: c.month,
     closesAt: c.closes_at,
     sentAt: c.sent_at,
-    sentBy: c.sent_by ? (names.get(c.sent_by) ?? null) : null,
-    entries: (entriesRes.data ?? [])
-      .filter((e) => e.cycle_id === c.id && e.ideas)
+    sentBy: c.sent_at ? (c.sender?.display_name ?? null) : null,
+    entries: (c.cycle_entries ?? [])
+      .filter((e) => e.ideas)
       .map((e) => {
         const idea = e.ideas!;
         return {

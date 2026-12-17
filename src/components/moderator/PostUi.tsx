@@ -1,13 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 import { posts as postLimits } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Tag, type TagTone } from "@/components/ui/Tag";
-import { moderatorPaths } from "@/lib/moderatorAccess";
 import type { PostActionResult, PostPhase, PostSaveError } from "@/lib/posts";
-import { formatDateTime } from "./ModUi";
+import { formatDateTime, useActionRunner } from "./ModUi";
 
 /*
  * Small parts shared by the Frågor och inlägg pages (NEW, brief 5.15 point 4, built from the moderator tokens).
@@ -46,35 +43,8 @@ export function usePostErrorText() {
           : t(`mod.errors.${error}`);
 }
 
-/**
- * Runs one post action at a time (like useModActions in the queue): shows the result, sends an ended session to
- * the sign-in page and refreshes the page data afterwards.
- */
+/** Runs one post action at a time, like useModActions (see useActionRunner). */
 export function usePostActions() {
-  const router = useRouter();
   const errorText = usePostErrorText();
-  const [refreshing, startRefresh] = useTransition();
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
-
-  const act = async (
-    key: string,
-    action: () => Promise<PostActionResult>,
-    done: (result: Extract<PostActionResult, { ok: true }>) => string,
-  ): Promise<boolean> => {
-    if (busyId) return false;
-    setBusyId(key);
-    setMessage(null);
-    const result = await action().catch((): PostActionResult => ({ ok: false, error: "generic" }));
-    setBusyId(null);
-    if (result.ok) setMessage({ text: done(result), tone: "ok" });
-    else if (result.error === "session") {
-      router.replace(moderatorPaths.login);
-      return false;
-    } else setMessage({ text: errorText(result.error), tone: "error" });
-    startRefresh(() => router.refresh());
-    return result.ok;
-  };
-
-  return { act, busyId, busy: busyId !== null || refreshing, message, setMessage };
+  return useActionRunner<PostActionResult>((result) => errorText(result.error));
 }

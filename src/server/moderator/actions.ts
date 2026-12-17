@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { limits, merging, moderator, removeReasons, retention, similarityThreshold, synonyms } from "@/config/app";
@@ -18,7 +19,9 @@ import { requireStaffAction } from "./guard";
  *    because server actions can be called from any page, not only from the moderator area;
  * 2. validates its input;
  * 3. calls one database function that checks the account once more, changes the data and writes the
- *    moderation log row in the same transaction.
+ *    moderation log row in the same transaction;
+ * 4. calls refresh(), so the reply already carries the page as it is afterwards: the browser makes one request,
+ *    not a second one for the new data (searchMergeIdeas only reads, so it does not).
  * Nothing here throws to the client.
  */
 
@@ -102,6 +105,7 @@ function fromResult(result: unknown): ModActionResult {
 export async function markReviewed(input: { ids: string[]; closeReports: boolean }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const ids = idsSchema.safeParse(input.ids);
   if (!ids.success || typeof input.closeReports !== "boolean") return fail("invalid");
   try {
@@ -122,6 +126,7 @@ export async function markReviewed(input: { ids: string[]; closeReports: boolean
 export async function approveIdea(input: { id: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return fail("invalid");
   try {
@@ -138,6 +143,7 @@ export async function approveIdea(input: { id: string }): Promise<ModActionResul
 export async function editIdea(input: { id: string; title: string; description: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = editSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   try {
@@ -159,6 +165,7 @@ export async function editIdea(input: { id: string; title: string; description: 
 export async function removeIdea(input: { id: string; reason: string; note: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = removeSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   try {
@@ -183,6 +190,7 @@ export async function removeIdea(input: { id: string; reason: string; note: stri
 export async function mergeIdeas(input: MergeInput): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = mergeSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   try {
@@ -205,6 +213,7 @@ export async function mergeIdeas(input: MergeInput): Promise<ModActionResult> {
 export async function dismissDuplicates(input: { ids: string[] }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const ids = z.array(z.uuid()).min(2).max(merging.maxGroupSize).safeParse(input.ids);
   if (!ids.success) return fail("invalid");
   try {
@@ -221,6 +230,7 @@ export async function dismissDuplicates(input: { ids: string[] }): Promise<ModAc
 export async function undoMerge(input: { mergeId: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return fail("session");
+  refresh();
   const id = idSchema.safeParse(input.mergeId);
   if (!id.success) return fail("invalid");
   try {
@@ -288,6 +298,7 @@ export async function searchMergeIdeas(input: { ideaId: string; query: string })
 export async function inviteModerator(input: { name: string; email: string; locale: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return fail("session");
+  refresh();
   const parsed = inviteSchema.safeParse(input);
   if (!parsed.success) return fail("invalid");
   try {
@@ -335,6 +346,7 @@ export async function inviteModerator(input: { name: string; email: string; loca
 export async function resendInvite(input: { id: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return fail("session");
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return fail("invalid");
   try {
@@ -381,6 +393,7 @@ export async function resendInvite(input: { id: string }): Promise<ModActionResu
 export async function setModeratorActive(input: { id: string; active: boolean }): Promise<ModActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return fail("session");
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success || typeof input.active !== "boolean") return fail("invalid");
   try {
@@ -411,6 +424,7 @@ export async function setModeratorActive(input: { id: string; active: boolean })
 export async function resetTwoFactor(input: { id: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return fail("session");
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return fail("invalid");
   try {

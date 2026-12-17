@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { merging, retention } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MergeConfirm, MergePicker, useMergeSelection } from "@/components/moderator/MergeParts";
@@ -39,6 +39,9 @@ export function ModeratorDuplicatesScreen({
   const { act, busy, message } = useModActions();
   const [dialog, setDialog] = useState<Dialog>(null);
   const dialogError = message?.tone === "error" ? message.text : null;
+  /* A dismissed suggestion leaves at once; it comes back if the action fails (useActionRunner). */
+  const [leaving, leave] = useOptimistic<ReadonlySet<string>, string>(new Set(), (prev, key) => new Set([...prev, key]));
+  const groups = data.groups.filter((g) => !leaving.has(g.key));
 
   return (
     <>
@@ -50,19 +53,19 @@ export function ModeratorDuplicatesScreen({
         <StatusLine message={message?.text ?? null} tone={message?.tone} />
       </div>
 
-      {data.groups.length === 0 ? (
+      {groups.length === 0 ? (
         <Card>
           <p className="px-5 py-10 text-center text-[14px] font-semibold text-muted">{t("mod.duplicates.empty")}</p>
         </Card>
       ) : (
         <ul className="space-y-4">
-          {data.groups.map((group) => (
+          {groups.map((group) => (
             <li key={group.key}>
               <GroupCard
                 group={group}
                 busy={busy}
                 onMerge={(main, others) => setDialog({ kind: "merge", main, others })}
-                onDismiss={(ids) => act(group.key, () => dismissDuplicates({ ids }), t("mod.queue.done.dismissed"))}
+                onDismiss={(ids) => act(group.key, () => dismissDuplicates({ ids }), t("mod.queue.done.dismissed"), () => leave(group.key))}
               />
             </li>
           ))}

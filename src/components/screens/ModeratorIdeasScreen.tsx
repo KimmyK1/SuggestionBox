@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useOptimistic, useState, type FormEvent } from "react";
 import { categories, departments, events as eventConfig, moderator, removeReasons, statuses, type Status } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Card, formatDateTime, ModDialog, PageHeader, RowButton, StatusLine, useModActions } from "@/components/moderator/ModUi";
@@ -58,7 +58,13 @@ export function ModeratorIdeasScreen({
   const router = useRouter();
   const { act, busy, message } = useModActions();
   const [dialog, setDialog] = useState<Dialog>(null);
-  const { filters, items, total, pageSize } = data;
+  const { filters, total, pageSize } = data;
+  /* A new status shows at once; the saved row from the server replaces it (or it falls away if saving fails). */
+  const [changed, change] = useOptimistic<Readonly<Record<string, Partial<ModIdea>>>, { id: string; patch: Partial<ModIdea> }>(
+    {},
+    (prev, { id, patch }) => ({ ...prev, [id]: { ...prev[id], ...patch } }),
+  );
+  const items = data.items.map((i) => (changed[i.id] ? { ...i, ...changed[i.id] } : i));
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
   const submitFilters = (e: FormEvent<HTMLFormElement>) => {
@@ -90,7 +96,7 @@ export function ModeratorIdeasScreen({
     <>
       <PageHeader title={t("mod.ideas.title")} intro={t("mod.ideas.intro")} />
 
-      <form onSubmit={submitFilters} className="mb-4 flex flex-wrap items-end gap-3" role="search">
+      <form onSubmit={submitFilters} data-tour="mod-ideas-filters" className="mb-4 flex flex-wrap items-end gap-3" role="search">
         <div className="w-[300px]">
           <FieldLabel htmlFor="ideas-q">{t("mod.ideas.search")}</FieldLabel>
           <TextInput id="ideas-q" name="q" defaultValue={filters.query} placeholder={t("mod.ideas.searchPh")} maxLength={100} />
@@ -143,7 +149,7 @@ export function ModeratorIdeasScreen({
         <StatusLine message={message?.text ?? null} tone={message?.tone} />
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card className="overflow-x-auto" tour="mod-ideas-list">
         {items.length === 0 ? (
           <p className="px-5 py-10 text-center text-[14px] font-semibold text-muted">{t("mod.ideas.empty")}</p>
         ) : (
@@ -214,7 +220,7 @@ export function ModeratorIdeasScreen({
                     <td className="py-2.5 pr-4 text-right whitespace-nowrap">
                       {isPublic && (
                         <>
-                          <RowButton className="mr-2" disabled={busy} onClick={() => setDialog({ kind: "status", idea })}>
+                          <RowButton className="mr-2" data-tour="mod-status" disabled={busy} onClick={() => setDialog({ kind: "status", idea })}>
                             {t("mod.ideas.changeStatus")}
                           </RowButton>
                           <RowButton className="mr-2" disabled={busy} onClick={() => setDialog({ kind: "reply", idea })}>
@@ -266,14 +272,24 @@ export function ModeratorIdeasScreen({
             idea={dialog.idea}
             busy={busy}
             onCancel={() => setDialog(null)}
-            onSave={async (status, reason, reasonEn, outcome, outcomeEn, handler) => {
-              if (preview) return setDialog(null);
-              const ok = await act(
-                dialog.idea.id,
-                () => setIdeaStatus({ id: dialog.idea.id, status, reason, reasonEn, outcome, outcomeEn, handler }),
+            onSave={(status, reason, reasonEn, outcome, outcomeEn, handler) => {
+              setDialog(null);
+              if (preview) return;
+              const id = dialog.idea.id;
+              const patch: Partial<ModIdea> = {
+                status,
+                statusReason: reason || null,
+                statusReasonEn: reasonEn || null,
+                outcome: outcome || null,
+                outcomeEn: outcomeEn || null,
+                handledBy: handler || null,
+              };
+              void act(
+                id,
+                () => setIdeaStatus({ id, status, reason, reasonEn, outcome, outcomeEn, handler }),
                 t("mod.ideas.statusDialog.saved"),
+                () => change({ id, patch }),
               );
-              if (ok) setDialog(null);
             }}
           />
         )}

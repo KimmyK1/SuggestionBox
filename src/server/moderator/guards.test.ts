@@ -179,3 +179,29 @@ describe("youth screens", () => {
     expect(source).not.toContain("server/moderator");
   });
 });
+
+describe("moderator guard (phase 16: one round trip, same checks)", () => {
+  const source = read("server/moderator/guard.ts");
+  const readSession = source.slice(source.indexOf("export async function readSession"), source.indexOf("const readStaffSession"));
+  it("verifies the token's signature and asks the auth server, and both must agree on the user", () => {
+    expect(readSession).toContain("supabase.auth.getClaims()");
+    expect(readSession).toContain("supabase.auth.getUser()");
+    expect(readSession).toContain("if (!user || claims.sub !== user.id) return signedOut;");
+  });
+  it("decides the role and two-factor rules on every call, sharing only the session read within a request", () => {
+    expect(source).toContain("const readStaffSession = cache(readSession);");
+    const check = source.slice(source.indexOf("async function check("), source.indexOf("export async function requireStaffPage"));
+    expect(check).toContain("await readStaffSession()");
+    expect(check).toContain("decideAccess(");
+  });
+});
+
+describe("moderator actions answer with the new page (phase 16)", () => {
+  const reads = ["searchMergeIdeas", "savePost"];
+  const all = ["server/moderator/actions.ts", "server/moderator/ideaActions.ts", "server/moderator/postActions.ts", "server/moderator/eventActions.ts"].flatMap(
+    (file) => exportedFunctions(read(file)),
+  );
+  it.each(all.filter((a) => !reads.includes(a.name)).map((a) => [a.name, a.body] as const))("%s calls refresh() only after the check", (_name, body) => {
+    expect(body.indexOf("refresh();")).toBeGreaterThan(body.indexOf("if (!staff) return"));
+  });
+});

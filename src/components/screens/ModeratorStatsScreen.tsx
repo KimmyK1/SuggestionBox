@@ -70,7 +70,7 @@ export function ModeratorStatsScreen({ data, basePath = moderatorPaths.stats }: 
 
   return (
     <>
-      <PageHeader title={t("mod.stats.title")} intro={t("mod.stats.intro")}>
+      <PageHeader title={t("mod.stats.title")} intro={t("mod.stats.intro")} tour="mod-stats-page">
         <TabLinks
           label={t("mod.stats.periodLabel")}
           tabs={(["veckor", "manader"] as const).map((p) => ({

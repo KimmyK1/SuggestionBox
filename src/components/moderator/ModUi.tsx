@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Locale } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/components/ui/cn";
@@ -37,9 +37,10 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(date);
 }
 
-export function PageHeader({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
+/** tour: the moderator tour's mark on this header (data-tour). */
+export function PageHeader({ title, intro, tour, children }: { title: string; intro?: string; tour?: string; children?: ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <header data-tour={tour} className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-sheet-title">{title}</h1>
         {intro && <p className="mt-1.5 max-w-[640px] text-[14px] leading-[1.45] text-muted">{intro}</p>}
@@ -49,9 +50,13 @@ export function PageHeader({ title, intro, children }: { title: string; intro?: 
   );
 }
 
-/** White card with the list card border and radius. */
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-list border border-line bg-surface", className)}>{children}</section>;
+/** White card with the list card border and radius. tour: the moderator tour's mark (data-tour). */
+export function Card({ children, className, tour }: { children: ReactNode; className?: string; tour?: string }) {
+  return (
+    <section data-tour={tour} className={cn("rounded-list border border-line bg-surface", className)}>
+      {children}
+    </section>
+  );
 }
 
 /** Tabs as links (the tab is in the URL), drawn like the segmented control with a count after each label. */
@@ -166,32 +171,54 @@ export function ModDialog({
 }
 
 /**
- * Runs one moderator action at a time: shows the result message, sends an ended session to the sign-in page
- * and refreshes the page data afterwards (handled here or by someone else, the list is then current).
+ * Runs one action at a time inside a transition (phase 16). `optimistic` changes the list at once, before the
+ * server answers (useOptimistic in the screen); the change stays until the page data that the action sends back
+ * arrives in the same transition, or falls away by itself when the action fails. The server action calls
+ * refresh(), so its reply already carries the current page: no second request. Only when the request itself
+ * failed does the page ask again. An ended session goes to the sign-in page.
  */
-export function useModActions() {
-  const { t } = useI18n();
+export function useActionRunner<R extends { ok: true } | { ok: false; error: string }>(onError: (result: Extract<R, { ok: false }>) => string) {
   const router = useRouter();
-  const [refreshing, startRefresh] = useTransition();
+  const [pending, startAction] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
-  const act = async (key: string, action: () => Promise<ModActionResult>, done: string): Promise<boolean> => {
-    if (busyId) return false;
+  const act = (key: string, action: () => Promise<R>, done: (result: Extract<R, { ok: true }>) => string, optimistic?: () => void): Promise<boolean> => {
+    if (busyId || pending) return Promise.resolve(false);
     setBusyId(key);
     setMessage(null);
-    const result = await action().catch((): ModActionResult => ({ ok: false, error: "generic" }));
-    setBusyId(null);
-    if (result.ok) setMessage({ text: done, tone: "ok" });
-    else if (result.error === "session") {
-      router.replace(moderatorPaths.login);
-      return false;
-    } else setMessage({ text: t(`mod.errors.${result.error}`), tone: "error" });
-    startRefresh(() => router.refresh());
-    return result.ok;
+    return new Promise((resolve) => {
+      startAction(async () => {
+        optimistic?.();
+        let failed = false;
+        const result = await action().catch((): R => {
+          failed = true;
+          return { ok: false, error: "generic" } as R;
+        });
+        startTransition(() => {
+          setBusyId(null);
+          if (result.ok) setMessage({ text: done(result as Extract<R, { ok: true }>), tone: "ok" });
+          else if (result.error === "session") router.replace(moderatorPaths.login);
+          else setMessage({ text: onError(result as Extract<R, { ok: false }>), tone: "error" });
+          if (failed) router.refresh();
+        });
+        resolve(result.ok);
+      });
+    });
   };
 
-  return { act, busyId, busy: busyId !== null || refreshing, message, setMessage };
+  return { act, busyId, busy: busyId !== null || pending, message, setMessage };
+}
+
+/** useActionRunner for the moderator actions that answer with ModActionResult. */
+export function useModActions() {
+  const { t } = useI18n();
+  const runner = useActionRunner<ModActionResult>((result) => t(`mod.errors.${result.error}`));
+  return {
+    ...runner,
+    act: (key: string, action: () => Promise<ModActionResult>, done: string, optimistic?: () => void) =>
+      runner.act(key, action, () => done, optimistic),
+  };
 }
 
 /** Short message after an action, read out by screen readers. */

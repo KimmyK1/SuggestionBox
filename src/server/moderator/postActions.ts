@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 import { answerHideReasons, posts as postLimits } from "@/config/app";
 import { charCount } from "@/lib/ideas";
@@ -14,6 +15,7 @@ import { loadPostPhase } from "./postsData";
  * Frågor och inlägg (brief 5.15 point 4, plan O1-7 to O1-13). Like the other moderator actions: the session is
  * checked first, the input is validated, and one database function checks the account again, applies the
  * rules and writes the moderation log row in the same transaction. Nothing here throws to the client.
+ * refresh() makes the reply carry the page as it is afterwards (not in savePost: the form moves to the list).
  */
 
 function logError(step: string, error: unknown) {
@@ -68,6 +70,7 @@ export async function savePost(input: { id: string | null; form: unknown }): Pro
 export async function publishPost(input: { id: string }): Promise<PostActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return { ok: false, error: "invalid" };
   try {
@@ -84,6 +87,7 @@ export async function publishPost(input: { id: string }): Promise<PostActionResu
 export async function closePost(input: { id: string }): Promise<PostActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return { ok: false, error: "invalid" };
   try {
@@ -100,6 +104,7 @@ export async function closePost(input: { id: string }): Promise<PostActionResult
 export async function deletePost(input: { id: string }): Promise<PostActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return { ok: false, error: "invalid" };
   try {
@@ -127,6 +132,7 @@ const hideSchema = z.object({
 export async function hideAnswer(input: { id: string; reason: string; note: string }): Promise<PostActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const parsed = hideSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
@@ -149,6 +155,7 @@ export async function hideAnswer(input: { id: string; reason: string; note: stri
 export async function unhideAnswer(input: { id: string }): Promise<PostActionResult> {
   const staff = await requireStaffAction({ admin: true });
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const id = idSchema.safeParse(input.id);
   if (!id.success) return { ok: false, error: "invalid" };
   try {

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { moderator } from "@/config/app";
 import { handleCode } from "@/lib/handle";
 import {
@@ -39,22 +40,30 @@ type Session = {
   email: string | null;
 };
 
-/** The verified session and the account's profile. The user is checked with the auth server, not only the cookie. */
+/**
+ * The verified session and the account's profile. The user is checked with the auth server, not only the cookie.
+ * The token's signature is verified first (on the server, with the project's public key), then the auth server
+ * check and the profile read run side by side, so a page waits for one database round trip instead of two.
+ * The session counts only when the auth server returns the same user as the verified token.
+ */
 export async function readSession(): Promise<Session | null> {
   if (!hasSupabaseEnv()) return null;
   const supabase = await createUserClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) return { supabase, claims: null, profile: null, email: null };
+  const signedOut = { supabase, claims: null, profile: null, email: null };
   // getClaims verifies the token's signature; aal and amr are read from the verified token only.
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
-  if (!claims || claims.sub !== user.id) return { supabase, claims: null, profile: null, email: null };
-  const { data: profile } = await createAdminClient()
-    .from("profiles")
-    .select("role, active, display_name")
-    .eq("id", user.id)
-    .maybeSingle<{ role: string; active: boolean; display_name: string | null }>();
+  if (!claims?.sub) return signedOut;
+  const [{ data: userData }, { data: profile }] = await Promise.all([
+    supabase.auth.getUser(),
+    createAdminClient()
+      .from("profiles")
+      .select("role, active, display_name")
+      .eq("id", claims.sub)
+      .maybeSingle<{ role: string; active: boolean; display_name: string | null }>(),
+  ]);
+  const user = userData.user;
+  if (!user || claims.sub !== user.id) return signedOut;
   return {
     supabase,
     claims: { userId: user.id, aal: typeof claims.aal === "string" ? claims.aal : null, amr: parseAmr(claims.amr) },
@@ -63,8 +72,16 @@ export async function readSession(): Promise<Session | null> {
   };
 }
 
+/*
+ * One check per request: the layout and the page of the same request share it (React cache is scoped to one
+ * server request), so the frame and the page do not each ask the auth server. Every page and action still calls
+ * the guard itself; the role and two-factor rules are decided on every call. The sign-in actions read the session
+ * with readSession directly, because they change it within the request.
+ */
+const readStaffSession = cache(readSession);
+
 async function check(needAdmin: boolean): Promise<{ access: Access; context: StaffContext | null }> {
-  const session = await readSession();
+  const session = await readStaffSession();
   if (!session) return { access: { kind: "signIn" }, context: null };
   const access = decideAccess({
     claims: session.claims,

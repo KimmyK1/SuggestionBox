@@ -37,7 +37,7 @@ export function ModeratorEventsScreen({ data, preview = false }: { data: EventsD
 
   return (
     <>
-      <PageHeader title={t("mod.events.title")} intro={t("mod.events.intro")}>
+      <PageHeader title={t("mod.events.title")} intro={t("mod.events.intro")} tour="mod-events-page">
         <Button small className="min-h-11 px-5" disabled={busy} onClick={() => setDialog({ kind: "form", event: null, idea: null })}>
           {t("mod.events.new")}
         </Button>

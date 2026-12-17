@@ -24,7 +24,7 @@ export function ModeratorTopFiveScreen({ data, preview = false }: { data: TopFiv
 
   return (
     <>
-      <PageHeader title={t("mod.top.title")} intro={t("mod.top.intro")} />
+      <PageHeader title={t("mod.top.title")} intro={t("mod.top.intro")} tour="mod-top-page" />
       <StatusLine message={message?.text ?? null} tone={message?.tone} />
 
       {data.waiting.length === 0 && data.sent.length === 0 && (

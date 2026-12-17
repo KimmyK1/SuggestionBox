@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 import { cycle, email, events as eventConfig } from "@/config/app";
 import { charCount } from "@/lib/ideas";
@@ -12,7 +13,8 @@ import { requireStaffAction } from "./guard";
 /*
  * Events (brief 5.15 point 5, plan section Q). Every action checks the session again, validates its input and
  * calls one database function that checks the account once more, changes the data, writes the moderation log
- * row and queues the digests and invites in the same transaction.
+ * row and queues the digests and invites in the same transaction. refresh() makes the reply carry the page as it
+ * is afterwards, so the browser needs no second request.
  */
 
 const fail = (error: ModActionError): ModActionResult => ({ ok: false, error });
@@ -48,6 +50,7 @@ const formSchema = z.object({
 export async function saveEvent(input: { event: string | null; form: EventFormInput }): Promise<SaveEventResult> {
   const staff = await requireStaffAction();
   if (!staff) return { ok: false, error: "session" };
+  refresh();
   const event = z.uuid().nullable().safeParse(input.event);
   const form = formSchema.safeParse(input.form);
   if (!event.success || !form.success) return { ok: false, error: "invalid" };
@@ -89,6 +92,7 @@ export async function saveEvent(input: { event: string | null; form: EventFormIn
 export async function cancelEvent(input: { event: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const id = z.uuid().safeParse(input.event);
   if (!id.success) return fail("invalid");
   try {
@@ -117,6 +121,7 @@ const outcome = z
 export async function markIdeaDone(input: { idea: string; outcome: string; outcomeEn: string }): Promise<ModActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return fail("session");
+  refresh();
   const parsed = z.object({ idea: z.uuid(), outcome, outcomeEn: outcome }).safeParse(input);
   if (!parsed.success || !parsed.data.outcome) return fail("invalid");
   try {

@@ -106,8 +106,8 @@ export function ModeratorPostFormScreen({ post }: { post: EditablePost }) {
       phase = form.opensDate ? "scheduled" : "open";
     }
     const tab = postListTabs.find((x) => x.key === postTabOf(phase))?.slug ?? "aktiva";
+    // A new navigation reads the list fresh from the server (dynamic pages are not kept), so no extra refresh.
     router.push(`${moderatorPaths.posts}?flik=${tab}&klart=${publish ? "publicerad" : "sparad"}`);
-    router.refresh();
   };
 
   const kind = form.kind;
@@ -139,7 +139,7 @@ export function ModeratorPostFormScreen({ post }: { post: EditablePost }) {
           <Section title={t("mod.posts.form.kind")} hint={t(`mod.posts.kindHints.${kind}`)}>
             <div role="group" aria-label={t("mod.posts.form.kind")} className="flex flex-wrap gap-2">
               {postKinds.map((k) => (
-                <Chip key={k} on={kind === k} disabled={locks.kind} onClick={() => set("kind", k)}>
+                <Chip key={k} on={kind === k} disabled={locks.kind} onClick={() => set("kind", k)} data-tour={`mod-kind-${k}`}>
                   {t(`mod.posts.kinds.${k}`)}
                 </Chip>
               ))}

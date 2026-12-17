@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import {
   cycle,
   holdRules,
@@ -90,40 +91,6 @@ function toQueueIdea(row: IdeaRow, reports: QueueReport[], mergedCount: number):
   };
 }
 
-/** Number of ideas merged into each of the given ideas. */
-async function mergedCounts(ideaIds: string[]): Promise<Map<string, number>> {
-  const map = new Map<string, number>();
-  if (ideaIds.length === 0) return map;
-  const { data, error } = await createAdminClient()
-    .from("ideas")
-    .select("merged_into")
-    .in("merged_into", ideaIds)
-    .overrideTypes<{ merged_into: string }[], { merge: false }>();
-  if (error) fail("merged ideas", error);
-  for (const r of data ?? []) map.set(r.merged_into, (map.get(r.merged_into) ?? 0) + 1);
-  return map;
-}
-
-/** Open reports per idea, with reporter handles. */
-async function openReports(ideaIds: string[]): Promise<Map<string, QueueReport[]>> {
-  const map = new Map<string, QueueReport[]>();
-  if (ideaIds.length === 0) return map;
-  const { data, error } = await createAdminClient()
-    .from("reports")
-    .select("idea_id, user_id, reason, created_at")
-    .in("idea_id", ideaIds)
-    .is("resolved_at", null)
-    .order("created_at", { ascending: false })
-    .overrideTypes<ReportRow[], { merge: false }>();
-  if (error) fail("reports", error);
-  for (const r of data ?? []) {
-    const list = map.get(r.idea_id) ?? [];
-    list.push({ handle: r.user_id ? anonymousHandle(r.user_id) : null, reason: asReason(r.reason), createdAt: r.created_at });
-    map.set(r.idea_id, list);
-  }
-  return map;
-}
-
 /** Ids of public ideas with open reports, oldest report first. */
 async function reportedIdeaIds(): Promise<string[]> {
   const { data, error } = await createAdminClient()
@@ -138,46 +105,77 @@ async function reportedIdeaIds(): Promise<string[]> {
   return [...new Set((data ?? []).map((r) => r.idea_id))];
 }
 
+type QueueRow = IdeaRow & { reports: ReportRow[] | null; merged: { count: number }[] | null };
+
+/*
+ * The idea with its open reports (newest first) and the number of ideas merged into it, in one request: every
+ * request is a round trip to the database, and the app's server may be far from it.
+ */
+const queueColumns = `${ideaColumns}, reports(idea_id, user_id, reason, created_at), merged:ideas!merged_into(count)`;
+
+function fromQueueRow(row: QueueRow): QueueIdea {
+  const reports = (row.reports ?? []).map((r) => ({
+    handle: r.user_id ? anonymousHandle(r.user_id) : null,
+    reason: asReason(r.reason),
+    createdAt: r.created_at,
+  }));
+  return toQueueIdea(row, reports, row.merged?.[0]?.count ?? 0);
+}
+
 export async function getQueue(staff: StaffContext, tab: QueueTab): Promise<QueueData> {
   checked(staff);
   const db = createAdminClient();
-  const unreviewed = () =>
-    db.from("ideas").select(ideaColumns, { count: "exact" })
+  const openReports = <Q extends { is: (c: string, v: null) => Q; order: (c: string, o: object) => Q }>(q: Q) =>
+    q.is("reports.resolved_at", null).order("created_at", { referencedTable: "reports", ascending: false });
+  const unreviewed = (columns: string) =>
+    db.from("ideas").select(columns, { count: "exact" })
       .eq("visibility", "public").is("reviewed_at", null).is("merged_into", null)
       .order("created_at", { ascending: true });
-  const held = () =>
-    db.from("ideas").select(ideaColumns, { count: "exact" }).eq("visibility", "held").order("created_at", { ascending: true });
+  const held = (columns: string) =>
+    db.from("ideas").select(columns, { count: "exact" }).eq("visibility", "held").order("created_at", { ascending: true });
+  // Ideas with open reports: few, so all of them are read and sorted here by their oldest open report.
+  const reported = () =>
+    openReports(
+      db.from("ideas")
+        .select(queueColumns.replace("reports(", "reports!inner("))
+        .eq("visibility", "public").is("merged_into", null),
+    ).overrideTypes<QueueRow[], { merge: false }>();
 
-  const [unreviewedRes, heldRes, reportedIds] = await Promise.all([
-    tab === "unreviewed" ? unreviewed().limit(moderator.pageSize) : unreviewed().limit(1),
-    tab === "held" ? held().limit(moderator.pageSize) : held().limit(1),
-    reportedIdeaIds(),
+  // One round of requests: the open tab's list (with its reports and merge counts) and the other tabs' counts.
+  const [unreviewedRes, heldRes, reportedRes] = await Promise.all([
+    tab === "unreviewed" ? openReports(unreviewed(queueColumns)).limit(moderator.pageSize) : unreviewed("id").limit(1),
+    tab === "held" ? openReports(held(queueColumns)).limit(moderator.pageSize) : held("id").limit(1),
+    tab === "reported" ? reported() : reportedIdeaIds(),
   ]);
   if (unreviewedRes.error) fail("queue", unreviewedRes.error);
   if (heldRes.error) fail("held ideas", heldRes.error);
+  if ("error" in reportedRes && reportedRes.error) fail("reported ideas", reportedRes.error);
 
-  let rows: IdeaRow[] = [];
-  if (tab === "unreviewed") rows = (unreviewedRes.data ?? []) as IdeaRow[];
-  if (tab === "held") rows = (heldRes.data ?? []) as IdeaRow[];
-  if (tab === "reported" && reportedIds.length > 0) {
-    const ids = reportedIds.slice(0, moderator.pageSize);
-    const { data, error } = await db.from("ideas").select(ideaColumns).in("id", ids).overrideTypes<IdeaRow[], { merge: false }>();
-    if (error) fail("reported ideas", error);
-    const byId = new Map((data ?? []).map((r) => [r.id, r]));
-    rows = ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+  let rows: QueueRow[] = [];
+  let reportedCount = 0;
+  if (tab === "reported") {
+    const oldest = (r: QueueRow) => Math.min(...(r.reports ?? []).map((x) => new Date(x.created_at).getTime()));
+    const all = ((reportedRes as { data: QueueRow[] | null }).data ?? []).filter((r) => (r.reports ?? []).length > 0);
+    reportedCount = all.length;
+    rows = all.sort((x, y) => oldest(x) - oldest(y)).slice(0, moderator.pageSize);
+  } else {
+    reportedCount = (reportedRes as string[]).length;
+    if (tab === "unreviewed") rows = (unreviewedRes.data ?? []) as unknown as QueueRow[];
+    if (tab === "held") rows = (heldRes.data ?? []) as unknown as QueueRow[];
   }
 
-  const [reports, merged] = await Promise.all([openReports(rows.map((r) => r.id)), mergedCounts(rows.map((r) => r.id))]);
   return {
     tab,
-    items: rows.map((r) => toQueueIdea(r, reports.get(r.id) ?? [], merged.get(r.id) ?? 0)),
-    counts: { unreviewed: unreviewedRes.count ?? 0, held: heldRes.count ?? 0, reported: reportedIds.length, duplicates: null },
+    items: rows.map(fromQueueRow),
+    counts: { unreviewed: unreviewedRes.count ?? 0, held: heldRes.count ?? 0, reported: reportedCount, duplicates: null },
   };
 }
 
-/** Number of items waiting in the three review tabs (Dubbletter is counted only when it is open). */
-export async function getQueueCounts(staff: StaffContext): Promise<Record<QueueTab, number>> {
-  checked(staff);
+/*
+ * The three counts, read once per request: the sidebar badge (layout) and the Dubbletter tab (page) of the same
+ * request share them. React cache is scoped to one server request.
+ */
+const countQueue = cache(async (): Promise<Record<QueueTab, number>> => {
   const db = createAdminClient();
   const [a, b, reported] = await Promise.all([
     db.from("ideas").select("id", { count: "exact", head: true }).eq("visibility", "public").is("reviewed_at", null).is("merged_into", null),
@@ -187,6 +185,12 @@ export async function getQueueCounts(staff: StaffContext): Promise<Record<QueueT
   if (a.error) fail("queue count", a.error);
   if (b.error) fail("held count", b.error);
   return { unreviewed: a.count ?? 0, held: b.count ?? 0, reported: reported.length };
+});
+
+/** Number of items waiting in the three review tabs (Dubbletter is counted only when it is open). */
+export async function getQueueCounts(staff: StaffContext): Promise<Record<QueueTab, number>> {
+  checked(staff);
+  return countQueue();
 }
 
 /** Number of items waiting in the three review tabs, for the sidebar. */
@@ -234,27 +238,31 @@ export async function getLog(staff: StaffContext, page: number): Promise<{ entri
 
   const staffIds = [...new Set(rows.flatMap((r) => [r.actor_id, r.target_type === "staff" ? r.target_id : null]).filter((v): v is string => Boolean(v)))];
   const mergeIds = [...new Set(rows.filter((r) => r.target_type === "merge" && r.target_id).map((r) => r.target_id as string))];
-  const merges = await mergeRows(mergeIds);
-  const ideaIds = [
-    ...new Set([
-      ...rows.filter((r) => r.target_type === "idea" && r.target_id).map((r) => r.target_id as string),
-      ...merges.flatMap((m) => [m.main_idea_id, ...m.idea_ids]),
-    ]),
-  ];
+  const logIdeaIds = [...new Set(rows.filter((r) => r.target_type === "idea" && r.target_id).map((r) => r.target_id as string))];
   const postIds = [...new Set(rows.filter((r) => r.target_type === "post" && r.target_id).map((r) => r.target_id as string))];
   const cycleIds = [...new Set(rows.filter((r) => r.target_type === "cycle" && r.target_id).map((r) => r.target_id as string))];
-  const [staffRes, ideasRes, posts, cyclesRes] = await Promise.all([
+  type IdeaTitle = { id: string; title: string; short_id: string };
+  const ideaTitles = (ids: string[]) =>
+    ids.length
+      ? db.from("ideas").select("id, title, short_id").in("id", ids).overrideTypes<IdeaTitle[], { merge: false }>()
+      : Promise.resolve({ data: [] as IdeaTitle[], error: null });
+  // Everything the rows point at is read side by side; only merges need a second round, for their ideas.
+  const [merges, staffRes, logIdeasRes, posts, cyclesRes] = await Promise.all([
+    mergeRows(mergeIds),
     staffIds.length
       ? db.from("profiles").select("id, display_name").in("id", staffIds).overrideTypes<{ id: string; display_name: string | null }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
-    ideaIds.length
-      ? db.from("ideas").select("id, title, short_id").in("id", ideaIds).overrideTypes<{ id: string; title: string; short_id: string }[], { merge: false }>()
-      : Promise.resolve({ data: [], error: null }),
+    ideaTitles(logIdeaIds),
     postTitles(postIds),
     cycleIds.length
       ? db.from("cycles").select("id, month").in("id", cycleIds).overrideTypes<{ id: string; month: string }[], { merge: false }>()
       : Promise.resolve({ data: [], error: null }),
   ]);
+  if (logIdeasRes.error) fail("log ideas", logIdeasRes.error);
+  const loaded = new Set((logIdeasRes.data ?? []).map((i) => i.id));
+  const mergeIdeasRes = await ideaTitles([...new Set(merges.flatMap((m) => [m.main_idea_id, ...m.idea_ids]))].filter((id) => !loaded.has(id)));
+  if (mergeIdeasRes.error) fail("log ideas", mergeIdeasRes.error);
+  const ideasRes = { data: [...(logIdeasRes.data ?? []), ...(mergeIdeasRes.data ?? [])], error: null };
   if (cyclesRes.error) fail("log cycles", cyclesRes.error);
   const months = new Map((cyclesRes.data ?? []).map((c) => [c.id, c.month]));
   if (staffRes.error) fail("log names", staffRes.error);
@@ -382,6 +390,9 @@ export async function loadDuplicateIdeas(staff: StaffContext, ids: string[]): Pr
 export async function getDuplicates(staff: StaffContext): Promise<DuplicatesData> {
   checked(staff);
   const db = createAdminClient();
+  // The recent merges do not depend on the suggestions, so they load alongside them.
+  const recent = recentMerges();
+  recent.catch(() => {}); // awaited below; this only keeps an early failure from going unhandled
   const { data, error } = await db.rpc("merge_candidate_pairs", {
     p_synonyms: synonyms,
     p_threshold: similarityThreshold,
@@ -416,7 +427,7 @@ export async function getDuplicates(staff: StaffContext): Promise<DuplicatesData
     }),
   );
 
-  return { groups, recentMerges: await recentMerges() };
+  return { groups, recentMerges: await recent };
 }
 
 /** Confirmed merges that can still be undone, newest first. */

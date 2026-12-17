@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ModShell } from "@/components/moderator/ModShell";
+import { previewTourPaths } from "./ModeratorPreviewScreen";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { celebrate, installCelebrations } from "@/components/motion/celebrate";
 import { ErrorLine } from "@/components/ui/Fields";
@@ -329,7 +330,13 @@ export function PostsPreviewScreen({ view }: { view: "youth" | "list" | "form" |
 
   if (view !== "youth") {
     return (
-      <ModShell userId="preview" role="admin" name="Exempel Moderator" queueTotal={6}>
+      <ModShell
+        userId="preview"
+        role="admin"
+        name="Exempel Moderator"
+        queueTotal={6}
+        tour={{ page: view === "list" ? "posts" : view === "new" ? "postNew" : null, paths: previewTourPaths }}
+      >
         {nav}
         <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
         {view === "list" && <ModeratorPostsScreen tab="active" posts={modPosts} counts={{ active: 4, drafts: 1, closed: 3 }} notice={null} />}

@@ -76,6 +76,8 @@ Remove the sample content before real users arrive: it still shows in the app wi
 
 The guided tours need no database change: whether someone has seen a tour is saved on the device (`hmo.tour` for youth, `hmo.modTour` for moderators). "Visa guiden igen" in Settings (youth) and in the moderator sidebar starts a tour again.
 
+The moderator tour walks through the whole area in sidebar order and opens each page itself: Kö (Ej granskat, Pausade, Anmälda, Dubbletter), Idéer and Ändra status, Månadens topp 5, Frågor och inlägg (a poll and an info post), Events, Statistik and Logg, plus Admin for admins only (14 steps for moderators, 15 for admins). It can be skipped at any step and "Visa guiden igen" starts it from the first step. The step list is in `src/components/moderator/tourSteps.ts`, the texts in `mod.tour.steps` in both language files.
+
 If you applied `schema.sql` before phase 15, run `supabase/updates/phase-15.sql` once in the SQL editor, after `phase-14.sql`. It adds who handles an idea (`ideas.handled_by`), a new version of the status function that saves it and logs it in Logg, and the column at the end of the two public idea views. It also adds the rules for the sample content (see "Demo content"): a sample flag on accounts, sample ideas after every real idea in the ranking and never eligible for the top 5, a guard that drops any email to a sample account, and a cleanup that leaves sample accounts alone. It changes no existing ideas and is safe to run again. New projects already have it. No new keys, no new scheduled job and no emails. The app also works against a database without it (it checks for the column once a minute), but the department can only be saved and shown once it has run. To check it, run `supabase/checks/phase-15.sql`: it makes test accounts and ideas, changes their status and department, shows one PASS or FAIL row per check and then undoes everything, so nothing stays.
 
 **Editing the list of departments.** The list is `departments` in `src/config/app.ts`; the names are under `departments` in `src/i18n/sv.json` and `en.json` (`name` for the moderator list, `inline` for the youth text, for example "Skickad till Parkavdelningen" or "Sent to the parks department"). To add one, add a key (lower case letters, digits and `_`) to the list and its names to both files. Keep a key once ideas use it: an idea with a key that is no longer listed shows as Ungdomsrådet. An entry marked `other` (Annat) is shown to youth as "Skickad vidare".
@@ -517,6 +519,14 @@ The jobs:
 - `src/i18n/sv.json`, `src/i18n/en.json` every piece of UI and email text.
 - `src/server` server-only code (database, rules, email, cycle).
 - `supabase/schema.sql` the whole database for a new project. `supabase/updates/phase-N.sql` the same changes for a project made in an earlier phase. `supabase/checks/phase-N.sql` the PASS or FAIL checks. `supabase/cron.sql` the scheduled jobs. `supabase/seed.sql` and `supabase/remove-sample-content.sql` add and remove the sample content.
+
+## Moderator area speed
+
+The Vercel functions run in the US (Hobby allows one region) and the database is in Stockholm, so every database or auth request from a page costs about a tenth of a second. The request proxy runs at Vercel's edge in Stockholm, next to the database. The moderator area keeps the number of requests a page waits for in a row low:
+
+- **One check per request:** the guard verifies the token's signature on the server, then asks the auth server and reads the profile side by side. The layout and the page of one request share that check (React `cache`). Every page and action still calls the guard itself.
+- **Fewer requests:** Kö reads each idea with its open reports and merge count in one request, Månadens topp 5 reads each month with its ideas and sender in one, Logg and Dubbletter read their parts side by side. The queue count in the sidebar does not hold up the page.
+- **Instant feedback:** every moderator page has a `loading.tsx` skeleton, which the sidebar links prefetch (the skeleton, not the data). Actions call `refresh()` on the server, so the reply already carries the updated page (one request instead of two), and mark reviewed, approve, remove, merge, dismiss, close, delete and change status update the list at once and undo it if the server says no.
 
 ## Moderator area security
 

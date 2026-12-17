@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { categories, limits, moderator, removeReasons } from "@/config/app";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MergeSearchDialogBody } from "@/components/moderator/MergeDialog";
@@ -52,6 +52,7 @@ export function QueueTabLinks({ basePath, current, counts }: { basePath: string;
           label: t(`mod.queue.tabs.${q.key}`),
           count: counts[q.key],
           current: q.key === current,
+          tour: `mod-tab-${q.key}`,
         })),
         {
           href: `${basePath}?flik=${duplicatesSlug}`,
@@ -81,13 +82,17 @@ export function ModeratorQueueScreen({
   const { act, busy, busyId, message } = useModActions();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog>(null);
-  const { tab, items, counts } = queue;
+  const { tab } = queue;
+  /* Rows that an action is taking away leave at once; they come back if the action fails (useActionRunner). */
+  const [leaving, leave] = useOptimistic<ReadonlySet<string>, readonly string[]>(new Set(), (prev, ids) => new Set([...prev, ...ids]));
+  const items = queue.items.filter((i) => !leaving.has(i.id));
+  const counts = { ...queue.counts, [tab]: Math.max(0, queue.counts[tab] - (queue.items.length - items.length)) };
 
   // Ids that are no longer in the list (handled here or by someone else) leave the selection.
   const shownSelected = items.filter((i) => selected.has(i.id)).map((i) => i.id);
 
   const markMany = (ids: string[]) =>
-    act("bulk", () => markReviewed({ ids, closeReports: false }), tp("mod.queue.done.reviewed", ids.length)).then((ok) => {
+    act("bulk", () => markReviewed({ ids, closeReports: false }), tp("mod.queue.done.reviewed", ids.length), () => leave(ids)).then((ok) => {
       if (ok) setSelected(new Set());
     });
 
@@ -217,7 +222,7 @@ export function ModeratorQueueScreen({
                           <RowButton
                             tone="primary"
                             disabled={busy}
-                            onClick={() => act(idea.id, () => approveIdea({ id: idea.id }), t("mod.queue.done.approved"))}
+                            onClick={() => act(idea.id, () => approveIdea({ id: idea.id }), t("mod.queue.done.approved"), () => leave([idea.id]))}
                           >
                             {t("mod.queue.approve")}
                           </RowButton>
@@ -230,6 +235,7 @@ export function ModeratorQueueScreen({
                                 idea.id,
                                 () => markReviewed({ ids: [idea.id], closeReports: tab === "reported" }),
                                 tab === "reported" ? t("mod.queue.done.reportsClosed") : tp("mod.queue.done.reviewed", 1),
+                                () => leave([idea.id]),
                               )
                             }
                           >
@@ -286,7 +292,7 @@ export function ModeratorQueueScreen({
             search={search}
             onCancel={() => setDialog(null)}
             onMerge={async (input) => {
-              const ok = await act(dialog.idea.id, () => mergeIdeas(input), t("mod.queue.done.merged"));
+              const ok = await act(dialog.idea.id, () => mergeIdeas(input), t("mod.queue.done.merged"), () => leave(input.otherIds));
               if (ok) setDialog(null);
             }}
           />
@@ -299,9 +305,10 @@ export function ModeratorQueueScreen({
             idea={dialog.idea}
             busy={busy}
             onCancel={() => setDialog(null)}
-            onRemove={async (reason, note) => {
-              const ok = await act(dialog.idea.id, () => removeIdea({ id: dialog.idea.id, reason, note }), t("mod.queue.done.removed"));
-              if (ok) setDialog(null);
+            onRemove={(reason, note) => {
+              const id = dialog.idea.id;
+              setDialog(null);
+              void act(id, () => removeIdea({ id, reason, note }), t("mod.queue.done.removed"), () => leave([id]));
             }}
           />
         )}

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, use, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { cn } from "@/components/ui/cn";
 import { moderatorPaths } from "@/lib/moderatorAccess";
 import { moderatorSignOut } from "@/server/moderator/authActions";
 import { storageKeys } from "@/config/app";
-import { ModTour } from "./ModTour";
+import { forgetTourStep, ModTour, tourInProgress } from "./ModTour";
+import { areaTourPage, areaTourPaths, tourSteps, type TourPage } from "./tourSteps";
 
 /* Staff ids that finished or skipped the moderator tour on this device (phase 15). */
 function tourSeenIds(): string[] {
@@ -32,21 +33,43 @@ function saveTourSeen(userId: string) {
 
 const noSubscribe = () => () => {};
 
+/* The queue count arrives after the frame (the layout does not wait for it), so the badge fills in on its own. */
+function QueueBadge({ total, current }: { total: number | Promise<number>; current: boolean }) {
+  const n = typeof total === "number" ? total : use(total);
+  if (!n) return null;
+  return (
+    <span
+      className={cn(
+        "min-w-6 rounded-full px-1.5 text-center text-[12px] leading-[20px] font-bold",
+        current ? "bg-white/20 text-on-primary" : "bg-amber text-on-amber",
+      )}
+    >
+      {n}
+    </span>
+  );
+}
+
 /*
  * Moderator area frame (NEW, brief 7.5): left sidebar with the wordmark, the pages and the signed-in
- * staff member; content up to 1280px wide. Only the pages that work are listed.
+ * staff member; content up to 1280px wide. Only the pages that work are listed. The sidebar links are
+ * prefetched as soon as they show (each page's loading skeleton, not its data, which would be stale by the click),
+ * so a click shows the new page at once.
  */
 export function ModShell({
   userId,
   role,
   name,
   queueTotal,
+  tour: tourPlace,
   children,
 }: {
   userId: string;
   role: "moderator" | "admin";
   name: string | null;
-  queueTotal: number;
+  /** A number, or the count still on its way from the server. */
+  queueTotal: number | Promise<number>;
+  /** Review pages under /dev: the page they show and where their other pages are. The real area works it out from the path. */
+  tour?: { page: TourPage | null; paths: Partial<Record<TourPage, string>> };
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -58,31 +81,29 @@ export function ModShell({
     () => tourSeenIds().includes(userId),
     () => true,
   );
-  const [tour, setTour] = useState<"auto" | "replay" | "off">("auto");
+  const [tour, setTour] = useState<"auto" | "replay" | "off">(() => (tourInProgress() ? "replay" : "auto"));
   const showTour = tour === "replay" || (tour === "auto" && !seen);
-  const endTour = () => {
+  const tourPaths = tourPlace?.paths ?? areaTourPaths;
+  const endTour = (finished: boolean) => {
     saveTourSeen(userId);
     setTour("off");
+    /* Kom igång on the last step goes back to Kö, where the work starts. */
+    if (finished && tourPaths.queue) router.push(tourPaths.queue);
   };
+  /* Always from the first step; the tour opens Kö itself. */
   const replayTour = () => {
-    /* Kö has the Dubbletter tab; the review pages under /dev stay where they are. */
-    if (path.startsWith(moderatorPaths.root) && !path.startsWith(moderatorPaths.queue)) router.push(moderatorPaths.queue);
+    forgetTourStep();
     setTour("replay");
   };
-  const tourMarks: Record<string, string> = {
-    [moderatorPaths.queue]: "mod-queue",
-    [moderatorPaths.ideas]: "mod-ideas",
-    [moderatorPaths.top]: "mod-top",
-  };
-  const items: { href: string; label: string; icon: IconName; badge?: number }[] = [
-    { href: moderatorPaths.queue, label: t("mod.nav.queue"), icon: "check", badge: queueTotal },
-    { href: moderatorPaths.ideas, label: t("mod.nav.ideas"), icon: "spark" },
-    { href: moderatorPaths.top, label: t("mod.nav.top"), icon: "done" },
-    { href: moderatorPaths.posts, label: t("mod.nav.posts"), icon: "q" },
-    { href: moderatorPaths.events, label: t("mod.nav.events"), icon: "ev" },
-    { href: moderatorPaths.stats, label: t("mod.nav.stats"), icon: "chart" },
-    { href: moderatorPaths.log, label: t("mod.nav.log"), icon: "vote" },
-    ...(role === "admin" ? [{ href: moderatorPaths.admin, label: t("mod.nav.admin"), icon: "lock" as const }] : []),
+  const items: { href: string; label: string; icon: IconName; tour: string; queue?: boolean }[] = [
+    { href: moderatorPaths.queue, label: t("mod.nav.queue"), icon: "check", tour: "mod-queue", queue: true },
+    { href: moderatorPaths.ideas, label: t("mod.nav.ideas"), icon: "spark", tour: "mod-ideas" },
+    { href: moderatorPaths.top, label: t("mod.nav.top"), icon: "done", tour: "mod-top" },
+    { href: moderatorPaths.posts, label: t("mod.nav.posts"), icon: "q", tour: "mod-posts" },
+    { href: moderatorPaths.events, label: t("mod.nav.events"), icon: "ev", tour: "mod-events" },
+    { href: moderatorPaths.stats, label: t("mod.nav.stats"), icon: "chart", tour: "mod-stats" },
+    { href: moderatorPaths.log, label: t("mod.nav.log"), icon: "vote", tour: "mod-log" },
+    ...(role === "admin" ? [{ href: moderatorPaths.admin, label: t("mod.nav.admin"), icon: "lock" as const, tour: "mod-admin" }] : []),
   ];
 
   return (
@@ -102,7 +123,8 @@ export function ModShell({
                 key={item.href}
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                data-tour={tourMarks[item.href]}
+                prefetch="shell"
+                data-tour={item.tour}
                 className={cn(
                   "flex min-h-11 items-center gap-2.5 rounded-sm-btn px-3 text-[14.5px] font-bold transition-colors duration-200",
                   current ? "bg-primary text-on-primary" : "text-header-btn-ink hover:bg-header-btn",
@@ -110,16 +132,11 @@ export function ModShell({
               >
                 <Icon name={item.icon} size={18} />
                 <span className="flex-1">{item.label}</span>
-                {item.badge ? (
-                  <span
-                    className={cn(
-                      "min-w-6 rounded-full px-1.5 text-center text-[12px] leading-[20px] font-bold",
-                      current ? "bg-white/20 text-on-primary" : "bg-amber text-on-amber",
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                ) : null}
+                {item.queue && (
+                  <Suspense fallback={null}>
+                    <QueueBadge total={queueTotal} current={current} />
+                  </Suspense>
+                )}
               </Link>
             );
           })}
@@ -147,7 +164,15 @@ export function ModShell({
       <main inert={showTour} className="min-w-0 flex-1 px-8 py-7">
         <div className="mx-auto max-w-[1280px]">{children}</div>
       </main>
-      {showTour && <ModTour key={tour} onDone={endTour} />}
+      {showTour && (
+        <ModTour
+          key={tour}
+          steps={tourSteps(role === "admin")}
+          page={tourPlace ? tourPlace.page : areaTourPage(path)}
+          paths={tourPaths}
+          onDone={endTour}
+        />
+      )}
     </div>
   );
 }

@@ -1292,25 +1292,70 @@
     "tour": {
       "again": "Show the guide again",
       "label": "Guide for moderators",
-      "steps": [
-        [
+      "steps": {
+        "queue": [
           "Queue",
-          "New ideas, paused ideas and reports end up here. Review, approve, edit or remove them."
+          "Everything that needs a look gathers here. The number shows how many are waiting."
         ],
-        [
+        "unreviewed": [
+          "Not reviewed",
+          "New ideas that everyone can already see. Mark them as reviewed, edit them, or remove what breaks the rules."
+        ],
+        "held": [
+          "Held",
+          "Ideas that a hold rule stopped. Nobody sees them until you approve them."
+        ],
+        "reported": [
+          "Reported",
+          "Ideas that young people reported. Keep the idea and close the report, or remove the idea."
+        ],
+        "duplicates": [
           "Duplicates",
-          "Ideas that look alike are suggested here. Merge them so the votes count together on one idea."
+          "Ideas that look alike are suggested here. Merge them so the votes count together on one idea, or dismiss the suggestion."
         ],
-        [
-          "Ideas and status",
-          "Every idea in one place. Change the status, write the youth council's reply and follow each idea all the way."
+        "ideas": [
+          "Ideas",
+          "Every idea in one place. Search and filter by status, category and visibility."
         ],
-        [
+        "status": [
+          "Change status",
+          "Move the idea on, for example to Accepted or Done, and pick who handles it. Followers get an email about the change."
+        ],
+        "top": [
           "Top 5 of the month",
-          "When the month closes, the five ideas with the most votes end up here. Review them and send them to the youth council."
+          "When the month closes, the five ideas with the most votes end up here. Look through them and send them to the youth council."
+        ],
+        "posts": [
+          "Questions and posts",
+          "Questions from the youth council, polls and info for young people. Everything shows in the app under Questions."
+        ],
+        "poll": [
+          "Create a poll",
+          "Pick Poll, write the question and the options, and choose when it closes. Whoever asks never sees who answered."
+        ],
+        "info": [
+          "Create an info post",
+          "Pick Info to tell everyone something, for example news. Info posts have no answers and sit at the top of Questions."
+        ],
+        "events": [
+          "Events",
+          "Create events from accepted ideas or on their own. You see how many answered Yes and No, never who."
+        ],
+        "stats": [
+          "Statistics",
+          "Ideas, votes and answers over time. Only totals, never per person."
+        ],
+        "log": [
+          "Log",
+          "Every moderator action is kept here, with who did it and when."
+        ],
+        "admin": [
+          "Admin",
+          "Invite new moderators by name and email. Deactivate the account when someone leaves, so they can no longer sign in."
         ]
-      ]
-    }
+      }
+    },
+    "loading": "Loading the page"
   },
   "mergedTag": "Merged",
   "mergedNote": "Merged with a similar idea",

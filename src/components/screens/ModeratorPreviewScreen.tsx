@@ -24,6 +24,38 @@ import { ModeratorStatsScreen } from "./ModeratorStatsScreen";
 import { buildStats, type RawStats, type StatsPeriod } from "@/lib/stats";
 import { parseRetentionReport, type RetentionOverview } from "@/lib/retention";
 import { RetentionSection } from "@/components/moderator/RetentionSection";
+import { ModSkeleton, type SkeletonKind } from "@/components/moderator/ModSkeleton";
+import type { TourPage } from "@/components/moderator/tourSteps";
+import type { LogEntry, StaffMember } from "@/lib/moderator";
+import { ModeratorAdminScreen } from "./ModeratorAdminScreen";
+import { ModeratorLogScreen } from "./ModeratorLogScreen";
+
+/** Where the moderator tour opens each page on the review pages (phase 16). */
+export const previewTourPaths: Record<TourPage, string> = {
+  queue: "/dev/moderator",
+  ideas: "/dev/moderator?flik=ideer",
+  top: "/dev/moderator?flik=topp5",
+  posts: "/dev/questions?vy=list",
+  postNew: "/dev/questions?vy=new",
+  events: "/dev/moderator?flik=events",
+  stats: "/dev/moderator?flik=statistik",
+  log: "/dev/moderator?flik=logg",
+  admin: "/dev/moderator?flik=admin",
+};
+
+const logSample: LogEntry[] = [
+  { id: 3, createdAt: "2026-12-16T13:40:00Z", actorName: "Exempel Moderator", action: "status", targetType: "idea", targetLabel: "Fler bänkar vid Judarn", targetShortId: "k3m9q2", reason: null, before: null, cycleMonth: null, mergeTitles: null },
+  { id: 2, createdAt: "2026-12-16T11:05:00Z", actorName: "Exempel Moderator", action: "approve", targetType: "idea", targetLabel: "Skateramp i Åkeshov", targetShortId: "p8d2x7", reason: null, before: null, cycleMonth: null, mergeTitles: null },
+  { id: 1, createdAt: "2026-12-15T09:12:00Z", actorName: "Exempel Admin", action: "invite", targetType: "staff", targetLabel: "Exempel Moderator", targetShortId: null, reason: null, before: null, cycleMonth: null, mergeTitles: null },
+];
+
+const staffSample: StaffMember[] = [
+  { id: "00000000-0000-4000-8000-000000000901", email: "admin@example.invalid", name: "Exempel Admin", role: "admin", active: true, invitedAt: "2026-11-01T10:00:00Z", lastSignInAt: "2026-12-16T08:00:00Z", hasTotp: true, isSelf: true },
+  { id: "00000000-0000-4000-8000-000000000902", email: "moderator@example.invalid", name: "Exempel Moderator", role: "moderator", active: true, invitedAt: "2026-11-20T10:00:00Z", lastSignInAt: "2026-12-15T16:30:00Z", hasTotp: true, isSelf: false },
+  { id: "00000000-0000-4000-8000-000000000903", email: "slutat@example.invalid", name: "Exempel Slutat", role: "moderator", active: false, invitedAt: "2026-10-02T10:00:00Z", lastSignInAt: "2026-10-30T12:00:00Z", hasTotp: true, isSelf: false },
+];
+
+const skeletonKinds: SkeletonKind[] = ["queue", "list", "listAction", "stats", "form"];
 
 /*
  * Development only (/dev/moderator): the moderator frame and queue with sample rows (phase 6) and the
@@ -335,15 +367,32 @@ export function ModeratorPreviewScreen({
   tab,
   period = "veckor",
 }: {
-  tab: QueueTab | "duplicates" | "ideas" | "top" | "events" | "stats" | "retention";
+  tab: QueueTab | "duplicates" | "ideas" | "top" | "events" | "stats" | "retention" | "log" | "admin" | "loading";
   period?: StatsPeriod;
 }) {
   const { t } = useI18n();
   const counts = { unreviewed: 3, held: 2, reported: 1, duplicates: null };
+  const page: TourPage | null =
+    tab === "ideas" || tab === "top" || tab === "events" || tab === "stats" || tab === "log" || tab === "admin"
+      ? tab
+      : tab === "retention" || tab === "loading"
+        ? null
+        : "queue";
   return (
-    <ModShell userId="preview" role="admin" name="Exempel Moderator" queueTotal={6}>
+    <ModShell userId="preview" role="admin" name="Exempel Moderator" queueTotal={6} tour={{ page, paths: previewTourPaths }}>
       <p className="mb-4 inline-block rounded-full bg-amber-soft px-3 py-1 text-[12px] font-bold text-amber-text">{t("sample")}</p>
-      {tab === "retention" ? (
+      {tab === "loading" ? (
+        skeletonKinds.map((kind) => (
+          <section key={kind} className="mb-10">
+            <p className="mb-2 text-[12px] font-bold text-muted">{kind}</p>
+            <ModSkeleton kind={kind} />
+          </section>
+        ))
+      ) : tab === "log" ? (
+        <ModeratorLogScreen entries={logSample} page={0} hasMore={false} />
+      ) : tab === "admin" ? (
+        <ModeratorAdminScreen members={staffSample} retention={retentionSample} />
+      ) : tab === "retention" ? (
         <>
           <RetentionSection overview={retentionSample} />
           <RetentionSection overview={retentionEmpty} />
