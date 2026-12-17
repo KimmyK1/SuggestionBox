@@ -7,22 +7,24 @@ type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   color?: string;
   /** Text colour on the tint (contrast adjusted). Defaults to the colour. */
   textColor?: string;
+  /** Text colour on the full colour when the chip is chosen. Defaults to white. */
+  onTextColor?: string;
 };
 
 /** Selectable pill (.chip). */
-export function Chip({ on, color, textColor, className, style, type = "button", ...rest }: ChipProps) {
+export function Chip({ on, color, textColor, onTextColor, className, style, type = "button", ...rest }: ChipProps) {
   const tinted = Boolean(color);
   return (
     <button
       type={type}
       aria-pressed={on}
-      style={tinted ? ({ "--cc": color, "--cc-text": textColor, ...style } as CSSProperties) : style}
+      style={tinted ? ({ "--cc": color, "--cc-text": textColor, "--cc-on": onTextColor, ...style } as CSSProperties) : style}
       className={cn(
         "cursor-pointer rounded-full border px-[13px] py-2 text-chip",
         "transition-[background-color,color,border-color,transform] duration-[150ms,150ms,150ms,120ms] active:scale-95",
         tinted
           ? on
-            ? "border-[var(--cc)] bg-[var(--cc)] text-white"
+            ? "border-[var(--cc)] bg-[var(--cc)] text-[var(--cc-on,#fff)]"
             : "chip-tint text-on-tint"
           : on
             ? "border-primary bg-primary text-on-primary"

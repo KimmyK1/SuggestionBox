@@ -156,8 +156,14 @@
   "deleteAccount": "Delete account",
   "privacy": "Privacy",
   "privacyS": "How we handle your email.",
-  "obWel": "Welcome to Hear Me Out",
-  "obLang": "Pick a language. You can change it later in settings.",
+  "welcome": {
+    "title": "Welcome to Hear Me Out",
+    "place": "Bromma",
+    "text": "If you're 13 to 17, this is where you share your ideas for what you want to do and see in Bromma.",
+    "start": "Let's go"
+  },
+  "obWel": "Choose language",
+  "obLang": "You can change it anytime in Settings.",
   "obNext": "Next",
   "obPrev": "Back",
   "obSkip": "Skip",
@@ -481,6 +487,10 @@
       "top": "Top 5 of the month",
       "events": "Events",
       "stats": "Statistics"
+    },
+    "settings": {
+      "label": "Settings",
+      "dark": "Dark mode"
     },
     "signOut": "Sign out",
     "roles": {

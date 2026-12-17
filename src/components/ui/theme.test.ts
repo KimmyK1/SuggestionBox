@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { storageKeys } from "@/config/app";
 import { isModeratorPath, startTheme, themeBootScript } from "./theme";
 
-/** Runs the real boot script against a fake page and returns the theme it leaves. */
+/** Runs the real boot script against a fake page (with the youth app's saved choice) and returns the theme it leaves. */
 function boot(pathname: string, saved: string | null, storageBlocked = false): string | undefined {
   const dataset: Record<string, string> = { theme: "dark" }; // as rendered by the server
   const localStorage = {
-    getItem: () => {
+    getItem: (key: string) => {
       if (storageBlocked) throw new Error("blocked");
-      return saved;
+      return key === storageKeys.theme ? saved : null; // the youth choice only
     },
   };
   new Function("location", "localStorage", "document", themeBootScript)({ pathname }, localStorage, { documentElement: { dataset } });
@@ -20,10 +21,11 @@ describe("start theme (owner, phase 14)", () => {
     expect(startTheme("/topplista", "light")).toBe("light");
     expect(startTheme("/events/abc", "dark")).toBe("dark");
   });
-  it("the moderator area is always light", () => {
+  it("the moderator area starts light, whatever the youth app chose; its own saved dark wins (phase 17)", () => {
     for (const path of ["/moderator", "/moderator/ko", "/moderator/login"]) {
       expect(isModeratorPath(path)).toBe(true);
       expect(startTheme(path, "dark")).toBe("light");
+      expect(startTheme(path, "light", "dark")).toBe("dark");
     }
     expect(isModeratorPath("/moderatorer")).toBe(false);
   });

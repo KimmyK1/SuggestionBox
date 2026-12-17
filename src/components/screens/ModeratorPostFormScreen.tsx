@@ -162,7 +162,7 @@ export function ModeratorPostFormScreen({ post }: { post: EditablePost }) {
             <p className="mt-4 mb-2 text-label">{t("mod.posts.form.source")}</p>
             <div role="group" aria-label={t("mod.posts.form.source")} className="flex flex-wrap gap-2">
               {sources.map((s) => (
-                <Chip key={s.key} on={form.source === s.key} color={s.color} textColor={s.text} onClick={() => set("source", s.key)}>
+                <Chip key={s.key} on={form.source === s.key} color={s.color} textColor={s.text} onTextColor={s.on} onClick={() => set("source", s.key)}>
                   {t(`sources.${s.key}`)}
                 </Chip>
               ))}

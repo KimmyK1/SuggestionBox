@@ -1,4 +1,4 @@
-import { limits } from "@/config/app";
+import { limits, storageKeys } from "@/config/app";
 
 /*
  * Shared device ("Delad enhet", plan U4): a sign-in on an iPad at a youth centre that many people use.
@@ -61,3 +61,10 @@ export function idleStep(nowMs: number, lastActiveMs: number): IdleStep {
   if (left <= limits.sharedWarnMinutes * 60_000) return { kind: "warn", secondsLeft: Math.ceil(left / 1000) };
   return { kind: "active" };
 }
+
+/**
+ * What the device forgets in localStorage when a shared sign-in ends: the skipped cards, and the onboarding flags,
+ * so the next person gets the welcome card, the language step and the guide. Language, theme and the shared-device
+ * setting stay. Only used for shared sign-ins; a normal sign-out keeps all of it.
+ */
+export const sharedEndForgets = [storageKeys.skips, storageKeys.onboarded, storageKeys.tour] as const;

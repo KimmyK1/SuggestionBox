@@ -60,12 +60,12 @@ export const stepper = {
   } satisfies Record<Status, number>,
 };
 
-/* Question and post sources. Colour tokens in globals.css (decision Q6). */
+/* Question and post sources. Colour tokens in globals.css (decision Q6). "on" is text on the full colour (a chosen chip). */
 export const sources = [
-  { key: "council", color: "var(--color-src-council)", text: "var(--color-src-council-text)" },
-  { key: "kom", color: "var(--color-src-kom)", text: "var(--color-src-kom-text)" },
-  { key: "fg", color: "var(--color-src-fg)", text: "var(--color-src-fg-text)" },
-  { key: "pol", color: "var(--color-src-pol)", text: "var(--color-src-pol-text)" },
+  { key: "council", color: "var(--color-src-council)", text: "var(--color-src-council-text)", on: "var(--color-on-src-council)" },
+  { key: "kom", color: "var(--color-src-kom)", text: "var(--color-src-kom-text)", on: "var(--color-on-src-kom)" },
+  { key: "fg", color: "var(--color-src-fg)", text: "var(--color-src-fg-text)", on: "var(--color-on-src-fg)" },
+  { key: "pol", color: "var(--color-src-pol)", text: "var(--color-src-pol-text)", on: "var(--color-on-src-pol)" },
 ] as const;
 export type SourceKey = (typeof sources)[number]["key"];
 
@@ -409,6 +409,8 @@ export const storageKeys = {
   /** Moderator tour (phase 15): JSON list of the staff ids that have finished or skipped it on this device. */
   modTour: "hmo.modTour",
   theme: "hmo.theme",
+  /** The moderator area's own theme (phase 17): "dark" or "light", light when missing. Kept apart from the youth app's choice. */
+  modTheme: "hmo.modTheme",
   locale: "hmo.locale",
   skips: "hmo.skips",
   /** "1" once the first swipe or button press has hidden the Swipa hint (phase 14b). */

@@ -74,7 +74,7 @@ Remove the sample content before real users arrive: it still shows in the app wi
 
 ### Guides and responsible department (phase 15)
 
-The guided tours need no database change: whether someone has seen a tour is saved on the device (`hmo.tour` for youth, `hmo.modTour` for moderators). "Visa guiden igen" in Settings (youth) and in the moderator sidebar starts a tour again.
+The guided tours need no database change: whether someone has seen a tour is saved on the device (`hmo.tour` for youth, `hmo.modTour` for moderators). "Visa guiden igen" in Settings (youth) and in the Inställningar menu in the moderator sidebar starts a tour again.
 
 The moderator tour walks through the whole area in sidebar order and opens each page itself: Kö (Ej granskat, Pausade, Anmälda, Dubbletter), Idéer and Ändra status, Månadens topp 5, Frågor och inlägg (a poll and an info post), Events, Statistik and Logg, plus Admin for admins only (14 steps for moderators, 15 for admins). It can be skipped at any step and "Visa guiden igen" starts it from the first step. The step list is in `src/components/moderator/tourSteps.ts`, the texts in `mod.tour.steps` in both language files.
 
@@ -473,7 +473,7 @@ To stop app emails again, remove `EMAIL_MODE` and redeploy. Waiting emails stay 
 
 ### What to check yourself afterwards
 
-1. Open `https://<your app>` on a phone: the youth app loads in Swedish and in dark mode, and light mode works from settings. The moderator area is always light.
+1. Open `https://<your app>` on a phone: the youth app loads in Swedish and in dark mode, and light mode works from settings. The moderator area starts light; Mörkt läge in its Inställningar menu switches it.
 2. `https://<your app>/dev/tokens` shows a 404 page (development pages are off in production).
 3. Sign in with your own email and the 6-digit code, accept the terms, post a test idea, then delete it.
 4. `/moderator/login`: sign in as admin with password and authenticator code. The queue shows the test idea from step 3 while it exists.
@@ -519,6 +519,17 @@ The jobs:
 - `src/i18n/sv.json`, `src/i18n/en.json` every piece of UI and email text.
 - `src/server` server-only code (database, rules, email, cycle).
 - `supabase/schema.sql` the whole database for a new project. `supabase/updates/phase-N.sql` the same changes for a project made in an earlier phase. `supabase/checks/phase-N.sql` the PASS or FAIL checks. `supabase/cron.sql` the scheduled jobs. `supabase/seed.sql` and `supabase/remove-sample-content.sql` add and remove the sample content.
+
+## Moderator settings and dark mode (phase 17)
+
+The moderator sidebar has an **Inställningar** button (a gear, above Logga ut). It opens a small menu with **Mörkt läge** (a switch) and **Visa guiden igen**. The menu closes with Escape, with a click outside it and when the focus leaves it with Tab; it works with the keyboard and screen readers (the button says whether the menu is open, the switch says whether it is on). The moderator area has no language setting, so the menu has none.
+
+- The moderator area starts light. The choice is saved in the browser as `hmo.modTheme`, apart from the youth app's `hmo.theme`, so the two sides never change each other on a shared computer. It holds on every moderator page, the sign-in, two-step verification, invite and new password pages included.
+- The theme is set before the page is drawn (the same boot script as the youth app in `src/components/ui/theme.ts`), so there is no flash of the wrong theme. If the browser blocks storage the switch still works for the visit and the next visit starts light.
+- Dark mode uses the youth app's dark colours from `src/app/globals.css`. Colours change with a short fade, and at once with reduced motion. The authenticator QR code stays on white so it can be scanned. A chosen source chip in the post form now has dark text where white would fail contrast (amber in light mode, all four sources in dark mode).
+- No database change. Tests: `src/components/moderator/settingsMenu.test.ts`.
+
+To try it locally: `npm run dev`, open `http://localhost:3000/dev/moderator` (sample content, development only), open Inställningar at the bottom of the sidebar, turn on Mörkt läge and reload. `/moderator/login` follows the same choice.
 
 ## Moderator area speed
 

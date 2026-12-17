@@ -237,8 +237,9 @@ export function ModeratorSignInScreen({
           >
             <div className="mb-4 flex flex-col items-center gap-3 rounded-box border border-line bg-surface p-4">
               {/* The QR code is an SVG data URL made by Supabase for this account; next/image cannot load data URLs. */}
+              {/* Always on white, so an authenticator app can read it in dark mode too (phase 17). */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={step.qrCode} alt={t("mod.signIn.qrAlt")} width={176} height={176} className="h-44 w-44" />
+              <img src={step.qrCode} alt={t("mod.signIn.qrAlt")} width={176} height={176} className="h-48 w-48 rounded-sm-btn bg-white p-2" />
               <p className="text-center text-[12.5px] leading-normal text-muted">{t("mod.signIn.secretLabel")}</p>
               <code className="rounded-sm-btn bg-soft px-2.5 py-1.5 font-mono text-[13px] font-bold tracking-[0.06em] break-all select-all">
                 {step.secret}

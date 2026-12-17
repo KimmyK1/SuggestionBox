@@ -10,6 +10,9 @@ import { moderatorPaths } from "@/lib/moderatorAccess";
 import { moderatorSignOut } from "@/server/moderator/authActions";
 import { storageKeys } from "@/config/app";
 import { forgetTourStep, ModTour, tourInProgress } from "./ModTour";
+import { ModeratorTheme } from "./ModeratorTheme";
+import { ModSettings } from "./ModSettings";
+import { showModTour } from "./settingsMenu";
 import { areaTourPage, areaTourPaths, tourSteps, type TourPage } from "./tourSteps";
 
 /* Staff ids that finished or skipped the moderator tour on this device (phase 15). */
@@ -82,7 +85,7 @@ export function ModShell({
     () => true,
   );
   const [tour, setTour] = useState<"auto" | "replay" | "off">(() => (tourInProgress() ? "replay" : "auto"));
-  const showTour = tour === "replay" || (tour === "auto" && !seen);
+  const showTour = showModTour(tour, seen);
   const tourPaths = tourPlace?.paths ?? areaTourPaths;
   const endTour = (finished: boolean) => {
     saveTourSeen(userId);
@@ -108,6 +111,8 @@ export function ModShell({
 
   return (
     <div className="flex min-h-dvh bg-bg text-[14px] leading-[1.45] text-ink">
+      {/* The moderator theme, also on the review pages under /dev, which are outside the moderator layout. */}
+      <ModeratorTheme />
       <aside inert={showTour} className="sticky top-0 flex h-dvh w-[232px] flex-none flex-col border-r border-header-line bg-header px-4 py-5">
         <div className="px-2 text-[20px] leading-none font-extrabold tracking-[-0.02em] text-wordmark">
           {t("app.name")}
@@ -144,13 +149,9 @@ export function ModShell({
         <div className="mt-auto border-t border-header-line px-2 pt-4">
           <div className="truncate font-bold">{name ?? t("mod.area")}</div>
           <div className="text-[12.5px] text-wordmark-sub">{t(`mod.roles.${role}`)}</div>
-          <button
-            type="button"
-            onClick={replayTour}
-            className="mt-3 -mx-2 min-h-10 w-[calc(100%+16px)] cursor-pointer rounded-sm-btn px-2 text-left text-[14px] font-bold text-header-btn-ink hover:bg-header-btn"
-          >
-            {t("mod.tour.again")}
-          </button>
+          <div className="mt-3">
+            <ModSettings onReplayTour={replayTour} />
+          </div>
           <form action={moderatorSignOut} className="mt-1">
             <button
               type="submit"

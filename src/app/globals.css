@@ -145,6 +145,11 @@
   --color-src-fg-text: #ae5a16; /* contrast, design #e37a26 */
   --color-src-pol-text: #24345e;
   --color-src-council-text: #3b54d4;
+  /* Text on the full source colour (a chosen source chip in the post form, phase 17). White fails on amber. contrast */
+  --color-on-src-council: #ffffff;
+  --color-on-src-kom: #ffffff;
+  --color-on-src-fg: var(--color-on-amber);
+  --color-on-src-pol: #ffffff;
 
   /* Event date badges (rotate) */
   --color-ev-0: #3b54d4;
@@ -401,6 +406,11 @@
   --color-src-fg: #f0913a;
   --color-src-pol: #7b8fd9; /* decided Q6 */
   --color-src-council: #8495f2;
+  /* The dark source colours are light, so text on them is dark (contrast, phase 17). */
+  --color-on-src-council: #0c1a12;
+  --color-on-src-kom: #0c1a12;
+  --color-on-src-fg: #0c1a12;
+  --color-on-src-pol: #0c1a12;
 
   --color-ev-0: #566bdf; /* contrast, design #5a6fe0 (owner, phase 1) */
   --color-ev-0-month: #ffffff; /* contrast: 80% white would fail on this fill */
@@ -454,15 +464,18 @@
   }
 }
 
-/* Theme switch: animate colours only while switching (class set for 0.4s). */
-:root.theme-anim,
-:root.theme-anim * {
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    color 0.4s ease,
-    box-shadow 0.4s ease,
-    fill 0.4s ease !important;
+/* Theme switch: animate colours only while switching (class set for 0.4s). Never with reduced motion: this rule
+   would otherwise win over the reduced motion rule below, being more specific (phase 17). */
+@media (prefers-reduced-motion: no-preference) {
+  :root.theme-anim,
+  :root.theme-anim * {
+    transition:
+      background-color 0.4s ease,
+      border-color 0.4s ease,
+      color 0.4s ease,
+      box-shadow 0.4s ease,
+      fill 0.4s ease !important;
+  }
 }
 
 /* Tints: color-mix of a colour (--cc) into the surface base (--color-mx). */

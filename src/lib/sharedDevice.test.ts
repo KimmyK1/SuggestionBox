@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { limits } from "@/config/app";
-import { browserSessionOptions, cookieNumber, idleStep, isRemoval, sharedVerdict, shouldRewriteSeen } from "./sharedDevice";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { limits, storageKeys } from "@/config/app";
+import { onboardingStep } from "@/components/youth/onboardingFlow";
+import {
+  browserSessionOptions,
+  cookieNumber,
+  idleStep,
+  isRemoval,
+  sharedEndForgets,
+  sharedVerdict,
+  shouldRewriteSeen,
+} from "./sharedDevice";
 
 const now = Date.UTC(2026, 11, 16, 12, 0, 0);
 const min = 60_000;
@@ -57,5 +68,54 @@ describe("idleStep", () => {
     expect(idleStep(now, now - 29 * min)).toEqual({ kind: "warn", secondsLeft: 60 });
     expect(idleStep(now, now - 29 * min - 30_500)).toEqual({ kind: "warn", secondsLeft: 30 });
     expect(idleStep(now, now - 30 * min)).toEqual({ kind: "end" });
+  });
+});
+
+describe("end of a shared sign-in", () => {
+  /* The device after a person has been through the onboarding and used the app. */
+  const usedDevice = () =>
+    new Map<string, string>([
+      [storageKeys.onboarded, "1"],
+      [storageKeys.tour, "1"],
+      [storageKeys.skips, "{}"],
+      [storageKeys.locale, "en"],
+      [storageKeys.theme, "dark"],
+      [storageKeys.sharedDevice, "1"],
+    ]);
+  const stepOn = (device: Map<string, string>) =>
+    onboardingStep({
+      onboarded: device.get(storageKeys.onboarded) === "1",
+      tourSeen: device.get(storageKeys.tour) === "1",
+      replay: false,
+      welcomed: false,
+      sheetOpen: false,
+    });
+
+  it("restarts the onboarding for the next person, starting with the welcome card", () => {
+    const device = usedDevice();
+    expect(stepOn(device)).toBeNull();
+    for (const key of sharedEndForgets) device.delete(key);
+    expect(stepOn(device)).toBe("welcome");
+    expect(onboardingStep({ onboarded: false, tourSeen: false, replay: false, welcomed: true, sheetOpen: false })).toBe("language");
+    expect(onboardingStep({ onboarded: true, tourSeen: false, replay: false, welcomed: true, sheetOpen: false })).toBe("tour");
+  });
+
+  it("keeps the language, the theme and the shared-device setting", () => {
+    const device = usedDevice();
+    for (const key of sharedEndForgets) device.delete(key);
+    expect([...device.keys()].sort()).toEqual([storageKeys.locale, storageKeys.sharedDevice, storageKeys.theme].sort());
+  });
+
+  it("is only used when a shared sign-in ends, so a normal sign-out keeps the onboarding", () => {
+    const app = readFileSync(join(__dirname, "..", "components", "screens", "YouthApp.tsx"), "utf8");
+    const uses = [...app.matchAll(/sharedEndForgets/g)].map((m) => m.index);
+    // The import and one use, inside endShared.
+    expect(uses).toHaveLength(2);
+    const endShared = app.indexOf("const endShared = useCallback(");
+    const endSharedEnd = app.indexOf("}, []);", endShared);
+    expect(uses[1]).toBeGreaterThan(endShared);
+    expect(uses[1]).toBeLessThan(endSharedEnd);
+    // endShared runs only for a shared sign-in.
+    expect(app).toMatch(/if \(viewerRef\.current\.shared\) \{\s*endShared\(\);\s*return;/);
   });
 });

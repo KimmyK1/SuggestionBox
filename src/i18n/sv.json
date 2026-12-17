@@ -156,8 +156,14 @@
   "deleteAccount": "Radera konto",
   "privacy": "Integritet",
   "privacyS": "Så hanterar vi din e-post.",
-  "obWel": "Välkommen till Hear Me Out",
-  "obLang": "Välj språk. Du kan byta senare i inställningarna.",
+  "welcome": {
+    "title": "Välkommen till Hear Me Out",
+    "place": "Bromma",
+    "text": "Här kan du som är 13 till 17 år dela dina idéer om vad du vill göra och se i Bromma.",
+    "start": "Kör igång"
+  },
+  "obWel": "Välj språk",
+  "obLang": "Du kan byta när du vill i inställningarna.",
   "obNext": "Nästa",
   "obPrev": "Tillbaka",
   "obSkip": "Hoppa över",
@@ -481,6 +487,10 @@
       "top": "Månadens topp 5",
       "events": "Events",
       "stats": "Statistik"
+    },
+    "settings": {
+      "label": "Inställningar",
+      "dark": "Mörkt läge"
     },
     "signOut": "Logga ut",
     "roles": {

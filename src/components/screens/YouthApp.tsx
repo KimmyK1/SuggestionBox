@@ -12,7 +12,6 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { TabPane } from "@/components/motion/Appear";
 import { celebrate, installCelebrations } from "@/components/motion/celebrate";
 import { useSharedSession, writeHiddenCookie } from "@/components/youth/useSharedSession";
-import { storageKeys } from "@/config/app";
 import { useOnboarded, useTourSeen } from "@/components/youth/stores";
 import { Tour } from "@/components/youth/Tour";
 import { useSheetLayer } from "@/components/youth/useSheetLayer";
@@ -26,6 +25,9 @@ import {
   type YouthContextValue,
 } from "@/components/youth/YouthContext";
 import { Onboarding } from "./Onboarding";
+import { WelcomeCard } from "./WelcomeCard";
+import { onboardingStep } from "@/components/youth/onboardingFlow";
+import { sharedEndForgets } from "@/lib/sharedDevice";
 import { SettingsSheet } from "./SettingsSheet";
 import { VoteScreen } from "./VoteScreen";
 import { QuestionsScreen } from "./QuestionsScreen";
@@ -96,6 +98,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const [onboarded, setOnboarded] = useOnboarded();
   const [tourSeen, setTourSeen] = useTourSeen();
   const [replay, setReplay] = useState(false);
+  /* The welcome card was passed for this run of the onboarding (not saved: it shows again whenever the onboarding starts). */
+  const [welcomed, setWelcomed] = useState(false);
   const [viewer, setViewer] = useState<Viewer>(initialViewer);
   /* New idea draft: kept when the sheet closes or sign-in comes in between, cleared once posted (brief 5.5). */
   const [draft, setDraft] = useState<IdeaDraft>(emptyDraft);
@@ -129,6 +133,7 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   const { show: showSheet, hide: hideSheet, ref: baseRef } = base;
   const { show: showTop, hide: hideTop, ref: topRef } = top;
 
+  /* The welcome card and language step of a first visit can cover an open sheet; Escape leaves it alone then. */
   const showOnboarding = !onboarded;
   const viewerRef = useRef(viewer);
   /* finishSignIn, for closeTop (defined before it). */
@@ -288,14 +293,15 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   /*
    * Ends a shared-device sign-in (plan U4): Logga ut, inactivity or the app hidden too long. The device forgets
    * everything personal from the visit: the server session, skipped cards, and (by loading the app again) the
-   * unsent idea draft, answers and votes shown, Mina idéer and the masked email. Language, theme, onboarding and
-   * the shared-device setting stay. The app opens on Swipa with "Du är utloggad.".
+   * unsent idea draft, answers and votes shown, Mina idéer and the masked email. The onboarding starts again for the
+   * next person (welcome card, language step, guide). Language, theme and the shared-device setting stay. The app
+   * opens on Swipa with "Du är utloggad.".
    */
   const endShared = useCallback(() => {
     // If the sign-out request fails (no network), the next request ends the session in the proxy.
     writeHiddenCookie(1);
     try {
-      localStorage.removeItem(storageKeys.skips);
+      for (const key of sharedEndForgets) localStorage.removeItem(key);
       sessionStorage.setItem(SIGNED_OUT_FLAG, "1");
     } catch {
       // Blocked storage: nothing was saved there either.
@@ -538,7 +544,10 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
 
   const replayOnboarding = useCallback(() => {
     hideSheet();
-    window.setTimeout(() => setReplay(true), 250);
+    window.setTimeout(() => {
+      setWelcomed(false);
+      setReplay(true);
+    }, 250);
   }, [hideSheet]);
   const tourDone = useCallback(() => {
     setTourSeen();
@@ -585,10 +594,12 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
 
   const sheet = base.state;
   const topSheet = top.state;
-  /* The guided tour (phase 15) follows the language step once, or when started again from Settings. It waits until
-     no sheet is open, so a shared idea link opened on a first visit is read first. */
-  const showTour = onboarded && (!tourSeen || replay) && !sheet && !topSheet;
-  const covered = Boolean(sheet || topSheet) || showOnboarding || showTour;
+  /* The welcome card, then the language step (first visit) and the guided tour (phase 15, also started again from
+     Settings). See youth/onboardingFlow.ts. */
+  const step = onboardingStep({ onboarded, tourSeen, replay, welcomed, sheetOpen: Boolean(sheet || topSheet) });
+  const showWelcome = step === "welcome";
+  const showTour = step === "tour";
+  const covered = Boolean(sheet || topSheet) || step !== null;
   /* The tour starts on Swipa, where its first step (the deck) is. */
   const tourStarted = useRef(false);
   useEffect(() => {
@@ -758,7 +769,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
                 </div>
               </Sheet>
             )}
-            {showOnboarding && <Onboarding onDone={() => setOnboarded(true)} />}
+            {showWelcome && <WelcomeCard onDone={() => setWelcomed(true)} />}
+            {step === "language" && <Onboarding onDone={() => setOnboarded(true)} />}
             {showTour && <Tour rootRef={rootRef} onDone={tourDone} />}
             {children}
           </div>
