@@ -224,7 +224,7 @@ function EventSection({
                               <span>{t("mod.events.ideaGone")}</span>
                             )}
                             {(statuses as readonly string[]).includes(e.idea.status) && (
-                              <Tag tone={statusTone[e.idea.status as Status]}>{t(`status.${e.idea.status as Status}`)}</Tag>
+                              <Tag tone={statusTone[e.idea.status as Status]}>{e.idea.status === "under_review" ? t("statusModerator.under_review") : t(`status.${e.idea.status as Status}`)}</Tag>
                             )}
                           </>
                         ) : (
@@ -364,7 +364,7 @@ function EventForm({
               <option value="">{t("mod.events.form.ideaNone")}</option>
               {data.ideas.map((i) => (
                 <option key={i.id} value={i.id}>
-                  {`${i.title} (${t(`status.${i.status as Status}`)})`}
+                  {`${i.title} (${i.status === "under_review" ? t("statusModerator.under_review") : t(`status.${i.status as Status}`)})`}
                 </option>
               ))}
             </select>

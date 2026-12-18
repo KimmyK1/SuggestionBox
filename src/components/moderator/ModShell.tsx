@@ -44,7 +44,8 @@ function QueueBadge({ total, current }: { total: number | Promise<number>; curre
     <span
       className={cn(
         "min-w-6 rounded-full px-1.5 text-center text-[12px] leading-[20px] font-bold",
-        current ? "bg-white/20 text-on-primary" : "bg-amber text-on-amber",
+        /* 10% white: 20% fell to 4.12:1 under white text on the Opal light primary (phase 18). */
+        current ? "bg-white/10 text-on-primary" : "bg-amber text-on-amber",
       )}
     >
       {n}

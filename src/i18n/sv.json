@@ -79,9 +79,9 @@
   "descLabel": "Om idén (valfritt)",
   "ph": "Skriv som du skulle skriva till en kompis",
   "cat": "Kategori",
-  "help": "Vill du hjälpa till att göra det av?",
-  "just": "Bara idén",
-  "count": "Jag vill hjälpa till att planera",
+  "help": "Vill du hjälpa till att planera?",
+  "just": "Nej tack",
+  "count": "Ja, gärna",
   "privacyLine": "Din e-post visas aldrig för andra. Idéer som bryter mot reglerna tas bort av personalen.",
   "post": "Posta",
   "err": "Skriv en rubrik och välj en kategori.",
@@ -90,8 +90,8 @@
   "gGo": "Ge mig idéer",
   "gNew": "Nya förslag",
   "use": "Använd",
-  "published": "Din idé är publicerad",
-  "heldConfirm": "Din idé visas när personalen har tittat på den",
+  "published": "Din idé är postad!",
+  "heldConfirm": "Personalen kollar din idé först, sen syns den",
   "placeLabel": "Plats (valfritt)",
   "posting": "Postar…",
   "publishedNote": "Den finns nu i Swipa och samlar röster.",
@@ -243,7 +243,7 @@
   },
   "status": {
     "new": "Samlar röster",
-    "under_review": "Under granskning",
+    "under_review": "Personalen kollar",
     "sent_to_council": "Skickad till ungdomsrådet",
     "accepted": "Antagen",
     "planned": "Planerad",
@@ -251,7 +251,8 @@
     "not_now": "Inte just nu"
   },
   "statusModerator": {
-    "new": "Ny"
+    "new": "Ny",
+    "under_review": "Under granskning"
   },
   "merged": "Den här idén har slagits ihop med en liknande idé.",
   "removedIdea": "Den här idén har tagits bort.",
@@ -268,8 +269,8 @@
     "intro": "Du loggar in med din e-post så att varje person bara kan rösta en gång och så att vi kan hålla appen trygg.",
     "points": [
       "Din e-post visas aldrig för andra ungdomar och aldrig bredvid dina idéer eller röster.",
-      "Personalen på fritidsgården som modererar ser inte din e-postadress.",
-      "Vi använder den bara för att logga in dig, för att säga till innan ett konto som inte används raderas och, om du själv vill, för att skicka uppdateringar.",
+      "Personalen på fritidsgården som kollar idéerna ser inte din e-postadress.",
+      "Vi använder den bara till tre saker: att logga in dig, att säga till innan ett oanvänt konto raderas och att skicka uppdateringar om du själv vill.",
       "Personalen läser nya idéer och tar bort sådant som bryter mot reglerna, till exempel namn, telefonnummer, hot eller elaka saker.",
       "Loggar du inte in på 12 månader raderas ditt konto automatiskt. Du får ett mejl 14 dagar innan.",
       "Du kan radera ditt konto när du vill under Inställningar."
@@ -292,12 +293,12 @@
     "primitives": "Komponenter",
     "icons": "Ikoner",
     "contrast": "Kontrast",
-    "contrastSub": "Före och efter, godkänt i fas 1 (Q20 b). Fyra mörka kategorifyllnader justerades i stället för texten (alternativ B).",
+    "contrastSub": "Före: designens första värden. Efter: palett C (Opal), fas 18. Fyra kategorirader visar den nya fyllnaden i stället för ny text.",
     "before": "Före",
     "after": "Efter",
     "ratio": "Kvot",
     "needs": "Krav",
-    "politikerDark": "Politiker i mörkt läge (vald: #7B8FD9)",
+    "politikerDark": "Politiker i mörkt läge (vald: #9FB0E8)",
     "light": "Ljust",
     "darkMode": "Mörkt",
     "toggleTheme": "Byt tema",
@@ -382,7 +383,7 @@
   "mineEmpty": "Din första idé hamnar här, så att du kan följa vad som händer med den.",
   "auth": {
     "title": "Logga in",
-    "intro": "Med ett konto kan du rösta, posta idéer, svara på frågor och säga om du kommer. Vi skickar en kod till din e-post, du behöver inget lösenord.",
+    "intro": "Logga in för att rösta, posta idéer, svara på frågor och säga om du kommer. Du får en kod på mejlen, inget lösenord behövs.",
     "emailLabel": "Din e-post",
     "emailPh": "namn@exempel.se",
     "sendCode": "Skicka kod",
@@ -442,8 +443,8 @@
     "intro": "Du loggar in med din e-post så att varje person bara kan rösta en gång och så att vi kan hålla appen trygg.",
     "points": [
       "Din e-post visas aldrig för andra ungdomar och aldrig bredvid dina idéer eller röster.",
-      "Personalen på fritidsgården som modererar ser inte din e-postadress.",
-      "Vi använder den bara för att logga in dig, för att säga till innan ett konto som inte används raderas och, om du själv vill, för att skicka uppdateringar.",
+      "Personalen på fritidsgården som kollar idéerna ser inte din e-postadress.",
+      "Vi använder den bara till tre saker: att logga in dig, att säga till innan ett oanvänt konto raderas och att skicka uppdateringar om du själv vill.",
       "Personalen läser nya idéer och tar bort sådant som bryter mot reglerna, till exempel namn, telefonnummer, hot eller elaka saker.",
       "Loggar du inte in på 12 månader raderas ditt konto automatiskt. Du får ett mejl 14 dagar innan.",
       "Du kan radera ditt konto när du vill under Inställningar."
@@ -453,7 +454,7 @@
   "report": {
     "button": "Anmäl idén",
     "title": "Anmäl idén",
-    "body": "Bryter idén mot reglerna? Då tittar personalen på den. Den som skrev idén får inte veta vem som anmälde.",
+    "body": "Bryter idén mot reglerna? Säg till, så kollar personalen. Den som skrev den får aldrig veta att det var du.",
     "reasonLabel": "Varför? (valfritt)",
     "reasons": {
       "personal_details": "Den innehåller personliga uppgifter",

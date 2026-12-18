@@ -79,9 +79,9 @@
   "descLabel": "About the idea (optional)",
   "ph": "Write it like you'd text a friend",
   "cat": "Category",
-  "help": "Want to help make it happen?",
-  "just": "Just the idea",
-  "count": "I want to help plan it",
+  "help": "Want to help plan it?",
+  "just": "No thanks",
+  "count": "Yes, I'm in",
   "privacyLine": "Your email is never shown to others. Staff remove ideas that break the rules.",
   "post": "Post",
   "err": "Write a title and pick a category.",
@@ -90,8 +90,8 @@
   "gGo": "Give me ideas",
   "gNew": "New suggestions",
   "use": "Use",
-  "published": "Your idea is published",
-  "heldConfirm": "Your idea will show once the staff have looked at it",
+  "published": "Your idea is posted!",
+  "heldConfirm": "Staff check your idea first, then it shows up",
   "placeLabel": "Place (optional)",
   "posting": "Posting…",
   "publishedNote": "It is now in Swipe and collecting votes.",
@@ -243,7 +243,7 @@
   },
   "status": {
     "new": "Collecting votes",
-    "under_review": "Under review",
+    "under_review": "Staff are checking",
     "sent_to_council": "Sent to the youth council",
     "accepted": "Accepted",
     "planned": "Planned",
@@ -251,7 +251,8 @@
     "not_now": "Not right now"
   },
   "statusModerator": {
-    "new": "New"
+    "new": "New",
+    "under_review": "Under review"
   },
   "merged": "This idea was merged with a similar idea.",
   "removedIdea": "This idea has been removed.",
@@ -268,8 +269,8 @@
     "intro": "You sign in with your email so each person can only vote once and so we can keep the app safe.",
     "points": [
       "Your email is never shown to other young people and never next to your ideas or votes.",
-      "The youth centre staff who moderate cannot see your email address.",
-      "We only use it to sign you in, to tell you before an unused account is deleted and, if you want, to send you updates.",
+      "The youth centre staff who check the ideas can't see your email address.",
+      "We only use it for three things: to sign you in, to tell you before an unused account is deleted and to send you updates if you want them.",
       "Staff read new ideas and remove anything that breaks the rules, for example names, phone numbers, threats or mean content.",
       "If you do not sign in for 12 months, your account is deleted automatically. You get an email 14 days before.",
       "You can delete your account at any time in Settings."
@@ -292,12 +293,12 @@
     "primitives": "Components",
     "icons": "Icons",
     "contrast": "Contrast",
-    "contrastSub": "Before and after, approved in phase 1 (Q20 b). Four dark category fills were adjusted instead of the text (option B).",
+    "contrastSub": "Before: the first design values. After: palette C (Opal), phase 18. Four category rows show the new fill instead of new text.",
     "before": "Before",
     "after": "After",
     "ratio": "Ratio",
     "needs": "Needs",
-    "politikerDark": "Politicians in dark mode (chosen: #7B8FD9)",
+    "politikerDark": "Politicians in dark mode (chosen: #9FB0E8)",
     "light": "Light",
     "darkMode": "Dark",
     "toggleTheme": "Switch theme",
@@ -382,7 +383,7 @@
   "mineEmpty": "Your first idea shows up here, so you can follow what happens to it.",
   "auth": {
     "title": "Sign in",
-    "intro": "With an account you can vote, post ideas, answer questions and say if you are coming. We send a code to your email, no password needed.",
+    "intro": "Sign in to vote, post ideas, answer questions and say if you're coming. We email you a code, no password needed.",
     "emailLabel": "Your email",
     "emailPh": "name@example.com",
     "sendCode": "Send code",
@@ -442,8 +443,8 @@
     "intro": "You sign in with your email so each person can only vote once and so we can keep the app safe.",
     "points": [
       "Your email is never shown to other young people and never next to your ideas or votes.",
-      "The youth centre staff who moderate cannot see your email address.",
-      "We only use it to sign you in, to tell you before an unused account is deleted and, if you want, to send you updates.",
+      "The youth centre staff who check the ideas can't see your email address.",
+      "We only use it for three things: to sign you in, to tell you before an unused account is deleted and to send you updates if you want them.",
       "Staff read new ideas and remove anything that breaks the rules, for example names, phone numbers, threats or mean content.",
       "If you do not sign in for 12 months, your account is deleted automatically. You get an email 14 days before.",
       "You can delete your account at any time in Settings."
@@ -453,7 +454,7 @@
   "report": {
     "button": "Report this idea",
     "title": "Report this idea",
-    "body": "Does the idea break the rules? Then the staff will look at it. The person who wrote it never finds out who reported it.",
+    "body": "Does the idea break the rules? Tell us and staff will check it. Whoever wrote it never finds out it was you.",
     "reasonLabel": "Why? (optional)",
     "reasons": {
       "personal_details": "It contains personal details",

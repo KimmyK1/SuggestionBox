@@ -231,13 +231,16 @@ export function SheetBack({ onClose, action }: { onClose: () => void; action?: R
 }
 
 /* Sheet top with grab handle, title and close button (.sh with .shead). */
-export function SheetTitle({ title, onClose }: { title: string; onClose: () => void }) {
+export function SheetTitle({ title, onClose, icon }: { title: string; onClose: () => void; icon?: IconName }) {
   const { t } = useI18n();
   return (
     <div className="flex-none px-5 pt-2.5 pb-1.5">
       <GrabHandle />
       <div className="flex items-center justify-between gap-2.5">
-        <h2 className="text-sheet-title">{title}</h2>
+        <h2 className={cn("text-sheet-title", icon && "flex items-center gap-3")}>
+          {icon && <TitleTile icon={icon} />}
+          {title}
+        </h2>
         <CloseButton onClick={onClose} label={t("close")} />
       </div>
     </div>
@@ -283,10 +286,22 @@ export function SampleTag({ isSeed, onColour, className }: { isSeed: boolean; on
 }
 
 /* Page title and subtitle on the Frågor, Events and Mina idéer tabs (h1.t, .sub). */
-export function PageTitle({ title, sub }: { title: string; sub: string }) {
+/* The mint tile before a page or sheet title (phase 18, plan Z3 point 5). Decorative. */
+function TitleTile({ icon }: { icon: IconName }) {
+  return (
+    <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-mint text-mint-text">
+      <Icon name={icon} size={21} />
+    </span>
+  );
+}
+
+export function PageTitle({ title, sub, icon }: { title: string; sub: string; icon?: IconName }) {
   return (
     <>
-      <h1 className="mt-1 mb-1 text-page-title">{title}</h1>
+      <h1 className={cn("mt-1 mb-1 text-page-title", icon && "flex items-center gap-3")}>
+        {icon && <TitleTile icon={icon} />}
+        {title}
+      </h1>
       <p className="mb-[18px] text-[14px] text-muted">{sub}</p>
     </>
   );

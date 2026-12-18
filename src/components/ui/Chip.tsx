@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
+import { Icon, type IconName } from "./Icon";
 import { cn } from "./cn";
 
 type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -9,10 +10,12 @@ type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   textColor?: string;
   /** Text colour on the full colour when the chip is chosen. Defaults to white. */
   onTextColor?: string;
+  /** Icon before the text (phase 18), in the text colour, also when chosen. */
+  icon?: IconName;
 };
 
 /** Selectable pill (.chip). */
-export function Chip({ on, color, textColor, onTextColor, className, style, type = "button", ...rest }: ChipProps) {
+export function Chip({ on, color, textColor, onTextColor, icon, className, style, type = "button", children, ...rest }: ChipProps) {
   const tinted = Boolean(color);
   return (
     <button
@@ -29,9 +32,13 @@ export function Chip({ on, color, textColor, onTextColor, className, style, type
           : on
             ? "border-primary bg-primary text-on-primary"
             : "border-line bg-surface text-ink",
+        icon && "inline-flex items-center gap-1.5",
         className,
       )}
       {...rest}
-    />
+    >
+      {icon && <Icon name={icon} size={15} className="flex-none" />}
+      {children}
+    </button>
   );
 }

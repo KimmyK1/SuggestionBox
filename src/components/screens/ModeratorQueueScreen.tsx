@@ -180,7 +180,7 @@ export function ModeratorQueueScreen({
                           {t(`categories.${idea.category}` as Parameters<typeof t>[0])}
                         </span>
                         {place && <span>· {place}</span>}
-                        <span>· {idea.status === "new" ? t("statusModerator.new") : t(`status.${idea.status}` as Parameters<typeof t>[0])}</span>
+                        <span>· {idea.status === "new" || idea.status === "under_review" ? t(`statusModerator.${idea.status}`) : t(`status.${idea.status}` as Parameters<typeof t>[0])}</span>
                         {idea.visibility === "public" && (
                           <a href={`/i/${idea.shortId}`} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
                             · {t("mod.queue.open")}

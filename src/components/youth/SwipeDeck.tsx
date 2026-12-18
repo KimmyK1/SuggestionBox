@@ -533,7 +533,8 @@ function DeckCard({ item, under, rise, motion, innerRef, onAnswer, ...pointer }:
         {...pointer}
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-white/[0.28] px-2.5 py-[5px] text-[12px] leading-normal font-bold whitespace-nowrap text-q-label">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.28] px-2.5 py-[5px] text-[12px] leading-normal font-bold whitespace-nowrap text-q-label">
+            <Icon name="users-round" size={14} className="flex-none" />
             {label}
           </span>
           <SampleTag isSeed={q.isSeed} onColour />
@@ -564,8 +565,15 @@ function DeckCard({ item, under, rise, motion, innerRef, onAnswer, ...pointer }:
       className={`${cls} border-transparent text-white`}
       {...pointer}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Tag tone="category" onColour>
+      {/* Category badge (phase 18, plan Z5): decorative, the category tag carries the name. */}
+      <span
+        aria-hidden="true"
+        className="absolute top-[18px] right-[18px] grid h-[54px] w-[54px] place-items-center rounded-full bg-glass-tag text-white"
+      >
+        <Icon name={cat.icon} size={27} stroke={1.9} />
+      </span>
+      <div className="flex flex-wrap items-center gap-1.5 pr-16">
+        <Tag tone="category" onColour icon={cat.icon} iconSize={14}>
           {t(`categories.${idea.category}`)}
         </Tag>
         {place && (

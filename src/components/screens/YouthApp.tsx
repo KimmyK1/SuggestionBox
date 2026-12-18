@@ -684,8 +684,8 @@ export function YouthApp({ data, viewer: initialViewer, children }: { data: Yout
   return (
     <YouthContext.Provider value={value}>
       <MotionProvider>
-        <div className="flex min-h-dvh justify-center bg-page">
-          <div ref={rootRef} className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg text-ink">
+        <div data-app="youth" className="flex min-h-dvh justify-center bg-page">
+          <div ref={rootRef} data-app-frame className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg text-ink">
             <div inert={covered} className="contents">
               <AppHeader onSettings={value.openSettings} onSharedSignOut={viewer.shared && viewer.signedIn ? signOut : undefined} />
               <main ref={mainRef} className="no-scrollbar flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 pt-4 pb-5">

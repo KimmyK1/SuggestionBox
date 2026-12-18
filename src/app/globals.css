@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Design tokens for Hear Me Out (Version A, colourful palette).
+  Design tokens for Hear Me Out (palette C, Opal, phase 18).
   Light values live in @theme. Dark values swap the same variables
   under :root[data-theme="dark"], so components never hardcode dark colours.
   The default Tailwind palette is cleared so only these colours exist.
@@ -10,157 +10,165 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme static {
+  /* Palette C (Opal), phase 18. Checked for WCAG AA, see plan Z6. */
   --color-*: initial;
   --color-white: #ffffff;
 
   /* Surfaces */
-  --color-page: #dce8e0;
-  --color-bg: #eaf3ee;
+  --color-page: #eaf1ed;
+  --color-bg: #f1f6f3;
   --color-surface: #ffffff;
   --color-sheet: #fbfdfc;
-  --color-soft: #f3f8f5;
-  --color-option-on: #f3f8f5;
+  --color-soft: #f2f7f4;
+  --color-option-on: #eef7f2;
   --color-group: #f5faf7;
   --color-input: #fafcfb;
-  --color-gen: #eef6f1;
-  --color-gen-line: #cfe3d6;
+  --color-gen: #edf7f2;
+  --color-gen-line: #cde9db;
   --color-mx: #ffffff;
 
   /* Lines */
-  --color-line: #d6e4db;
-  --color-line-hover: #c4d5ca;
-  --color-line-strong: #d6e4db;
+  --color-line: #d9e6df;
+  --color-line-hover: #c6d7ce;
+  --color-line-strong: #d3e2da;
 
   /* Header and navigation */
-  --color-header: #d9ede1;
-  --color-header-line: #c8e0d1;
-  --color-header-btn: rgba(255, 255, 255, 0.7);
-  --color-header-btn-line: #bfd9c8;
-  --color-header-btn-ink: #17402e;
-  --color-wordmark: #17402e;
-  /* Text colours marked "contrast" were adjusted from the design to pass WCAG AA (Q20 b, approved). */
-  --color-wordmark-sub: #3c7355; /* contrast, design #3f7a5a */
+  --color-header: #e6f1eb;
+  --color-header-line: #d3e4da;
+  --color-header-btn: rgba(255, 255, 255, 0.75);
+  --color-header-btn-line: #cfe2d7;
+  --color-header-btn-ink: #123326;
+  --color-wordmark: #123326;
+  --color-wordmark-sub: #2f7356;
   --color-nav: #ffffff;
-  --color-nav-off: #697970; /* contrast, design #8a9a91 */
+  --color-nav-off: #66766e;
 
   /* Controls */
-  --color-seg-track: #d6e7dc;
-  --color-seg-off: #57685f; /* contrast, design uses muted #5f7268 */
+  --color-seg-track: #ddebe3;
+  --color-seg-off: #55665e;
   --color-toggle-track: #eef3ef;
   --color-toggle-on: #ffffff;
   --color-switch-off: #c3d3c9;
-  --color-radio: #b8c7be;
+  --color-radio: #b5c6bc;
 
   /* Text */
-  --color-ink: #132a20;
-  --color-muted: #5f7268;
-  --color-body: #2b4236;
-  --color-placeholder: #5f7268;
+  --color-ink: #10241b;
+  --color-muted: #58695f;
+  --color-body: #26392f;
+  --color-placeholder: #5e6f66;
 
   /* Primary (pine) */
-  --color-primary: #17402e;
-  --color-primary-hover: #21573f;
+  --color-primary: #1f6b4c;
+  --color-primary-hover: #26805b;
   --color-on-primary: #ffffff;
-  --color-mint: #e4f0e8;
-  --color-mint-text: #17402e;
-  --color-success-soft: #e1f1e7;
-  --color-success-line: #c6e2d0;
+  --color-mint: #ddf3e8;
+  --color-mint-text: #17533a;
+  --color-success-soft: #e1f3e9;
+  --color-success-line: #c3e6d3;
 
   /* Amber (votes, highlights) */
-  --color-amber: #e37a26;
-  --color-amber-soft: #fcebdb;
-  --color-amber-text: #9b4c0e;
+  --color-amber: #d98b4a;
+  --color-amber-soft: #fbebdc;
+  --color-amber-text: #8e4a14;
   /* Tags on a white chip over coloured cards: same in both themes (dark design bug fixed, see token page). */
-  --color-amber-on-white: #9b4c0e;
-  /* Text on amber fills (nav badge, amber date badge). Design had white. contrast */
-  --color-on-amber: #2a1503;
+  --color-amber-on-white: #8e4a14;
+  /* Text on amber fills (nav badge, amber date badge). */
+  --color-on-amber: #2a1606;
   --color-ink-on-white: #132a20;
-  --color-cycle-text: #8a4710;
-  --color-cycle-bold: #6b3300;
+  --color-cycle-text: #874511;
+  --color-cycle-bold: #633000;
 
   /* Question card (Ungdomsrådet undrar) */
-  --color-q-bg: #e37a26;
-  --color-q-text: #2a1503;
-  --color-q-label: #4c2400; /* contrast, design #6b3300 */
-  --color-q-body: #472706; /* contrast, design #5a3108 */
+  --color-q-bg: #f2c79e;
+  --color-q-text: #2a1708;
+  --color-q-label: #4a2a10;
+  --color-q-body: #3f240c;
 
   /* Indigo (youth council) */
-  --color-indigo: #3b54d4;
+  --color-indigo: #4457c0;
   --color-indigo-soft: #eceffc;
-  --color-indigo-line: #d3daf7;
-  --color-indigo-tag: #3b54d4;
+  --color-indigo-line: #d5dcf7;
+  --color-indigo-tag: #4457c0;
   --color-indigo-on-white: #3b54d4;
-  --color-reply-text: #22306f;
-  --color-cut: #aeb9ee;
+  --color-reply-text: #24326f;
+  --color-cut: #b3bdee;
 
   /* Red and swipe */
-  --color-red: #c2412d;
-  --color-swipe-skip: #b9442f;
-  --color-swipe-yes: #1f8a5b;
+  --color-red: #b8432f;
+  --color-swipe-skip: #b8432f;
+  --color-swipe-yes: #1f7a55;
 
   /* Bars, tags, misc */
   --color-bar-track: #edf2ee;
   --color-result-bar: #b9ccbf;
-  --color-tag-neutral: #eef1ef;
+  --color-tag-neutral: #edf2ef;
   --color-grab: #d3ddd6;
-  --color-step-todo: #e4ece6;
-  --color-step-todo-text: #65796e; /* contrast, design #9aaaa1 */
-  --color-toast: #132a20;
+  --color-step-todo: #e2ebe6;
+  --color-step-todo-text: #62756b;
+  --color-toast: #10241b;
   --color-on-toast: #ffffff;
   --color-scrim: rgba(15, 31, 23, 0.32);
   --color-scrim-ob: rgba(15, 31, 23, 0.42);
   --color-scrim-tour: rgba(15, 31, 23, 0.55);
 
   /* Categories */
-  --color-cat-sport: #1e6b47;
-  --color-cat-kultur: #6a3a8a;
-  --color-cat-konst: #a8326e; /* phase 14 */
-  --color-cat-musik: #b0283f; /* phase 14 */
-  --color-cat-ute: #2b7363;
-  --color-cat-tech: #24345e;
-  --color-cat-social: #c24e28;
-  --color-cat-halsa: #0e6f85; /* phase 14 */
-  --color-cat-transport: #1d5c9e;
-  --color-cat-skola: #8a6812;
-  --color-cat-annat: #454b54;
+  --color-cat-sport: #2d6b47;
+  --color-cat-kultur: #71438c;
+  --color-cat-konst: #8a4069;
+  --color-cat-musik: #933d4b;
+  --color-cat-ute: #46683a;
+  --color-cat-tech: #3c4a86;
+  --color-cat-social: #924f33;
+  --color-cat-halsa: #1f6676;
+  --color-cat-transport: #28628a;
+  --color-cat-skola: #6e5822;
+  --color-cat-annat: #4f555e;
   /* Category text on tints (chips, rank badges). Same as the fill unless adjusted. */
-  --color-cat-sport-text: #1e6b47;
-  --color-cat-kultur-text: #6a3a8a;
-  --color-cat-konst-text: #a8326e;
-  --color-cat-musik-text: #b0283f;
-  --color-cat-ute-text: #2b7363;
-  --color-cat-tech-text: #24345e;
-  --color-cat-social-text: #b14725; /* contrast, design #c24e28 */
-  --color-cat-halsa-text: #0e6f85;
-  --color-cat-transport-text: #1d5c9e;
-  --color-cat-skola-text: #856511; /* contrast, design #8a6812 */
-  --color-cat-annat-text: #454b54;
+  --color-cat-sport-text: #2d6b47;
+  --color-cat-kultur-text: #71438c;
+  --color-cat-konst-text: #8a4069;
+  --color-cat-musik-text: #933d4b;
+  --color-cat-ute-text: #46683a;
+  --color-cat-tech-text: #3c4a86;
+  --color-cat-social-text: #924f33;
+  --color-cat-halsa-text: #1f6676;
+  --color-cat-transport-text: #28628a;
+  --color-cat-skola-text: #6e5822;
+  --color-cat-annat-text: #4f555e;
 
   /* Question sources (ungdomsrådet indigo, politiker navy: decision Q6) */
-  --color-src-kom: #17402e;
-  --color-src-fg: #e37a26;
-  --color-src-pol: #24345e;
-  --color-src-council: #3b54d4;
-  --color-src-kom-text: #17402e;
-  --color-src-fg-text: #ae5a16; /* contrast, design #e37a26 */
-  --color-src-pol-text: #24345e;
-  --color-src-council-text: #3b54d4;
-  /* Text on the full source colour (a chosen source chip in the post form, phase 17). White fails on amber. contrast */
+  --color-src-kom: #1f6b4c;
+  --color-src-fg: #d98b4a;
+  --color-src-pol: #34477f;
+  --color-src-council: #4457c0;
+  --color-src-kom-text: #1f6b4c;
+  --color-src-fg-text: #9a5318;
+  --color-src-pol-text: #34477f;
+  --color-src-council-text: #4457c0;
+  /* Text on the full source colour (a chosen source chip in the post form, phase 17). White fails on amber. */
   --color-on-src-council: #ffffff;
   --color-on-src-kom: #ffffff;
   --color-on-src-fg: var(--color-on-amber);
   --color-on-src-pol: #ffffff;
+  /* Sender icons in SourceLine: 3:1 or more on the surface (the light fritidsgård fill is 2.7:1). */
+  --color-src-council-icon: #4457c0;
+  --color-src-kom-icon: #1f6b4c;
+  --color-src-fg-icon: #9a5318;
+  --color-src-pol-icon: #34477f;
+
+  /* Glass tag on a category colour (swipe card, idea hero): the same in both modes. */
+  --color-glass-tag: rgba(0, 0, 0, 0.22);
 
   /* Event date badges (rotate) */
-  --color-ev-0: #3b54d4;
-  --color-ev-1: #e37a26;
-  --color-ev-2: #24345e;
+  --color-ev-0: #4457c0;
+  --color-ev-1: #e8ae7a;
+  --color-ev-2: #34477f;
   --color-ev-0-text: #ffffff;
-  --color-ev-1-text: var(--color-on-amber); /* contrast, design white */
+  --color-ev-1-text: #2a1606;
   --color-ev-2-text: #ffffff;
   /* Month line under the day: 80% white as designed, full strength on amber (80% would fail). */
   --color-ev-0-month: rgba(255, 255, 255, 0.8);
-  --color-ev-1-month: var(--color-on-amber);
+  --color-ev-1-month: #2a1606;
   --color-ev-2-month: rgba(255, 255, 255, 0.8);
 
   /* Fonts */
@@ -310,112 +318,125 @@
   --ease-switch: cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-/* Dark surfaces moved from green to green-black (owner, phase 13); category and accent colours are unchanged. */
 :root[data-theme="dark"] {
-  --color-page: #0a0d0c;
-  --color-bg: #0c100e;
-  --color-surface: #151a18;
-  --color-sheet: #171d1a;
-  --color-soft: #191f1c;
-  --color-option-on: #1d2622;
-  --color-group: #121715;
-  --color-input: #111614;
-  --color-gen: #121715;
-  --color-gen-line: rgba(255, 255, 255, 0.09);
-  --color-mx: #151a18;
+  /* Palette C (Opal), phase 18. Checked for WCAG AA, see plan Z6. */
+  --color-page: #050706;
+  --color-bg: #060908;
+  --color-surface: #101614;
+  --color-sheet: #121917;
+  --color-soft: #151d1a;
+  --color-option-on: #1a2420;
+  --color-group: #0c1210;
+  --color-input: #0c1210;
+  --color-gen: #0c1210;
+  --color-gen-line: rgba(168, 230, 200, 0.10);
+  --color-mx: #101614;
 
-  --color-line: rgba(255, 255, 255, 0.09);
-  --color-line-hover: rgba(255, 255, 255, 0.18);
-  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-line: rgba(200, 235, 220, 0.08);
+  --color-line-hover: rgba(200, 235, 220, 0.16);
+  --color-line-strong: rgba(200, 235, 220, 0.12);
 
-  --color-header: #0f1412;
-  --color-header-line: rgba(255, 255, 255, 0.09);
-  --color-header-btn: rgba(255, 255, 255, 0.05);
-  --color-header-btn-line: rgba(255, 255, 255, 0.09);
-  --color-header-btn-ink: #e8ecea;
-  --color-wordmark: #e8ecea;
-  --color-wordmark-sub: #7fb89a;
-  --color-nav: #0f1412;
-  --color-nav-off: #838c87;
+  --color-header: #070a09;
+  --color-header-line: rgba(200, 235, 220, 0.07);
+  --color-header-btn: rgba(255, 255, 255, 0.06);
+  --color-header-btn-line: rgba(255, 255, 255, 0.10);
+  --color-header-btn-ink: #eaf2ee;
+  --color-wordmark: #eef4f1;
+  --color-wordmark-sub: #a8e6c8;
+  --color-nav: #0a0f0d;
+  --color-nav-off: #86918c;
 
-  --color-seg-track: #1a201d;
-  --color-seg-off: #9ba49f;
-  --color-toggle-track: #1a201d;
-  --color-toggle-on: #28302c;
-  --color-switch-off: #313a35;
-  --color-radio: rgba(255, 255, 255, 0.3);
+  --color-seg-track: #121916;
+  --color-seg-off: #9aa6a0;
+  --color-toggle-track: #121916;
+  --color-toggle-on: #23302a;
+  --color-switch-off: #2a3530;
+  --color-radio: rgba(200, 235, 220, 0.3);
 
-  --color-ink: #e8ecea;
-  --color-muted: #9ba49f;
-  --color-body: #cad2cd;
-  --color-placeholder: #737d78;
+  --color-ink: #eef4f1;
+  --color-muted: #9aa6a0;
+  --color-body: #c9d3ce;
+  --color-placeholder: #78837e;
 
-  --color-primary: #5dbe8c;
-  --color-primary-hover: #72cc9d;
-  --color-on-primary: #0c1a12;
-  --color-mint: #1b2721;
-  --color-mint-text: #86d6aa;
-  --color-success-soft: #141e19;
-  --color-success-line: rgba(93, 190, 140, 0.2);
+  --color-primary: #a8e6c8;
+  --color-primary-hover: #bdeed6;
+  --color-on-primary: #08241a;
+  --color-mint: #142620;
+  --color-mint-text: #a8e6c8;
+  --color-success-soft: #0f1d18;
+  --color-success-line: rgba(168, 230, 200, 0.2);
 
-  --color-amber: #f0913a;
-  --color-amber-soft: rgba(240, 145, 58, 0.16);
-  --color-amber-text: #f5b57a;
-  --color-cycle-text: #f5b57a;
-  --color-cycle-bold: #ffd2a6;
+  --color-amber: #f2be8a;
+  --color-amber-soft: rgba(242, 190, 138, 0.13);
+  --color-amber-text: #f4c99d;
+  --color-cycle-text: #f4c99d;
+  --color-cycle-bold: #ffe0c2;
 
-  --color-q-bg: #f0913a;
+  --color-q-bg: #f2c79e;
+  --color-q-text: #2a1708;
+  --color-q-label: #4a2a10;
+  --color-q-body: #3f240c;
 
-  --color-indigo: #8495f2;
-  --color-indigo-soft: rgba(132, 149, 242, 0.14);
-  --color-indigo-line: rgba(132, 149, 242, 0.25);
-  --color-indigo-tag: #aeb9f7;
+  --color-indigo: #a9b6f2;
+  --color-indigo-soft: rgba(169, 182, 242, 0.13);
+  --color-indigo-line: rgba(169, 182, 242, 0.24);
+  --color-indigo-tag: #c3ccf6;
   --color-indigo-on-white: #2f47c9;
-  --color-reply-text: #cdd4fa;
-  --color-cut: rgba(132, 149, 242, 0.35);
+  --color-reply-text: #d5dbfa;
+  --color-cut: rgba(169, 182, 242, 0.35);
 
-  --color-red: #e66f5a;
-  --color-on-amber: #0c1a12; /* contrast, design white */
+  --color-red: #ec8c7c;
+  --color-swipe-skip: #ec8c7c;
+  --color-swipe-yes: #a8e6c8;
+  --color-on-amber: #24160a;
 
-  --color-bar-track: rgba(255, 255, 255, 0.08);
-  --color-result-bar: #37423d;
-  --color-tag-neutral: rgba(255, 255, 255, 0.08);
-  --color-grab: rgba(255, 255, 255, 0.18);
-  --color-step-todo: rgba(255, 255, 255, 0.1);
-  --color-step-todo-text: #7c8e85; /* contrast, design #6f8178 */
-  --color-toast: #e8ecea;
-  --color-on-toast: #0c100e;
+  --color-bar-track: rgba(255, 255, 255, 0.07);
+  --color-result-bar: #2d3833;
+  --color-tag-neutral: rgba(255, 255, 255, 0.07);
+  --color-grab: rgba(255, 255, 255, 0.16);
+  --color-step-todo: rgba(255, 255, 255, 0.09);
+  --color-step-todo-text: #808c86;
+  --color-toast: #eef4f1;
+  --color-on-toast: #060908;
   --color-scrim: rgba(0, 0, 0, 0.55);
   --color-scrim-ob: rgba(0, 0, 0, 0.55);
   --color-scrim-tour: rgba(0, 0, 0, 0.74);
 
-  /* Four dark fills darkened slightly so white text passes (contrast, decision: option B). */
-  --color-cat-sport: #298659; /* design #2a8a5c */
-  --color-cat-kultur: #8752b0;
-  --color-cat-konst: #b8407e; /* phase 14, white text 5.2:1 */
-  --color-cat-musik: #c23a4f; /* phase 14, white text 5.2:1 */
-  --color-cat-ute: #2c8471; /* design #2f8c77 */
-  --color-cat-tech: #3e5596;
-  --color-cat-social: #c3552d; /* design #d2643c */
-  --color-cat-halsa: #1a7f96; /* phase 14, white text 4.7:1 */
-  --color-cat-transport: #2f74c0;
-  --color-cat-skola: #937119; /* design #a47e1c */
-  --color-cat-annat: #5c636e;
+  --color-cat-sport: #2d6b47;
+  --color-cat-kultur: #71438c;
+  --color-cat-konst: #8a4069;
+  --color-cat-musik: #933d4b;
+  --color-cat-ute: #46683a;
+  --color-cat-tech: #3c4a86;
+  --color-cat-social: #924f33;
+  --color-cat-halsa: #1f6676;
+  --color-cat-transport: #28628a;
+  --color-cat-skola: #6e5822;
+  --color-cat-annat: #4f555e;
 
-  --color-src-kom: #5dbe8c;
-  --color-src-fg: #f0913a;
-  --color-src-pol: #7b8fd9; /* decided Q6 */
-  --color-src-council: #8495f2;
-  /* The dark source colours are light, so text on them is dark (contrast, phase 17). */
-  --color-on-src-council: #0c1a12;
-  --color-on-src-kom: #0c1a12;
-  --color-on-src-fg: #0c1a12;
-  --color-on-src-pol: #0c1a12;
+  --color-src-kom: #a8e6c8;
+  --color-src-fg: #f2be8a;
+  --color-src-pol: #9fb0e8;
+  --color-src-council: #a9b6f2;
+  /* The dark source colours are light, so text on them is dark (phase 17). */
+  --color-on-src-council: #08241a;
+  --color-on-src-kom: #08241a;
+  --color-on-src-fg: #24160a;
+  --color-on-src-pol: #08241a;
+  --color-src-council-icon: #a9b6f2;
+  --color-src-kom-icon: #a8e6c8;
+  --color-src-fg-icon: #f2be8a;
+  --color-src-pol-icon: #9fb0e8;
 
-  --color-ev-0: #566bdf; /* contrast, design #5a6fe0 (owner, phase 1) */
-  --color-ev-0-month: #ffffff; /* contrast: 80% white would fail on this fill */
-  --color-ev-1: #e07f2e;
-  --color-ev-2: #3e5596;
+  --color-ev-0: #4d60c2;
+  --color-ev-1: #e8ae7a;
+  --color-ev-2: #3e5590;
+  --color-ev-0-text: #ffffff;
+  --color-ev-1-text: #24160a;
+  --color-ev-2-text: #ffffff;
+  --color-ev-0-month: #ffffff;
+  --color-ev-1-month: #24160a;
+  --color-ev-2-month: rgba(255, 255, 255, 0.85);
 
   --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
   --shadow-card-drag: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 36px -14px rgba(0, 0, 0, 0.6);
@@ -721,4 +742,24 @@
 :root[data-theme="dark"] .few-outline {
   fill-opacity: 0.18;
   stroke-width: 2px;
+}
+
+/* Glass look, dark mode and youth app only (palette C, Opal, plan Z4 point 5). A soft mint glow at the top of the page,
+   and a faint highlight on cards and sheets. The app frame lets the glow show through. Elements with their own shadow
+   (the deck cards and anything with a shadow utility) keep it and only get the highlight. */
+:root[data-theme="dark"] [data-app="youth"] {
+  background:
+    radial-gradient(130% 55% at 50% -8%, rgba(168, 230, 200, 0.1), transparent 62%),
+    var(--color-page);
+}
+:root[data-theme="dark"] [data-app="youth"] [data-app-frame] {
+  background-color: transparent;
+}
+:root[data-theme="dark"] [data-app="youth"] :is(.bg-surface, .bg-sheet, .rounded-qcard, .rounded-list) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 55%);
+}
+:root[data-theme="dark"]
+  [data-app="youth"]
+  :is(.bg-surface, .bg-sheet, .rounded-qcard, .rounded-list):not(.deck-card, [class*="shadow-"]) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }

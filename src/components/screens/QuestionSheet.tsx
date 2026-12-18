@@ -87,7 +87,7 @@ export function QuestionSheet({ question }: { question: Question }) {
       <SheetBody>
         <div className="tint-9 mb-[18px] rounded-qcard border p-4" style={{ "--cc": src.color } as CSSProperties}>
           <div className="flex items-center justify-between gap-2">
-            <SourceLine name={t(`sources.${q.source}`)} color={src.color} />
+            <SourceLine name={t(`sources.${q.source}`)} source={q.source} />
             <SampleTag isSeed={q.isSeed} />
           </div>
           <h2 className="mt-3 mb-1.5 text-qs-title tracking-[-0.015em] text-balance">{pick(q.title, locale)}</h2>

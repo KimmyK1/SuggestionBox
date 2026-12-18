@@ -33,8 +33,8 @@ export function VoteScreen() {
         onChange={(mode) => goTab("vote", mode)}
         className="mb-4"
         options={[
-          { value: "deck", label: t("swipe") },
-          { value: "board", label: t("board") },
+          { value: "deck", label: t("swipe"), icon: "layers" },
+          { value: "board", label: t("board"), icon: "trophy" },
         ]}
       />
       <TabPane tab={voteMode} order={modeOrder} className="flex flex-1 flex-col">

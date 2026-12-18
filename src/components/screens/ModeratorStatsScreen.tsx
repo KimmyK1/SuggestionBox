@@ -251,7 +251,7 @@ export function ModeratorStatsScreen({ data, basePath = moderatorPaths.stats }: 
 }
 
 function statusLabel(status: string, t: ReturnType<typeof useI18n>["t"]) {
-  if (status === "new") return t("statusModerator.new");
+  if (status === "new" || status === "under_review") return t(`statusModerator.${status}`);
   return (statuses as readonly string[]).includes(status) ? t(`status.${status as Status}`) : status;
 }
 

@@ -61,7 +61,7 @@ export function IdeaDetailSheet({ idea: opened }: { idea: IdeaItem }) {
       <SheetBody>
         <div className="rounded-hero px-[18px] pt-[18px] pb-5 text-white" style={{ background: cat.color } as CSSProperties}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Tag tone="category" onColour>
+            <Tag tone="category" onColour icon={cat.icon} iconSize={14}>
               {t(`categories.${idea.category}`)}
             </Tag>
             <span className="flex gap-1.5">

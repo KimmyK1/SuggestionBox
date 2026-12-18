@@ -29,6 +29,7 @@ const colourTokens = [
   "cycle-text", "cycle-bold", "q-bg", "q-text", "q-label", "q-body", "indigo", "indigo-soft", "indigo-line",
   "indigo-tag", "indigo-on-white", "reply-text", "cut", "red", "swipe-skip", "swipe-yes", "bar-track",
   "result-bar", "tag-neutral", "grab", "step-todo", "step-todo-text", "toast", "on-toast", "scrim", "scrim-ob",
+  "glass-tag", "src-council-icon", "src-kom-icon", "src-fg-icon", "src-pol-icon",
 ] as const;
 
 const typeTokens = [
@@ -46,7 +47,7 @@ const shadowTokens = [
   "card", "card-drag", "q-card", "q-card-drag", "plus", "ob", "toggle", "stamp", "knob", "art", "bigplus", "sheet",
 ] as const;
 
-/* Contrast fixes, approved in phase 1 (Q20 b, plus option B for four dark fills). Measured with WCAG 2 formulas. */
+/* Contrast pairs: the first design value against the palette C (Opal) value of phase 18. Measured with WCAG 2 formulas. */
 type ContrastRow = {
   id: string;
   theme: Theme;
@@ -60,33 +61,33 @@ type ContrastRow = {
 
 const W = "#FFFFFF";
 const contrastRows: ContrastRow[] = [
-  { id: "amberLink", theme: "light", bg: mix("#E37A26", W, 0.07), before: "#E37A26", after: "#AE5A16", needs: 4.5 },
-  { id: "whiteOnAmber", theme: "light", bg: "#E37A26", before: W, after: "#2A1503", needs: 4.5 },
-  { id: "navOff", theme: "light", bg: W, before: "#8A9A91", after: "#697970", needs: 4.5 },
-  { id: "stepTodo", theme: "light", bg: "#FBFDFC", before: "#9AAAA1", after: "#65796E", needs: 4.5 },
-  { id: "segMuted", theme: "light", bg: "#D6E7DC", before: "#5F7268", after: "#57685F", needs: 4.5 },
-  { id: "wordmarkSub", theme: "light", bg: "#D9EDE1", before: "#3F7A5A", after: "#3C7355", needs: 4.5 },
-  { id: "qBody", theme: "light", bg: "#E37A26", before: "#5A3108", after: "#472706", needs: 4.5 },
-  { id: "qLabel", theme: "light", bg: "#E37A26", before: "#6B3300", after: "#4C2400", needs: 4.5 },
-  { id: "white80Social", theme: "light", bg: "#C24E28", before: mix(W, "#C24E28", 0.8), after: W, needs: 4.5 },
-  { id: "white80Skola", theme: "light", bg: "#8A6812", before: mix(W, "#8A6812", 0.8), after: W, needs: 4.5 },
-  { id: "white85Ute", theme: "light", bg: "#2B7363", before: mix(W, "#2B7363", 0.85), after: W, needs: 4.5 },
-  { id: "socialTint", theme: "light", bg: mix("#C24E28", W, 0.14), before: "#C24E28", after: "#B14725", needs: 4.5 },
-  { id: "skolaTint", theme: "light", bg: mix("#8A6812", W, 0.14), before: "#8A6812", after: "#856511", needs: 4.5 },
-  { id: "whiteOnAmberDark", theme: "dark", bg: "#F0913A", before: W, after: "#0C1A12", needs: 4.5 },
-  { id: "whiteOnEv1Dark", theme: "dark", bg: "#E07F2E", before: W, after: "#0C1A12", needs: 4.5 },
-  { id: "stepTodoDark", theme: "dark", bg: "#1A2621", before: "#6F8178", after: "#7C8E85", needs: 4.5 },
-  { id: "amberTagDark", theme: "dark", bg: W, before: "#F5B57A", after: "#9B4C0E", needs: 4.5 },
-  { id: "chipOnDark", theme: "dark", bg: "#5DBE8C", before: W, after: "#0C1A12", needs: 4.5 },
-  { id: "sportDark", theme: "dark", bg: "#2A8A5C", before: W, after: W, afterBg: "#298659", needs: 4.5 },
-  { id: "uteDark", theme: "dark", bg: "#2F8C77", before: W, after: W, afterBg: "#2C8471", needs: 4.5 },
-  { id: "socialDark", theme: "dark", bg: "#D2643C", before: W, after: W, afterBg: "#C3552D", needs: 4.5 },
-  { id: "skolaDark", theme: "dark", bg: "#A47E1C", before: W, after: W, afterBg: "#937119", needs: 4.5 },
-  { id: "ev0Dark", theme: "dark", bg: "#5A6FE0", before: W, after: W, afterBg: "#566BDF", needs: 4.5 },
+  { id: "amberLink", theme: "light", bg: mix("#D98B4A", W, 0.07), before: "#D98B4A", after: "#9A5318", needs: 4.5 },
+  { id: "whiteOnAmber", theme: "light", bg: "#D98B4A", before: W, after: "#2A1606", needs: 4.5 },
+  { id: "navOff", theme: "light", bg: W, before: "#8A9A91", after: "#66766E", needs: 4.5 },
+  { id: "stepTodo", theme: "light", bg: "#FBFDFC", before: "#9AAAA1", after: "#62756B", needs: 4.5 },
+  { id: "segMuted", theme: "light", bg: "#DDEBE3", before: "#5F7268", after: "#55665E", needs: 4.5 },
+  { id: "wordmarkSub", theme: "light", bg: "#E6F1EB", before: "#3F7A5A", after: "#2F7356", needs: 4.5 },
+  { id: "qBody", theme: "light", bg: "#F2C79E", before: "#5A3108", after: "#3F240C", needs: 4.5 },
+  { id: "qLabel", theme: "light", bg: "#F2C79E", before: "#6B3300", after: "#4A2A10", needs: 4.5 },
+  { id: "white80Social", theme: "light", bg: "#924F33", before: mix(W, "#924F33", 0.8), after: W, needs: 4.5 },
+  { id: "white80Skola", theme: "light", bg: "#6E5822", before: mix(W, "#6E5822", 0.8), after: W, needs: 4.5 },
+  { id: "white85Ute", theme: "light", bg: "#46683A", before: mix(W, "#46683A", 0.85), after: W, needs: 4.5 },
+  { id: "socialTint", theme: "light", bg: mix("#924F33", W, 0.14), before: "#AE5E3C", after: "#924F33", needs: 4.5 },
+  { id: "skolaTint", theme: "light", bg: mix("#6E5822", W, 0.14), before: "#8A6812", after: "#6E5822", needs: 4.5 },
+  { id: "whiteOnAmberDark", theme: "dark", bg: "#F2BE8A", before: W, after: "#24160A", needs: 4.5 },
+  { id: "whiteOnEv1Dark", theme: "dark", bg: "#E8AE7A", before: W, after: "#24160A", needs: 4.5 },
+  { id: "stepTodoDark", theme: "dark", bg: "#121917", before: "#6F8178", after: "#808C86", needs: 4.5 },
+  { id: "amberTagDark", theme: "dark", bg: W, before: "#F4C99D", after: "#8E4A14", needs: 4.5 },
+  { id: "chipOnDark", theme: "dark", bg: "#A8E6C8", before: W, after: "#08241A", needs: 4.5 },
+  { id: "sportDark", theme: "dark", bg: "#2A8A5C", before: W, after: W, afterBg: "#2D6B47", needs: 4.5 },
+  { id: "uteDark", theme: "dark", bg: "#2F8C77", before: W, after: W, afterBg: "#46683A", needs: 4.5 },
+  { id: "socialDark", theme: "dark", bg: "#D2643C", before: W, after: W, afterBg: "#924F33", needs: 4.5 },
+  { id: "skolaDark", theme: "dark", bg: "#A47E1C", before: W, after: W, afterBg: "#6E5822", needs: 4.5 },
+  { id: "ev0Dark", theme: "dark", bg: "#5A6FE0", before: W, after: W, afterBg: "#4D60C2", needs: 4.5 },
 ];
 
-/* Politiker in dark mode (decision Q6): candidates, all pass 4.5 against the dark surface. */
-const politikerDarkCandidates = ["#6F86D6", "#7B8FD9", "#8A9BE0"];
+/* Politiker in dark mode (decision Q6): candidates against the dark surface; Opal uses #9FB0E8. */
+const politikerDarkCandidates = ["#7B8FD9", "#9FB0E8", "#A9B6F2"];
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -223,7 +224,7 @@ export function TokensScreen() {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
             {sources.map((s) => (
               <div key={s.key} className="tint-7 rounded-qcard border p-4" style={{ "--cc": s.color, "--cc-text": s.text } as CSSProperties}>
-                <SourceLine name={t(`sources.${s.key}` as MessageKey)} color={s.color} />
+                <SourceLine name={t(`sources.${s.key}` as MessageKey)} source={s.key} />
                 <h3 className="mt-2.5 mb-3 text-q-title text-balance">{sample}</h3>
                 <div className="flex items-center justify-between text-[13px] leading-normal font-semibold text-muted">
                   <span>{tp("closes", 3)}</span>
@@ -238,10 +239,10 @@ export function TokensScreen() {
           <h3 className="mt-6 text-label">{t("dev.politikerDark")}</h3>
           <div className="mt-2 flex flex-wrap gap-3">
             {politikerDarkCandidates.map((c) => (
-              <div key={c} className="flex items-center gap-2 rounded-input p-3" style={{ background: "#17221D", color: "#E6EEE9" }}>
+              <div key={c} className="flex items-center gap-2 rounded-input p-3" style={{ background: "#101614", color: "#EEF4F1" }}>
                 <i className="h-3 w-3 rounded-full" style={{ background: c }} />
                 <code className="font-mono text-[12px]">{c}</code>
-                <Ratio fg={c} bg="#17221D" needs={3} />
+                <Ratio fg={c} bg="#101614" needs={3} />
               </div>
             ))}
           </div>

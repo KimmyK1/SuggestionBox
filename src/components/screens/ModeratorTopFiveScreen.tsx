@@ -108,7 +108,7 @@ function EntriesTable({ cycle, sent = false }: { cycle: TopCycle; sent?: boolean
     return <Card className="px-5 py-6 text-[14px] font-semibold text-muted">{t("mod.top.none", { n: cycleConfig.minVotes })}</Card>;
   }
   const statusLabel = (status: string) =>
-    status === "new" ? t("statusModerator.new") : (statuses as readonly string[]).includes(status) ? t(`status.${status as Status}`) : status;
+    status === "new" || status === "under_review" ? t(`statusModerator.${status}`) : (statuses as readonly string[]).includes(status) ? t(`status.${status as Status}`) : status;
   return (
     <Card className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">

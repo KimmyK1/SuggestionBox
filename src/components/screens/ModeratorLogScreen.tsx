@@ -40,7 +40,7 @@ export function ModeratorLogScreen({ entries, page, hasMore }: { entries: LogEnt
   const reasonLabel = (entry: LogEntry) => {
     if (!entry.reason) return null;
     if (entry.action === "status") {
-      if (entry.reason === "new") return t("statusModerator.new");
+      if (entry.reason === "new" || entry.reason === "under_review") return t(`statusModerator.${entry.reason}`);
       return (statuses as readonly string[]).includes(entry.reason) ? t(`status.${entry.reason as Status}`) : entry.reason;
     }
     if (entry.action === "handler") {

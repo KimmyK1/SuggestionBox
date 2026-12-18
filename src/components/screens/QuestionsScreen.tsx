@@ -33,7 +33,7 @@ export function QuestionsScreen() {
 
   return (
     <div>
-      <PageTitle title={t("qTitle")} sub={t("qSub")} />
+      <PageTitle title={t("qTitle")} sub={t("qSub")} icon="message-circle-question-mark" />
       {data.info.map((post) => (
         <InfoCard key={post.id} post={post} />
       ))}
@@ -43,8 +43,8 @@ export function QuestionsScreen() {
         onChange={setFilter}
         className="mb-4"
         options={[
-          { value: "open", label: `${t("qOpen")} (${open.length})` },
-          { value: "done", label: `${t("qDone")} (${done.length})` },
+          { value: "open", label: `${t("qOpen")} (${open.length})`, icon: "inbox" },
+          { value: "done", label: `${t("qDone")} (${done.length})`, icon: "circle-check" },
         ]}
       />
       {list.length > 0 ? (
@@ -121,7 +121,7 @@ function QuestionCard({
       className="tint-7 mb-2.5 block w-full cursor-pointer rounded-qcard border p-4 text-left transition-[transform,border-color] duration-[120ms,200ms] hover:border-line-hover active:scale-[0.985]"
     >
       <div className="flex items-center justify-between gap-2">
-        <SourceLine name={t(`sources.${q.source}`)} color={src.color} />
+        <SourceLine name={t(`sources.${q.source}`)} source={q.source} />
         <SampleTag isSeed={q.isSeed} />
       </div>
       <h3 className="mt-2.5 mb-3 text-q-title tracking-[-0.005em] text-balance">{pick(q.title, locale)}</h3>
@@ -194,7 +194,7 @@ function InlinePoll({ question: q, onAnswering }: { question: Question; onAnswer
       className="tint-7 mb-2.5 rounded-qcard border p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <SourceLine name={t(`sources.${q.source}`)} color={src.color} />
+        <SourceLine name={t(`sources.${q.source}`)} source={q.source} />
         <SampleTag isSeed={q.isSeed} />
       </div>
       <h3 id={titleId} className="mt-2.5 mb-1 text-q-title tracking-[-0.005em] text-balance">
@@ -259,10 +259,12 @@ export function InfoCard({ post }: { post: InfoPost }) {
       <DateBadge day={p.day} month={dict.months[p.month]} color={src.color} textColor={src.text} tinted />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <SourceLine name={t(`sources.${post.source}`)} color={src.color} />
+          <SourceLine name={t(`sources.${post.source}`)} source={post.source} />
           <span className="flex items-center gap-1.5">
             <SampleTag isSeed={post.isSeed} />
-            <Tag tone="neutral">{t("infoTag")}</Tag>
+            <Tag tone="neutral" icon="info">
+              {t("infoTag")}
+            </Tag>
           </span>
         </div>
         <h3 className="mt-1.5 text-q-title tracking-[-0.005em] text-balance">{pick(post.title, locale)}</h3>

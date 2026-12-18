@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentPropsWithRef, type ReactNode, type TextareaHTMLAttributes } from "react";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { cn } from "./cn";
 
 /*
@@ -11,9 +11,21 @@ import { cn } from "./cn";
  */
 
 /** Field label (.lab). */
-export function FieldLabel({ htmlFor, children, className }: { htmlFor: string; children: ReactNode; className?: string }) {
+export function FieldLabel({
+  htmlFor,
+  icon,
+  children,
+  className,
+}: {
+  htmlFor: string;
+  /** Icon before the text (phase 18), muted. */
+  icon?: IconName;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-2 block text-label", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-2 block text-label", icon && "flex items-center gap-[7px]", className)}>
+      {icon && <Icon name={icon} size={15} className="flex-none text-muted" />}
       {children}
     </label>
   );

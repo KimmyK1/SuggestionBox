@@ -20,7 +20,7 @@ import type { DuplicateIdea } from "@/lib/moderator";
 type T = ReturnType<typeof useI18n>["t"];
 
 function statusLabel(t: T, status: string) {
-  return status === "new" ? t("statusModerator.new") : t(`status.${status}` as Parameters<T>[0]);
+  return status === "new" || status === "under_review" ? t(`statusModerator.${status}`) : t(`status.${status}` as Parameters<T>[0]);
 }
 
 /** Category, status, votes, author handle, date, the top 5 mark and a link to the idea in the app. */

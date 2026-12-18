@@ -90,7 +90,7 @@ export function ModeratorIdeasScreen({
   };
 
   const statusLabel = (status: string) =>
-    status === "new" ? t("statusModerator.new") : (statuses as readonly string[]).includes(status) ? t(`status.${status as Status}`) : status;
+    status === "new" || status === "under_review" ? t(`statusModerator.${status}`) : (statuses as readonly string[]).includes(status) ? t(`status.${status as Status}`) : status;
 
   return (
     <>
@@ -384,7 +384,7 @@ function StatusForm({
         <div className="mb-2 text-label">{t("mod.ideas.statusDialog.status")}</div>
         {options.map((key) => (
           <Option key={key} on={status === key} onClick={() => setStatus(key)} className="mb-1.5 py-2.5 text-[14px]">
-            {key === "new" ? t("statusModerator.new") : t(`status.${key}`)}
+            {key === "new" || key === "under_review" ? t(`statusModerator.${key}`) : t(`status.${key}`)}
           </Option>
         ))}
       </div>

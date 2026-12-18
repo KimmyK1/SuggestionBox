@@ -39,8 +39,11 @@ import { findSimilarIdeas, postIdea } from "@/server/ideas/actions";
 
 type Suggestion = { cat: GeneratorCategory; index: number };
 
-/* One horizontally scrolling row of chips (phase 14b), reaching the sheet edges. */
-const chipRow = "no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1";
+/* Chips that wrap onto new lines inside the sheet's padding (2026-12-18: the scrolling row from phase 14b ran past
+   the screen edge on narrow phones). */
+const chipRow = "flex flex-wrap gap-2 py-1";
+/* Section labels with a muted icon before the text (phase 18, plan Z3 point 6). */
+const labelRow = "mt-[18px] mb-2 flex items-center gap-[7px] text-label";
 
 function shuffle(cat: GeneratorCategory): Suggestion[] {
   const pool = generatorPools[cat];
@@ -210,7 +213,7 @@ export function NewIdeaSheet({
 
   return (
     <>
-      <SheetTitle title={t("newT")} onClose={onClose} />
+      <SheetTitle title={t("newT")} onClose={onClose} icon="lightbulb" />
       <SheetBody className="min-h-0 flex-1 pb-6">
         <form id="idea-form" onSubmit={submit} noValidate>
           {question && (
@@ -219,7 +222,7 @@ export function NewIdeaSheet({
             </ReplyBox>
           )}
 
-          <FieldLabel htmlFor="idea-title" className="mt-1.5">
+          <FieldLabel htmlFor="idea-title" className="mt-1.5" icon="pencil">
             {t("your")}
           </FieldLabel>
           <TextInput
@@ -235,7 +238,7 @@ export function NewIdeaSheet({
           />
           <Counter id="idea-title-count" count={titleCount} max={limits.ideaTitleMax} />
 
-          <FieldLabel htmlFor="idea-desc" className="mt-2.5">
+          <FieldLabel htmlFor="idea-desc" className="mt-2.5" icon="align-left">
             {t("descLabel")}
           </FieldLabel>
           <TextArea
@@ -278,7 +281,7 @@ export function NewIdeaSheet({
                 {generatorCategories.map((key) => {
                   const cat = categoryOf(key);
                   return (
-                    <Chip key={key} color={cat.color} textColor={cat.text} on={genCat === key} onClick={() => pickGenCat(key)}>
+                    <Chip key={key} color={cat.color} textColor={cat.text} icon={cat.icon} on={genCat === key} onClick={() => pickGenCat(key)}>
                       {t(`categories.${key}`)}
                     </Chip>
                   );
@@ -306,7 +309,8 @@ export function NewIdeaSheet({
             </div>
           </div>
 
-          <h3 id="idea-cat-label" className="mt-[18px] mb-2 text-label">
+          <h3 id="idea-cat-label" className={labelRow}>
+            <Icon name="shapes" size={15} className="flex-none text-muted" />
             {t("cat")}
           </h3>
           <div role="group" aria-labelledby="idea-cat-label" className={chipRow}>
@@ -317,6 +321,7 @@ export function NewIdeaSheet({
                   key={key}
                   color={cat.color}
                   textColor={cat.text}
+                  icon={cat.icon}
                   on={draft.category === key}
                   className={cn("flex-none whitespace-nowrap", missingCategory && "outline-2 -outline-offset-2 outline-red/50")}
                   onClick={() => set({ category: key })}
@@ -327,7 +332,8 @@ export function NewIdeaSheet({
             })}
           </div>
 
-          <h3 id="idea-place-label" className="mt-[18px] mb-2 text-label">
+          <h3 id="idea-place-label" className={labelRow}>
+            <Icon name="pin" size={15} className="flex-none text-muted" />
             {t("placeLabel")}
           </h3>
           <div role="group" aria-labelledby="idea-place-label" className={chipRow}>
@@ -343,14 +349,18 @@ export function NewIdeaSheet({
             ))}
           </div>
 
-          <h3 className="mt-[18px] mb-2 text-label">{t("help")}</h3>
+          <h3 className={labelRow}>
+            <Icon name="hand-helping" size={15} className="flex-none text-muted" />
+            {t("help")}
+          </h3>
           <Toggle
+            stacked
             label={t("help")}
             value={draft.wantsToHelp ? "yes" : "no"}
             onChange={(v) => set({ wantsToHelp: v === "yes" })}
             options={[
-              { value: "no", label: t("just") },
-              { value: "yes", label: t("count") },
+              { value: "no", label: t("just"), icon: "lightbulb" },
+              { value: "yes", label: t("count"), icon: "users" },
             ]}
           />
 

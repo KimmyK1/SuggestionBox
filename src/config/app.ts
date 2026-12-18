@@ -5,26 +5,28 @@
  * places, synonyms) are kept here with both languages side by side.
  */
 
+import type { IconName } from "@/components/ui/Icon";
+
 export type Locale = "sv" | "en";
 export type Bilingual = { sv: string; en: string };
 
 export const locales: readonly Locale[] = ["sv", "en"] as const;
 export const defaultLocale: Locale = "sv";
 
-/* Categories: key, fill colour and text colour on tints (tokens in globals.css). */
+/* Categories: key, fill colour, text colour on tints (tokens in globals.css) and icon (phase 18, plan Z2). */
 export const categories = [
-  { key: "sport", color: "var(--color-cat-sport)", text: "var(--color-cat-sport-text)" },
-  { key: "kultur", color: "var(--color-cat-kultur)", text: "var(--color-cat-kultur-text)" },
-  { key: "konst", color: "var(--color-cat-konst)", text: "var(--color-cat-konst-text)" },
-  { key: "musik", color: "var(--color-cat-musik)", text: "var(--color-cat-musik-text)" },
-  { key: "ute", color: "var(--color-cat-ute)", text: "var(--color-cat-ute-text)" },
-  { key: "tech", color: "var(--color-cat-tech)", text: "var(--color-cat-tech-text)" },
-  { key: "social", color: "var(--color-cat-social)", text: "var(--color-cat-social-text)" },
-  { key: "halsa", color: "var(--color-cat-halsa)", text: "var(--color-cat-halsa-text)" },
-  { key: "transport", color: "var(--color-cat-transport)", text: "var(--color-cat-transport-text)" },
-  { key: "skola", color: "var(--color-cat-skola)", text: "var(--color-cat-skola-text)" },
-  { key: "annat", color: "var(--color-cat-annat)", text: "var(--color-cat-annat-text)" },
-] as const;
+  { key: "sport", color: "var(--color-cat-sport)", text: "var(--color-cat-sport-text)", icon: "volleyball" },
+  { key: "kultur", color: "var(--color-cat-kultur)", text: "var(--color-cat-kultur-text)", icon: "drama" },
+  { key: "konst", color: "var(--color-cat-konst)", text: "var(--color-cat-konst-text)", icon: "palette" },
+  { key: "musik", color: "var(--color-cat-musik)", text: "var(--color-cat-musik-text)", icon: "music" },
+  { key: "ute", color: "var(--color-cat-ute)", text: "var(--color-cat-ute-text)", icon: "trees" },
+  { key: "tech", color: "var(--color-cat-tech)", text: "var(--color-cat-tech-text)", icon: "gamepad-2" },
+  { key: "social", color: "var(--color-cat-social)", text: "var(--color-cat-social-text)", icon: "users" },
+  { key: "halsa", color: "var(--color-cat-halsa)", text: "var(--color-cat-halsa-text)", icon: "heart-pulse" },
+  { key: "transport", color: "var(--color-cat-transport)", text: "var(--color-cat-transport-text)", icon: "bus" },
+  { key: "skola", color: "var(--color-cat-skola)", text: "var(--color-cat-skola-text)", icon: "graduation-cap" },
+  { key: "annat", color: "var(--color-cat-annat)", text: "var(--color-cat-annat-text)", icon: "shapes" },
+] as const satisfies readonly { key: string; color: string; text: string; icon: IconName }[];
 export type CategoryKey = (typeof categories)[number]["key"];
 
 /* Statuses (exact set from brief section 3). Stored values in the database. */
@@ -39,6 +41,20 @@ export const statuses = [
 ] as const;
 export type Status = (typeof statuses)[number];
 
+/* Icons for statuses and for the card states that are not statuses (phase 18, plan Z2). Screens read them from here. */
+export const statusIcons = {
+  new: "heart",
+  under_review: "eye",
+  sent_to_council: "send",
+  accepted: "circle-check",
+  planned: "calendar-clock",
+  done: "party-popper",
+  not_now: "circle-pause",
+  held: "hourglass",
+  removed: "ban",
+  merged: "merge",
+} as const satisfies Record<Status | "held" | "removed" | "merged", IconName>;
+
 /*
  * Status stepper (decision Q4): 5 steps.
  * filled: how many steps are done (pine) for each status.
@@ -49,6 +65,11 @@ export type Status = (typeof statuses)[number];
 export const stepper = {
   steps: ["posted", "review", "council", "decision", "done"] as const,
   councilStep: 2,
+  /** The icon in each step circle (phase 18, plan Z2). */
+  icons: { posted: "send", review: "eye", council: "users-round", decision: "flag", done: "party-popper" } satisfies Record<
+    "posted" | "review" | "council" | "decision" | "done",
+    IconName
+  >,
   filled: {
     new: 1,
     under_review: 2,
@@ -60,13 +81,13 @@ export const stepper = {
   } satisfies Record<Status, number>,
 };
 
-/* Question and post sources. Colour tokens in globals.css (decision Q6). "on" is text on the full colour (a chosen chip). */
+/* Question and post sources. Colour tokens in globals.css (decision Q6). "on" is text on the full colour (a chosen chip). Icon: phase 18. */
 export const sources = [
-  { key: "council", color: "var(--color-src-council)", text: "var(--color-src-council-text)", on: "var(--color-on-src-council)" },
-  { key: "kom", color: "var(--color-src-kom)", text: "var(--color-src-kom-text)", on: "var(--color-on-src-kom)" },
-  { key: "fg", color: "var(--color-src-fg)", text: "var(--color-src-fg-text)", on: "var(--color-on-src-fg)" },
-  { key: "pol", color: "var(--color-src-pol)", text: "var(--color-src-pol-text)", on: "var(--color-on-src-pol)" },
-] as const;
+  { key: "council", color: "var(--color-src-council)", text: "var(--color-src-council-text)", on: "var(--color-on-src-council)", icon: "users-round" },
+  { key: "kom", color: "var(--color-src-kom)", text: "var(--color-src-kom-text)", on: "var(--color-on-src-kom)", icon: "landmark" },
+  { key: "fg", color: "var(--color-src-fg)", text: "var(--color-src-fg-text)", on: "var(--color-on-src-fg)", icon: "house" },
+  { key: "pol", color: "var(--color-src-pol)", text: "var(--color-src-pol-text)", on: "var(--color-on-src-pol)", icon: "ballot" },
+] as const satisfies readonly { key: string; color: string; text: string; on: string; icon: IconName }[];
 export type SourceKey = (typeof sources)[number]["key"];
 
 /* Optional place on an idea (decision Q1). Fixed list, no free text. "Hela Bromma" first (owner, phase 1). */

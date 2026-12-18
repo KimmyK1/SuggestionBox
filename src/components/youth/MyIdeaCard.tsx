@@ -9,6 +9,7 @@ import { statusTone } from "@/components/youth/status";
 import { SampleTag } from "@/components/youth/Chrome";
 import type { MyIdea } from "@/lib/ideas";
 import { categoryOf } from "@/lib/youth";
+import { statusIcons } from "@/config/app";
 
 /*
  * One of my ideas in Mina idéer, compact (phase 14b): category, title, status tag and a chevron, tinted with the
@@ -33,15 +34,27 @@ export function MyIdeaCard({
   const merge = idea.merge && !removed ? idea.merge : null;
   const tag = merge ? (
     <>
-      <Tag tone="indigo">{t("mergedTag")}</Tag>
-      {merge.kept && <Tag tone={statusTone[merge.kept.status]}>{t(`status.${merge.kept.status}`)}</Tag>}
+      <Tag tone="indigo" icon={statusIcons.merged}>
+        {t("mergedTag")}
+      </Tag>
+      {merge.kept && (
+        <Tag tone={statusTone[merge.kept.status]} icon={statusIcons[merge.kept.status]}>
+          {t(`status.${merge.kept.status}`)}
+        </Tag>
+      )}
     </>
   ) : removed ? (
-    <Tag tone="neutral">{t("removed")}</Tag>
+    <Tag tone="neutral" icon={statusIcons.removed}>
+      {t("removed")}
+    </Tag>
   ) : idea.visibility === "held" ? (
-    <Tag tone="amber">{t("checking")}</Tag>
+    <Tag tone="amber" icon={statusIcons.held}>
+      {t("checking")}
+    </Tag>
   ) : (
-    <Tag tone={statusTone[idea.status]}>{t(`status.${idea.status}`)}</Tag>
+    <Tag tone={statusTone[idea.status]} icon={statusIcons[idea.status]}>
+      {t(`status.${idea.status}`)}
+    </Tag>
   );
 
   const note = removed
@@ -53,7 +66,10 @@ export function MyIdeaCard({
   const content: ReactNode = (
     <span className="flex gap-3">
       <span className="min-w-0 flex-1">
-        <span className="text-on-tint block text-[13px] leading-normal font-bold">{t(`categories.${idea.category}`)}</span>
+        <span className="text-on-tint flex items-center gap-1.5 text-[13px] leading-normal font-bold">
+          <Icon name={cat.icon} size={15} className="flex-none" />
+          {t(`categories.${idea.category}`)}
+        </span>
         <span className="mt-1 block text-list-title">{idea.title}</span>
         {note && <span className="mt-1 block text-[13px] leading-[1.35] font-medium text-muted">{note}</span>}
         <span className={cn("mt-2 flex flex-wrap gap-1.5", onDelete && "pr-16")}>

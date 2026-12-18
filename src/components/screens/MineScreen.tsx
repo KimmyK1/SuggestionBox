@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IdeasArt } from "@/components/ui/IdeasArt";
 import { type IconName } from "@/components/ui/Icon";
 import { EASE_SOFT, useHydrated } from "@/components/motion/Appear";
 import { MyIdeaCard } from "@/components/youth/MyIdeaCard";
@@ -25,9 +26,10 @@ export function MineScreen() {
     if (signedIn && myIdeas === null && !myIdeasFailed) loadMyIdeas();
   }, [signedIn, myIdeas, myIdeasFailed, loadMyIdeas]);
 
-  const empty = (icon: IconName, title: string, body: string, action: { label: string; onClick: () => void }) => (
+  const empty = (icon: IconName, title: string, body: string, action: { label: string; onClick: () => void }, art?: ReactNode) => (
     <EmptyState
       icon={icon}
+      art={art}
       title={title}
       body={body}
       actions={
@@ -39,7 +41,7 @@ export function MineScreen() {
   );
 
   let body;
-  if (!signedIn) body = empty("mine", t("mineSignedOutTitle"), t("mineSignedOut"), { label: t("signIn"), onClick: requireSignIn });
+  if (!signedIn) body = empty("mine", t("mineSignedOutTitle"), t("mineSignedOut"), { label: t("signIn"), onClick: requireSignIn }, <IdeasArt />);
   else if (myIdeasFailed) body = empty("q", t("loadErrorTitle"), t("loadError"), { label: t("retry"), onClick: loadMyIdeas });
   else if (myIdeas === null)
     body = (
@@ -87,7 +89,7 @@ export function MineScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <PageTitle title={t("nav.mine")} sub={t("mineS")} />
+      <PageTitle title={t("nav.mine")} sub={t("mineS")} icon="sprout" />
       {body}
     </div>
   );

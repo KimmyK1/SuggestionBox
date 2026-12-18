@@ -28,15 +28,15 @@ export function EventsScreen() {
   if (eventFocus && view !== "up") setView("up");
   return (
     <div>
-      <PageTitle title={t("nav.events")} sub={t("brSub")} />
+      <PageTitle title={t("nav.events")} sub={t("brSub")} icon="calendar-heart" />
       <Segmented<View>
         label={t("nav.events")}
         value={view}
         onChange={setView}
         className="mb-4"
         options={[
-          { value: "up", label: t("up") },
-          { value: "done", label: t("madeIt") },
+          { value: "up", label: t("up"), icon: "calendar-clock" },
+          { value: "done", label: t("madeIt"), icon: "party-popper" },
         ]}
       />
       <TabPane tab={view} order={viewOrder}>
@@ -94,10 +94,14 @@ function EventCard({ event: e, colour }: { event: EventItem; colour: (typeof eve
       <div className="flex gap-3">
         <DateBadge day={p.day} month={dict.months[p.month]} color={colour.color} textColor={colour.text} monthColor={colour.month} />
         <div className="min-w-0 flex-1">
-          <span className="text-[13px] leading-normal font-medium text-muted">{e.place ? `${when} · ${e.place}` : when}</span>
+          <WhenWhere when={when} place={e.place} />
           <h3 id={`ev-${e.id}`} className="mt-0.5 mb-1.5 text-list-title">{pick(e.title, locale)}</h3>
           <div className="flex flex-wrap gap-1.5">
-            {e.ideaShortId && <Tag tone="amber">{t("fromIdea")}</Tag>}
+            {e.ideaShortId && (
+              <Tag tone="amber" icon="lightbulb">
+                {t("fromIdea")}
+              </Tag>
+            )}
             <SampleTag isSeed={e.isSeed} />
           </div>
           {note && <p className="mt-1 text-note text-muted">{note}</p>}
@@ -112,10 +116,29 @@ function EventCard({ event: e, colour }: { event: EventItem; colour: (typeof eve
           aria-label={t("addCalLabel", { title: pick(e.title, locale) })}
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border border-line-strong bg-surface p-2.5 text-btn text-ink transition-transform duration-[120ms] active:scale-[0.97]"
         >
+          <Icon name="calendar-plus" size={18} className="flex-none" />
           {t("addCal")}
         </a>
         <ShareButton path={routes.event(e.id)} title={pick(e.title, locale)} variant="block" className="px-4" />
       </div>
+    </div>
+  );
+}
+
+/* Time and place of an event, each with its icon (phase 18, plan Z5). Without a place, only the time. */
+function WhenWhere({ when, place }: { when: string; place: string | null }) {
+  return (
+    <div className="flex flex-wrap gap-x-3 text-[13px] leading-normal font-medium text-muted">
+      <span className="inline-flex items-center gap-[5px]">
+        <Icon name="clock" size={14} className="flex-none" />
+        {when}
+      </span>
+      {place && (
+        <span className="inline-flex items-center gap-[5px]">
+          <Icon name="pin" size={14} className="flex-none" />
+          {place}
+        </span>
+      )}
     </div>
   );
 }

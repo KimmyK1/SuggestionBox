@@ -1,16 +1,19 @@
 "use client";
 
+import { Icon, type IconName } from "./Icon";
 import { cn } from "./cn";
 
 type ToggleProps<T extends string> = {
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
+  /** Icon above the label instead of before it (phase 18, plan Z3 point 3: the help choice, whose second label wraps). */
+  stacked?: boolean;
 };
 
-/** Two-way toggle (.tg), for example Bara idén / Jag vill hjälpa till att planera. */
-export function Toggle<T extends string>({ options, value, onChange, label }: ToggleProps<T>) {
+/** Two-way toggle (.tg), for example Nej tack / Ja, gärna. */
+export function Toggle<T extends string>({ options, value, onChange, label, stacked }: ToggleProps<T>) {
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-seg bg-toggle-track p-[3px]">
       {options.map((o) => {
@@ -23,10 +26,12 @@ export function Toggle<T extends string>({ options, value, onChange, label }: To
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex-1 cursor-pointer rounded-seg-pill border-0 p-[9px] text-chip font-bold transition-colors duration-200",
+              "flex-1 basis-0 cursor-pointer rounded-seg-pill border-0 p-[9px] text-center text-chip font-bold transition-colors duration-200",
               on ? "bg-toggle-on text-ink shadow-(--shadow-toggle)" : "bg-transparent text-muted",
+              o.icon && (stacked ? "flex flex-col items-center justify-center gap-1" : "flex items-center justify-center gap-[7px]"),
             )}
           >
+            {o.icon && <Icon name={o.icon} size={stacked ? 18 : 16} className="flex-none" />}
             {o.label}
           </button>
         );

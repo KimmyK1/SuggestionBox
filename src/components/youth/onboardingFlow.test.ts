@@ -55,7 +55,7 @@ describe("welcome card", () => {
       "If you're 13 to 17, this is where you share your ideas for what you want to do and see in Bromma.",
       "Let's go",
     ]);
-    for (const text of [...Object.values(sv.welcome), ...Object.values(en.welcome)]) expect(text).not.toMatch(/[–—]/);
+    for (const text of [...Object.values(sv.welcome), ...Object.values(en.welcome)]) expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 
   it("is not part of the moderator area", () => {

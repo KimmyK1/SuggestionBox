@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import { sources, type SourceKey } from "@/config/app";
+import { Icon } from "./Icon";
 import { cn } from "./cn";
 
 /**
@@ -66,17 +68,19 @@ export function RankBadge({ rank, color, textColor, top }: { rank: number; color
 export function CyclePill({ children }: { children: ReactNode }) {
   return (
     <div className="mb-3 flex items-center gap-2 self-start rounded-full bg-amber-soft py-1.5 pr-3 pl-2.5 text-[13px] leading-normal font-semibold text-cycle-text [&_b]:text-cycle-bold">
-      <i className="h-[7px] w-[7px] flex-none rounded-full bg-amber" />
+      <Icon name="hourglass" size={15} className="flex-none text-cycle-text" />
       <span>{children}</span>
     </div>
   );
 }
 
-/** Source dot and name on question cards (.src). */
-export function SourceLine({ name, color }: { name: string; color: string }) {
+/** Sender icon and name on question cards (.src). The icon colour has 3:1 on the card (phase 18, plan Z4). */
+export function SourceLine({ name, source }: { name: string; source: SourceKey }) {
   return (
     <div className="flex items-center gap-2 text-[12.5px] leading-normal font-semibold text-muted">
-      <i className="h-2 w-2 flex-none rounded-full" style={{ background: color }} />
+      <span className="flex flex-none" style={{ color: `var(--color-src-${source}-icon)` }}>
+        <Icon name={sources.find((s) => s.key === source)?.icon ?? "users-round"} size={16} />
+      </span>
       {name}
     </div>
   );

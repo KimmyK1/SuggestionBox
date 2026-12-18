@@ -7,7 +7,8 @@ type Step = (typeof stepper.steps)[number];
 /**
  * Status timeline in the idea detail (phase 14b): the five steps of the stepper (decision Q4) as rows, each with a
  * short line on what happens there, so long labels such as "Inte just nu" never wrap badly.
- * Done steps are pine with a check, the council step is indigo while the idea is with the council, the rest are light.
+ * Done steps are pine, the council step is indigo while the idea is with the council, the rest are light. Every circle
+ * shows its step icon (phase 18, plan Z3 point 7).
  */
 export function StatusTimeline({
   status,
@@ -42,11 +43,14 @@ export function StatusTimeline({
               aria-hidden="true"
               className={cn(
                 "relative grid h-6 w-6 flex-none place-items-center rounded-full",
-                done ? "bg-primary text-on-primary" : council ? "border-2 border-indigo bg-indigo-soft" : "border-2 border-step-todo",
+                done
+                  ? "bg-primary text-on-primary"
+                  : council
+                    ? "border-2 border-indigo bg-indigo-soft text-indigo"
+                    : "border-2 border-step-todo text-step-todo-text",
               )}
             >
-              {done && <Icon name="check" size={14} stroke={3} />}
-              {council && <i className="h-2 w-2 rounded-full bg-indigo" />}
+              <Icon name={stepper.icons[step]} size={13} stroke={2.2} />
             </span>
             <span className="min-w-0 flex-1 pt-0.5">
               <span
